@@ -27,7 +27,39 @@ const htmlCandidates = [
   path.join(__dirname, 'public', 'Index.html'), path.join(__dirname, 'public', 'index.html'),
   path.join(__dirname, 'www', 'Index.html'), path.join(__dirname, 'www', 'index.html')
 ];
+
 function findHtmlFile() { return htmlCandidates.find(fs.existsSync) || null; }
+
+// Atualizador de conteúdo do Distrito X City: o hash muda automaticamente
+// quando o HTML publicado no servidor é alterado.
+function getGameUpdateInfo() {
+  const file = findHtmlFile();
+  if (!file) return null;
+  const html = fs.readFileSync(file);
+  const hash = crypto.createHash('sha256').update(html).digest('hex');
+  return {
+    version: hash.slice(0, 12),
+    checksum: hash,
+    size: html.length,
+    updateUrl: '/api/game/latest',
+    mandatory: String(process.env.GAME_UPDATE_REQUIRED || 'false').toLowerCase() === 'true',
+    releaseNotes: process.env.GAME_UPDATE_NOTES || 'Nova atualização do Distrito X City.'
+  };
+}
+app.get('/api/game/version', (_req, res) => {
+  const info = getGameUpdateInfo();
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+  if (!info) return res.status(404).json({ ok: false, error: 'HTML do jogo não encontrado no servidor.' });
+  res.json({ ok: true, ...info });
+});
+app.get('/api/game/latest', (_req, res) => {
+  const file = findHtmlFile();
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.set('Pragma', 'no-cache');
+  res.set('X-Distrito-X-Update', 'latest');
+  if (!file) return res.status(404).send('HTML do jogo não encontrado no servidor.');
+  res.type('html').sendFile(file);
+});
 app.get('/health', (_req, res) => res.json({ ok: true, rooms: ['1', '2'], uptime: Math.floor(process.uptime()) }));
 app.get('/', (_req, res) => { const file = findHtmlFile(); if (file) return res.sendFile(file); res.status(200).send('Distrito X City Server online'); });
 app.use('/data', (_req, res) => res.status(404).send('Not found'));
