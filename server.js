@@ -25,7 +25,8 @@ const RESTART_FILE = path.join(DATA_DIR, 'restart-schedule.json');
 const htmlCandidates = [
   path.join(__dirname, 'Index.html'), path.join(__dirname, 'index.html'),
   path.join(__dirname, 'public', 'Index.html'), path.join(__dirname, 'public', 'index.html'),
-  path.join(__dirname, 'www', 'Index.html'), path.join(__dirname, 'www', 'index.html')
+  path.join(__dirname, 'www', 'Index.html'), path.join(__dirname, 'www', 'index.html'),
+  path.join(__dirname, 'DistritoXCity_Atualizacao_Conta.html')
 ];
 
 function findHtmlFile() { return htmlCandidates.find(fs.existsSync) || null; }
@@ -36,7 +37,10 @@ function getGameUpdateInfo() {
   const file = findHtmlFile();
   if (!file) return null;
   const html = fs.readFileSync(file);
-  const hash = crypto.createHash('sha256').update(html).digest('hex');
+  // A versão embutida no cliente não participa do hash; assim o atualizador não
+  // entra em ciclo ao substituir apenas CURRENT_VERSION no HTML baixado.
+  const normalizedHtml = html.toString('utf8').replace(/const CURRENT_VERSION='[^']*';/, "const CURRENT_VERSION='__VERSION__';");
+  const hash = crypto.createHash('sha256').update(normalizedHtml).digest('hex');
   return {
     version: hash.slice(0, 12),
     checksum: hash,
@@ -69,6 +73,7 @@ if (fs.existsSync(path.join(__dirname, 'www'))) app.use(express.static(path.join
 
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*', methods: ['GET', 'POST'] } });
+io.use((socket,next)=>{ const token=String(socket.handshake.query&&socket.handshake.query.authToken||''); const account=verifyAccountToken(token); if(!account)return next(new Error('LOGIN_REQUIRED')); socket.data.account=account; socket.data.accountKey=accountPlayerKey(account.id); next(); });
 
 function readJson(file, fallback) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { return fallback; } }
 function writeJsonAtomic(file, data) {
@@ -131,6 +136,40 @@ function requireAdmin(req, res, next) {
   if (!isValidAdminToken(authToken(req))) return res.status(401).json({ ok: false, error: 'Sessão administrativa inválida ou expirada. Entre novamente no painel.' });
   next();
 }
+
+// --- CONTAS DISTRITO X (cadastro/login com senha protegida) ---
+if (!persisted.accounts || typeof persisted.accounts !== 'object') persisted.accounts = {};
+if (!persisted.accountNames || typeof persisted.accountNames !== 'object') persisted.accountNames = {};
+if (!persisted.authSecret) { persisted.authSecret = crypto.randomBytes(32).toString('hex'); saveData(); }
+const ACCOUNT_TOKEN_TTL = 90 * 24 * 60 * 60 * 1000;
+function normalizeAccountName(v) { return String(v || '').trim().toLowerCase().replace(/[^a-z0-9_.-]/g,'').slice(0,24); }
+function passwordHash(pass, salt) { return crypto.scryptSync(String(pass), salt, 64).toString('hex'); }
+function safeEqualHex(a,b) { try { const aa=Buffer.from(String(a),'hex'),bb=Buffer.from(String(b),'hex'); return aa.length===bb.length&&crypto.timingSafeEqual(aa,bb); } catch { return false; } }
+function makeAccountToken(accountId) { const exp=Date.now()+ACCOUNT_TOKEN_TTL, body=accountId+'.'+exp, sig=crypto.createHmac('sha256',persisted.authSecret).update(body).digest('hex'); return body+'.'+sig; }
+function verifyAccountToken(token) { if(typeof token!=='string')return null; const p=token.split('.'); if(p.length!==3)return null; const exp=Number(p[1]); if(!Number.isFinite(exp)||exp<Date.now())return null; const body=p[0]+'.'+p[1],sig=crypto.createHmac('sha256',persisted.authSecret).update(body).digest('hex'); if(!safeEqualHex(sig,p[2]))return null; const acc=persisted.accounts[p[0]]; return acc?{id:acc.id,name:acc.nickname||acc.username,playerId:acc.playerId,token}:null; }
+function accountPlayerKey(accountId) { return 'account:'+accountId; }
+const accountAuthAttempts=new Map();
+function checkAccountRateLimit(req,res){const key=req.ip||req.socket.remoteAddress||'unknown',now=Date.now();let a=accountAuthAttempts.get(key)||{count:0,resetAt:now+15*60*1000,blockedUntil:0};if(a.blockedUntil>now){res.status(429).json({ok:false,error:'Muitas tentativas. Aguarde 15 minutos.'});return false;}if(a.resetAt<now)a={count:0,resetAt:now+15*60*1000,blockedUntil:0};a.count++;if(a.count>10){a.blockedUntil=now+15*60*1000;accountAuthAttempts.set(key,a);res.status(429).json({ok:false,error:'Limite de tentativas. Aguarde 15 minutos.'});return false;}accountAuthAttempts.set(key,a);return true;}
+app.post('/api/account/register',(req,res)=>{
+ if(!checkAccountRateLimit(req,res))return;
+ const username=normalizeAccountName(req.body&&req.body.username), password=String(req.body&&req.body.password||''), nick=String(req.body&&req.body.nickname||username).trim().slice(0,16);
+ if(username.length<3||username.length>24)return res.status(400).json({ok:false,error:'Usuário deve ter de 3 a 24 caracteres (letras, números, _ . -).'});
+ if(password.length<8||password.length>100)return res.status(400).json({ok:false,error:'A senha precisa ter pelo menos 8 caracteres.'});
+ if(persisted.accountNames[username])return res.status(409).json({ok:false,error:'Este usuário já está cadastrado.'});
+ const id='AC-'+crypto.randomBytes(12).toString('hex'),salt=crypto.randomBytes(16).toString('hex');
+ const playerId='DX-'+String(persisted.nextPlayerId++).padStart(6,'0');
+ persisted.accounts[id]={id,username,salt,passwordHash:passwordHash(password,salt),playerId,nickname:nick,createdAt:Date.now()};persisted.accountNames[username]=id;
+ persisted.players[accountPlayerKey(id)]={id:playerId,name:nick,firstSeen:Date.now(),clientKey:accountPlayerKey(id),accountId:id};saveData();
+ const token=makeAccountToken(id);res.set('Cache-Control','no-store').json({ok:true,token,accountId:id,playerId,nickname:nick});
+});
+app.post('/api/account/login',(req,res)=>{
+ if(!checkAccountRateLimit(req,res))return;
+ const username=normalizeAccountName(req.body&&req.body.username),password=String(req.body&&req.body.password||''),id=persisted.accountNames[username],acc=id&&persisted.accounts[id];
+ if(!acc||!safeEqualHex(passwordHash(password,acc.salt),acc.passwordHash))return res.status(401).json({ok:false,error:'Usuário ou senha incorretos.'});
+ const token=makeAccountToken(id);res.set('Cache-Control','no-store').json({ok:true,token,accountId:id,playerId:acc.playerId,nickname:acc.nickname});
+});
+app.get('/api/account/me',(req,res)=>{const t=verifyAccountToken(String(req.headers.authorization||'').replace(/^Bearer\s+/i,''));if(!t)return res.status(401).json({ok:false,error:'Sessão expirada.'});res.set('Cache-Control','no-store').json({ok:true,accountId:t.id,playerId:t.playerId,nickname:t.name});});
+
 app.post('/api/admin/login', (req, res) => {
   if (!ADMIN_PASSWORD) return res.status(503).json({ ok: false, error: 'Configure ADMIN_PASSWORD nas variáveis do servidor antes de usar o painel.' });
   const ip=req.ip||req.socket.remoteAddress||'unknown',now=Date.now();
@@ -441,6 +480,10 @@ function removePlayerFromRoom(socket, roomId) {
   socket.leave('srv_'+roomId);
 }
 function joinRoom(socket, nextRoomId) {
+  // Conta única: uma conexão ativa por conta, evita personagens duplicados.
+  const accountId=socket.data.account&&socket.data.account.id;
+  if(accountId){ for(const other of io.sockets.sockets.values()){ if(other.id!==socket.id&&other.data.account&&other.data.account.id===accountId){ try{other.emit('account:session-replaced',{message:'Sua conta entrou em outro dispositivo/conexão.'});}catch{} other.disconnect(true); } } }
+
   const targetRoom=normalizeRoomId(nextRoomId),currentRoom=socket.data.roomId;
   if(currentRoom&&currentRoom!==targetRoom)removePlayerFromRoom(socket,currentRoom);
   const room=rooms[targetRoom],playerCount=Object.keys(room.players).length;
