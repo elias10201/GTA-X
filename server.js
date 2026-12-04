@@ -13,7 +13,7 @@ app.set('trust proxy', 1);
 app.get('/api/ai/status',(_req,res)=>res.json({ok:true,configured:!!OPENAI_API_KEY,model:OPENAI_MODEL,provider:'OpenAI Responses API'}));
 
 const PORT = process.env.PORT || 3000;
-const MAX_HUMANS_PER_ROOM = 30;
+const MAX_HUMANS_PER_ROOM = 35;
 const BOT_TOTAL_PER_ROOM = 55;
 const P = 64;
 const AIRPORT_X = 14 * P + 32;
@@ -25,8 +25,6 @@ const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4.1-mini';
 const OPENAI_TIMEOUT_MS = Math.max(5000, Number(process.env.OPENAI_TIMEOUT_MS) || 18000);
 let botAIInFlight = 0;
 const BOT_AI_MAX_CONCURRENT = 3;
-// Distrito X City funciona como mundo aberto estilo GTA, com cidade viva, NPCs, trânsito, polícia e PvP global.
-const PVP_ENABLED = true;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'distrito-x-data.json');
 const RESTART_FILE = path.join(DATA_DIR, 'restart-schedule.json');
@@ -73,7 +71,7 @@ app.get('/api/game/latest', (_req, res) => {
   if (!file) return res.status(404).send('HTML do jogo não encontrado no servidor.');
   res.type('html').sendFile(file);
 });
-app.get('/health', (_req, res) => res.json({ ok: true, mode: PVP_ENABLED ? 'pvp' : 'pve', rooms: ['1', '2'], uptime: Math.floor(process.uptime()) }));
+app.get('/health', (_req, res) => res.json({ ok: true, rooms: ['1', '2'], uptime: Math.floor(process.uptime()) }));
 app.get('/', (_req, res) => { const file = findHtmlFile(); if (file) return res.sendFile(file); res.status(200).send('Distrito X City Server online'); });
 app.use('/data', (_req, res) => res.status(404).send('Not found'));
 app.use(express.static(__dirname));
@@ -122,7 +120,7 @@ function isVip(id) { return !!id && !!persisted.vips[id]; }
 function killsFor(id) { return Math.max(0, Number(persisted.kills[id]) || 0); }
 const NAME_COLORS = ['#ffffff','#d9f3ff','#8be9ff','#4dd0e1','#00bcd4','#80deea','#b2ebf2','#e0f7fa','#c5cae9','#9fa8da','#7986cb','#5c6bc0','#3f51b5','#b39ddb','#9575cd','#7e57c2','#673ab7','#d1c4e9','#f8bbd0','#f48fb1','#ec407a','#e91e63','#f8bbd0','#ffcdd2','#ef9a9a','#e57373','#f44336','#ffccbc','#ffab91','#ff8a65','#ff7043','#ff5722','#ffe0b2','#ffcc80','#ffb74d','#ffa726','#ff9800','#fff9c4','#fff59d','#ffee58','#ffeb3b','#dcedc8','#c5e1a5','#aed581','#8bc34a','#a5d6a7','#81c784','#66bb6a','#4caf50','#80cbc4'];
 function unlockedColorCount(kills) { const n=Math.max(0,Number(kills)||0);return n<100?1:Math.min(50,2+Math.floor((n-100)/2000)); }
-function publicHuman(p) { const k=killsFor(p.playerId); return {...p, isBot:false, verified:isVerified(p.playerId), vip:isVip(p.playerId), owner:isOwner(p.playerId), kills:k, wantedLevel:Math.max(0,Math.min(5,Number(p.wantedLevel)||0)), wantedUntil:Number(p.wantedUntil)||0, nameColor:persisted.nameColors[p.playerId]||0, unlockedColors:unlockedColorCount(k)}; }
+function publicHuman(p) { const k=killsFor(p.playerId); return {...p, isBot:false, verified:isVerified(p.playerId), vip:isVip(p.playerId), owner:isOwner(p.playerId), kills:k, nameColor:persisted.nameColors[p.playerId]||0, unlockedColors:unlockedColorCount(k)}; }
 function logAdmin(action, details) { persisted.adminLog.unshift({ at: Date.now(), action, details }); persisted.adminLog = persisted.adminLog.slice(0, 100); saveData(); }
 function authToken(req) { const raw = req.headers.authorization || ''; return raw.startsWith('Bearer ') ? raw.slice(7) : ''; }
 function adminTokenSignature(issuedAt, expiresAt) {
@@ -281,20 +279,10 @@ function createInitialCars() {
     { id: 'carro_3', x: 74, y: 38, angle: Math.PI / 2, speed: 0, driverId: null },
     { id: 'carro_4', x: -8, y: 38, angle: -Math.PI / 2, speed: 0, driverId: null },
     { id: 'carro_fusca', x: 12, y: 32, angle: 0, speed: 0, driverId: null },
-    { id: 'moto_1', type: 7, x: 50, y: 34, angle: Math.PI / 2, speed: 0, driverId: null },
-    { id: 'trafego_1', type: 0, x: 30, y: 50, angle: 0, speed: 0, driverId: null },
-    { id: 'trafego_2', type: 0, x: 42, y: 30, angle: Math.PI, speed: 0, driverId: null },
-    { id: 'trafego_3', type: 0, x: 58, y: 30, angle: Math.PI / 2, speed: 0, driverId: null },
-    { id: 'trafego_4', type: 0, x: 8, y: 38, angle: 0, speed: 0, driverId: null },
-    { id: 'trafego_5', type: 0, x: 20, y: 12, angle: Math.PI, speed: 0, driverId: null },
-    { id: 'trafego_6', type: 0, x: 68, y: 48, angle: Math.PI / 2, speed: 0, driverId: null },
-    { id: 'trafego_7', type: 0, x: 4, y: 18, angle: 0, speed: 0, driverId: null },
-    { id: 'trafego_8', type: 0, x: 36, y: 40, angle: Math.PI / 2, speed: 0, driverId: null },
-    { id: 'trafego_9', type: 0, x: 52, y: 58, angle: Math.PI, speed: 0, driverId: null },
-    { id: 'trafego_10', type: 0, x: 16, y: 22, angle: 0, speed: 0, driverId: null },
-    { id: 'aviao_aeroporto', type: 8, x: AIRPORT_X - 76, y: AIRPORT_Z, angle: Math.PI / 2, speed: 0, altitude: 0, pitch: 0, roll: 0, driverId: null }
+    { id: 'moto_1', x: 50, y: 34, angle: Math.PI / 2, speed: 0, driverId: null },
+    { id: 'aviao_aeroporto', x: AIRPORT_X - 76, y: AIRPORT_Z, angle: Math.PI / 2, speed: 0, altitude: 0, pitch: 0, roll: 0, driverId: null }
   ];
-  return cars.map(car => ({ ...car, spawn:{x:car.x,y:car.y,angle:car.angle}, abandonedAt:null, lastDrivenAt:0, trafficStuckSince:0, lastProgressAt:Date.now() }));
+  return cars.map(car => ({ ...car, spawn:{x:car.x,y:car.y,angle:car.angle}, abandonedAt:null, lastDrivenAt:0 }));
 }
 // Trânsito ambiente do mundo aberto. Usa os veículos já conhecidos pelo cliente,
 // portanto não cria modelos 3D desconhecidos nem altera o sistema de direção do jogador.
@@ -306,28 +294,6 @@ const TRAFFIC_ROUTES = [
   [{x:12,z:32},{x:22,z:32},{x:32,z:32},{x:32,z:22},{x:32,z:12},{x:22,z:12},{x:12,z:12},{x:12,z:22}]
 ];
 
-// Semáforos autoritativos: o relógio é derivado do servidor para que todos vejam o mesmo estado.
-const SIGNAL_CYCLE_MS = 18000;
-const TRAFFIC_SIGNALS = [
-  {id:'sig_centro_norte',x:32,z:50,offset:0}, {id:'sig_centro_leste',x:44,z:30,offset:4500},
-  {id:'sig_leste',x:60,z:30,offset:9000}, {id:'sig_porto',x:54,z:48,offset:13500},
-  {id:'sig_oeste',x:12,z:28,offset:2250}, {id:'sig_aeroporto',x:32,z:22,offset:11250}
-];
-function signalState(signal, now=Date.now()) {
-  const phase=((now+signal.offset)%SIGNAL_CYCLE_MS)/SIGNAL_CYCLE_MS;
-  return phase<.52?'green':phase<.66?'yellow':'red';
-}
-function publicSignals(now=Date.now()) { return TRAFFIC_SIGNALS.map(s=>({id:s.id,x:s.x,z:s.z,state:signalState(s,now),pedestrian:signalState(s,now)==='green'?'red':'green'})); }
-function signalBlocksCar(car, target, now) {
-  if(!car||!target)return false;
-  return TRAFFIC_SIGNALS.some(sig=>{
-    if(signalState(sig,now)==='green')return false;
-    const before=Math.hypot(car.x-sig.x,car.y-sig.z), after=Math.hypot(target.x-sig.x,target.z-sig.z);
-    return before<9 && after<before;
-  });
-}
-
-
 // Trânsito ambiente: os carros usam caminhos calculados sobre áreas livres.
 // A colisão usa a mesma geometria de prédios/terrenos que os moradores do servidor.
 function trafficPointBlocked(x,z,room,self){
@@ -335,9 +301,6 @@ function trafficPointBlocked(x,z,room,self){
   if(botSolid(x,z)||botSolid(x-r,z)||botSolid(x+r,z)||botSolid(x,z-r)||botSolid(x,z+r))return true;
   for(const other of room.cars){
     if(other===self||!other||other.id==='aviao_aeroporto')continue;
-    // Carros autônomos não bloqueiam o cálculo A*: no movimento real eles ainda
-    // respeitam distância e param atrás do veículo da frente.
-    if(self&&self.trafficAI&&other.trafficAI)continue;
     if(Math.hypot(other.x-x,other.y-z)<4.8)return true;
   }
   return false;
@@ -388,18 +351,10 @@ function buildTrafficPath(start,target,room,self){
 }
 function initAmbientTraffic(room){
   room.cars.forEach((car,i)=>{
-    if(car.id==='aviao_aeroporto'||car.type===8)return;
-    car.trafficAI=true;car.trafficRoute=i%TRAFFIC_ROUTES.length;car.trafficNode=i%TRAFFIC_ROUTES[car.trafficRoute].length;car.trafficWaitUntil=Date.now()+((i%7)*180);
-    car.trafficPath=null;car.trafficPathIndex=0;car.speed=0;car.autonomous=true;car.trafficStuckSince=0;car.lastProgressAt=Date.now();
+    if(i>=TRAFFIC_ROUTES.length||car.id==='aviao_aeroporto')return;
+    car.trafficAI=true;car.trafficRoute=i;car.trafficNode=0;car.trafficWaitUntil=0;
+    car.trafficPath=null;car.trafficPathIndex=0;car.speed=0;car.autonomous=true;
   });
-}
-function recoverStuckTrafficCar(car, route, room, now){
-  const candidates=[route[car.trafficNode%route.length],...(route||[])];
-  for(const q of candidates){
-    const free=trafficNearestFree(q.x,q.z,room,car);
-    if(free){car.x=free.x;car.y=free.z;car.angle=0;car.trafficPath=null;car.trafficPathIndex=0;car.trafficWaitUntil=now+250;car.trafficStuckSince=0;car.lastProgressAt=now;return true;}
-  }
-  return false;
 }
 function tickAmbientTraffic(room,now,dt){
   let changed=false;
@@ -407,18 +362,15 @@ function tickAmbientTraffic(room,now,dt){
     if(!car.trafficAI||car.driverId)continue;
     const route=TRAFFIC_ROUTES[car.trafficRoute];if(!route||route.length<2)continue;
     if(now<(car.trafficWaitUntil||0)){car.speed=0;continue;}
-    if(car.speed<=0.05){car.trafficStuckSince=car.trafficStuckSince||now;if(now-car.trafficStuckSince>3500&&recoverStuckTrafficCar(car,route,room,now)){changed=true;continue;}}
     if(!Array.isArray(car.trafficPath)||car.trafficPathIndex>=car.trafficPath.length){
       const target=route[car.trafficNode%route.length];
       car.trafficPath=buildTrafficPath({x:car.x,z:car.y},{x:target.x,z:target.z},room,car);
       car.trafficPathIndex=0;
       if(!car.trafficPath||!car.trafficPath.length){
-        if(recoverStuckTrafficCar(car,route,room,now)){changed=true;continue;}
-        car.speed=0;car.trafficWaitUntil=now+700;car.trafficNode=(car.trafficNode+1)%route.length;continue;
+        car.speed=0;car.trafficWaitUntil=now+1800;car.trafficNode=(car.trafficNode+1)%route.length;continue;
       }
     }
     const target=car.trafficPath[car.trafficPathIndex];
-    if(signalBlocksCar(car,target,now)){car.speed=0;car.trafficWaitUntil=now+250;continue;}
     const dx=target.x-car.x,dz=target.z-car.y,dist=Math.hypot(dx,dz);
     if(dist<1.35){
       car.trafficPathIndex++;
@@ -434,37 +386,11 @@ function tickAmbientTraffic(room,now,dt){
     for(let t=.5;t<=step;t+=.5){
       if(trafficPointBlocked(car.x+dirx*t,car.y+dirz*t,room,car)){clear=false;break;}
     }
-    if(!clear){car.speed=0;car.trafficStuckSince=car.trafficStuckSince||now;car.trafficPath=null;car.trafficWaitUntil=now+350;continue;}
-    car.angle=Math.atan2(dirx,dirz);car.x+=dirx*step;car.y+=dirz*step;car.speed=desired;car.trafficStuckSince=0;car.lastProgressAt=now;changed=true;
+    if(!clear){car.speed=0;car.trafficPath=null;car.trafficWaitUntil=now+900;continue;}
+    car.angle=Math.atan2(dirx,dirz);car.x+=dirx*step;car.y+=dirz*step;car.speed=desired;changed=true;
   }
   if(changed){room.lastTrafficBroadcast=room.lastTrafficBroadcast||0;if(now-room.lastTrafficBroadcast>180){room.lastTrafficBroadcast=now;return true;}}
   return false;
-}
-
-
-function publicPolice(unit) { return {id:unit.id,x:unit.x,y:unit.y,angle:unit.angle,speed:unit.speed,targetId:unit.targetId,state:unit.state,siren:unit.state==='pursuit'}; }
-function markWanted(room, player, level=1, reason='vehicle_theft') {
-  if(!player)return;
-  player.wantedLevel=Math.max(0,Math.min(5,Math.max(Number(player.wantedLevel)||0,level)));
-  player.wantedUntil=Date.now()+Math.max(30000,player.wantedLevel*45000);
-  const unit=room.police.find(p=>!p.targetId)||room.police[0];
-  if(unit){unit.targetId=player.id;unit.state='pursuit';unit.path=null;unit.pathIndex=0;}
-}
-function tickPolice(room, now, dt) {
-  let changed=false;
-  for(const p of room.police){
-    const target=Object.values(room.players).find(x=>x.id===p.targetId && (Number(x.wantedLevel)||0)>0);
-    if(!target){p.targetId=null;p.state='patrol';p.speed=0;p.path=null;continue;}
-    if(now>Number(target.wantedUntil||0)){target.wantedLevel=Math.max(0,(Number(target.wantedLevel)||0)-1);target.wantedUntil=now+target.wantedLevel*30000;if(!target.wantedLevel){p.targetId=null;p.state='search';p.speed=0;p.path=null;continue;}}
-    if(!Array.isArray(p.path)||p.pathIndex>=p.path.length){p.path=buildTrafficPath({x:p.x,z:p.y},{x:target.x,z:target.y},room,p);p.pathIndex=0;}
-    const node=p.path&&p.path[p.pathIndex];
-    if(!node){p.speed=0;continue;}
-    const dx=node.x-p.x,dz=node.z-p.y,d=Math.hypot(dx,dz);
-    if(d<1.8){p.pathIndex++;continue;}
-    const step=Math.min(d,Math.min(6.5,Math.max(2.2,d*1.6))*dt),nx=p.x+dx/d*step,ny=p.y+dz/d*step;
-    if(!trafficPointBlocked(nx,ny,room,null)){p.x=nx;p.y=ny;p.angle=Math.atan2(dx,dz);p.speed=step/Math.max(dt,.01);changed=true;}else{p.path=null;p.speed=0;}
-  }
-  return changed;
 }
 
 
@@ -477,10 +403,7 @@ function createBot(roomId, index) {
   const angle = Math.floor(index / CITY_CENTERS.length) * 2.399963229728653 + seed * 0.013;
   const radius = Math.max(2, city.r - 2) * P;
   const home = { x: city.ix * P + 32, z: city.iz * P + 32, radius };
-  // Manter pedestres visíveis perto das áreas urbanas ao entrar na sala.
-  // Eles continuam se afastando depois pelas metas de rotina, mas não nascem
-  // fora do campo de visão do jogador como acontecia na versão anterior.
-  const spawnRadius = Math.min(112, radius * (0.08 + ((index * 7) % 5) * 0.035));
+  const spawnRadius = radius * (0.28 + ((index * 7) % 5) * 0.075);
   let x = home.x + Math.cos(angle) * spawnRadius;
   let z = home.z + Math.sin(angle) * spawnRadius;
   if(botPositionBlocked(x,z)){
@@ -488,17 +411,13 @@ function createBot(roomId, index) {
     for(let n=0;n<24;n++){const a=angle+n*2.399963229728653,r=spawnRadius+(n%4)*P*.35;const tx=home.x+Math.cos(a)*r,tz=home.z+Math.sin(a)*r;if(!botPositionBlocked(tx,tz)){x=tx;z=tz;found=true;break;}}
     if(!found){x=home.x;z=home.z;}
   }
-  const goalAngle = angle + 1.7, goalRadius = Math.min(260, radius * (0.12 + Math.random() * 0.22));
+  const goalAngle = angle + 1.7, goalRadius = radius * (0.2 + Math.random() * 0.45);
   return { id, name: `${BOT_NAMES[index%BOT_NAMES.length]}${index>=BOT_NAMES.length?' '+(index+1):''}`, x, y:z, angle:Math.random()*Math.PI*2, inCarId:null, seatRole:'foot', elevation:0,
     look:{skin:index%5,shirt:index%8,pant:index%6,hair:index%6}, civilian:true, role:['morador','trabalhador','estudante','comerciante'][index%4], routinePhase:index%4, weapon:-1, hp:200, deaths:0, kills:0, safeZone:safeZoneAt(x,z), verified:false, isBot:true,
     home, personality:PERSONALITIES[index%PERSONALITIES.length], goal:{x:home.x+Math.cos(goalAngle)*goalRadius,z:home.z+Math.sin(goalAngle)*goalRadius,until:Date.now()+5000+Math.random()*10000},
     memory:{ lastThreat:null, avoidUntil:0, friendlyIds:[], experiences:0, noHostility:{} }, aiHistory:Array.isArray(persisted.botMemories[id])?persisted.botMemories[id].slice(-12):[], vx:0,vy:0,lastChat:0,lastAttack:0, lastThink:0, combatTarget:null, moving:true, chatCooldown:0, mood:Math.random() };
 }
-function createPoliceUnits() { return [
-  {id:'police_1',x:28,y:46,angle:0,speed:0,targetId:null,state:'patrol',path:null,pathIndex:0,lastBroadcast:0},
-  {id:'police_2',x:58,y:26,angle:Math.PI,speed:0,targetId:null,state:'patrol',path:null,pathIndex:0,lastBroadcast:0}
-]; }
-function createRoom(roomId) { const room={ players:{}, bots:Array.from({length:BOT_TOTAL_PER_ROOM},(_,i)=>createBot(roomId,i)), cars:createInitialCars(), police:createPoliceUnits(), signals:publicSignals(), botTargetCount:BOT_TOTAL_PER_ROOM, botAuto:true, chat:[], stats:{damage:0,kills:0}, botsEnabled:true, lastBotChatAt:0, lastSignalBroadcast:0 }; initAmbientTraffic(room); return room; }
+function createRoom(roomId) { const room={ players:{}, bots:Array.from({length:BOT_TOTAL_PER_ROOM},(_,i)=>createBot(roomId,i)), cars:createInitialCars(), botTargetCount:BOT_TOTAL_PER_ROOM, botAuto:true, chat:[], stats:{damage:0,kills:0}, botsEnabled:true, lastBotChatAt:0 }; initAmbientTraffic(room); return room; }
 const rooms = { '1':createRoom('1'), '2':createRoom('2') };
 function normalizeRoomId(raw) { return String(raw)==='2'?'2':'1'; }
 function combinedPlayers(room) { const all={}; Object.values(room.players).forEach(p=>{all[p.id]=publicHuman(p);}); room.bots.forEach(b=>{ if (b.active!==false) all[b.id]=publicBot(b); }); return all; }
@@ -672,16 +591,15 @@ function botThink(roomId, bot, room, now) {
     }
   }
 
-  if(bot.pauseUntil&&now<bot.pauseUntil){bot.moving=false;}else if(now>bot.goal.until||Math.hypot(bot.goal.x-bot.x,bot.goal.z-bot.y)<5){
+  if(now>bot.goal.until||Math.hypot(bot.goal.x-bot.x,bot.goal.z-bot.y)<5){
     const h=bot.home||{x:32,z:32,radius:300};
-    const a=Math.random()*Math.PI*2,r=Math.random()*h.radius*.55;
-    bot.goal={x:h.x+Math.cos(a)*r,z:h.z+Math.sin(a)*r,until:now+8000+Math.random()*16000};
-    bot.pauseUntil=Math.random()<.24?now+1200+Math.random()*3200:0;
-    bot.moving=!bot.pauseUntil;
-  }else if(!bot.moving&&(!bot.pauseUntil||now>=bot.pauseUntil)){bot.moving=true;}
+    const a=Math.random()*Math.PI*2,r=Math.random()*h.radius*.72;
+    bot.goal={x:h.x+Math.cos(a)*r,z:h.z+Math.sin(a)*r,until:now+7000+Math.random()*12000};
+    bot.moving=Math.random()>.08;
+  }
   const dt=Math.max(0.01,Math.min(0.08,Number(bot.frameDt)||0.05));
   const dx=bot.goal.x-bot.x,dz=bot.goal.z-bot.y,dist=Math.hypot(dx,dz);
-  const speed=1.35+((hashCell(Math.floor(bot.x/8),Math.floor(bot.y/8))%100)/100)*0.75;
+  const speed=7.475;
   const desiredX=bot.moving&&dist>2?dx/dist*speed:0;
   const desiredY=bot.moving&&dist>2?dz/dist*speed:0;
   const response=Math.min(1,dt*7.5);
@@ -710,7 +628,6 @@ function botSocialThink(roomId,room,bot,now){
   generateBotAIReply(roomId,bot,null,'','social');
 }
 function botThinkCombatBots(roomId, room, bot, now) {
-  if(!PVP_ENABLED)return;
   if(safeZoneAt(bot.x,bot.y,bot.elevation))return;
   let rival=room.bots.filter(o=>o!==bot&&o.active!==false&&o.hp>0&&!safeZoneAt(o.x,o.y,o.elevation))
     .map(o=>({o,d:Math.hypot(o.x-bot.x,o.y-bot.y)}))
@@ -732,9 +649,8 @@ function botThinkCombatBots(roomId, room, bot, now) {
 }
 
 function botsApplyCount(room) {
-  room.botTargetCount=BOT_TOTAL_PER_ROOM;
-  room.bots.forEach((b)=>{b.active=true;});
-  room.botsEnabled=true;
+  room.bots.forEach((b,i)=>{b.active=i<room.botTargetCount;});
+  room.botsEnabled=room.botTargetCount>0;
 }
 function syncBotPresence(roomId, before) {
   const room=rooms[roomId];
@@ -746,9 +662,9 @@ function syncBotPresence(roomId, before) {
 }
 function autoBotCount(roomId, room) {
   const before=new Set(room.bots.filter(b=>b.active!==false).map(b=>b.id));
-  // Jogadores humanos entram como personagens adicionais; nunca substituem NPCs.
-  room.botTargetCount=BOT_TOTAL_PER_ROOM;
-  room.botsEnabled=true;
+  const n=Object.keys(room.players).length;
+  const capacityForBots=Math.max(0,Math.min(BOT_TOTAL_PER_ROOM,BOT_TOTAL_PER_ROOM-n));
+  room.botTargetCount=room.botAuto?capacityForBots:Math.min(room.botTargetCount,capacityForBots);
   botsApplyCount(room);
   syncBotPresence(roomId,before);
 }
@@ -770,9 +686,9 @@ function joinRoom(socket, nextRoomId) {
   socket.data.roomId=targetRoom;socket.join('srv_'+targetRoom);
   const clientKey=socket.data.clientKey||'';
   const playerId=stablePlayerId(clientKey,socket.data.name);
-  room.players[socket.id]={id:socket.id,playerId,name:socket.data.name||('Player_'+socket.id.slice(0,4)),x:32,y:32,angle:0,inCarId:null,seatRole:'foot',elevation:0,look:{skin:1,shirt:0,pant:0,hair:0},weapon:0,hp:200,wantedLevel:0,wantedUntil:0,safeZone:false,verified:isVerified(playerId),damageDealt:0,damageReceived:0,kills:0,deaths:0};
+  room.players[socket.id]={id:socket.id,playerId,name:socket.data.name||('Player_'+socket.id.slice(0,4)),x:32,y:32,angle:0,inCarId:null,seatRole:'foot',elevation:0,look:{skin:1,shirt:0,pant:0,hair:0},weapon:0,hp:200,safeZone:false,verified:isVerified(playerId),damageDealt:0,damageReceived:0,kills:0,deaths:0};
   autoBotCount(targetRoom,room);
-  const snapshot={room:targetRoom,players:combinedPlayers(room),cars:room.cars,chat:room.chat.slice(-15),botCount:room.bots.filter(b=>b.active!==false).length,humanCount:Object.keys(room.players).length,signals:publicSignals(),police:room.police.map(publicPolice)};
+  const snapshot={room:targetRoom,players:combinedPlayers(room),cars:room.cars,chat:room.chat.slice(-15),botCount:room.bots.filter(b=>b.active!==false).length,humanCount:Object.keys(room.players).length};
   socket.emit('init',snapshot);socket.emit('world:init',snapshot);socket.emit('player:identity',{playerId,verified:isVerified(playerId),owner:isOwner(playerId),kills:killsFor(playerId),nameColor:persisted.nameColors[playerId]||0,unlockedColors:unlockedColorCount(killsFor(playerId)),vip:isVip(playerId),invulnerable:false,speedBoost:false});
   socket.to('srv_'+targetRoom).emit('player:join',publicHuman(room.players[socket.id]));socket.to('srv_'+targetRoom).emit('player:joined',publicHuman(room.players[socket.id]));
 }
@@ -820,20 +736,18 @@ socket.on('owner:announce',payload=>{const roomId=socket.data.roomId||'1',pl=roo
     if(typeof data.weapon==='number')p.weapon=data.weapon;if(Number.isFinite(data.hp))p.hp=Math.max(0,Math.min(200,data.hp));p.safeZone=safeZoneAt(p.x,p.y,p.elevation);
     socket.to('srv_'+roomId).emit('player:move',publicHuman(p));socket.to('srv_'+roomId).emit('player:moved',publicHuman(p));
   });
-  socket.on('player:shoot',data=>{if(!PVP_ENABLED){socket.emit('combat:disabled',{reason:'pve_mode',message:'Modo cidade PvE: jogadores não causam dano uns aos outros.'});return;}const roomId=socket.data.roomId||'1';const p=rooms[roomId].players[socket.id];if(!p||!data)return;const shot={id:socket.id,playerId:p.playerId,x:data.x,y:data.y,angle:data.angle,range:Math.min(120,Number(data.range)||45),dmg:Math.min(120,Number(data.dmg)||20)};socket.to('srv_'+roomId).emit('player:shoot',shot);socket.to('srv_'+roomId).emit('player:shot',shot);});
+  socket.on('player:shoot',data=>{const roomId=socket.data.roomId||'1';const p=rooms[roomId].players[socket.id];if(!p||!data||safeZoneAt(p.x,p.y,p.elevation))return;const shot={id:socket.id,playerId:p.playerId,x:data.x,y:data.y,angle:data.angle,range:Math.min(120,Number(data.range)||45),dmg:Math.min(120,Number(data.dmg)||20)};socket.to('srv_'+roomId).emit('player:shoot',shot);socket.to('srv_'+roomId).emit('player:shot',shot);});
   socket.on('player:hit',data=>{
-    if(!PVP_ENABLED){socket.emit('combat:disabled',{reason:'pve_mode',message:'Modo cidade PvE: dano entre jogadores desativado.'});return;}
     const roomId=socket.data.roomId||'1',room=rooms[roomId];if(!room||!data||!data.targetId)return;const attacker=room.players[socket.id];if(!attacker)return;
     const targetHuman=room.players[data.targetId],targetBot=room.bots.find(b=>b.id===data.targetId&&b.active!==false),target=targetHuman||targetBot;if(!target)return;if(targetHuman&&isOwner(targetHuman.playerId)&&targetHuman.invulnerable){socket.emit('combat:blocked',{reason:'invulnerable'});return;}
-    if(!targetHuman && (safeZoneAt(attacker.x,attacker.y,attacker.elevation)||safeZoneAt(target.x,target.y,target.elevation))){socket.emit('combat:blocked',{reason:'safe_zone'});return;}
-    if(targetBot){markWanted(room,attacker,Math.min(5,(Number(attacker.wantedLevel)||0)+1),'npc_attack');io.to('srv_'+roomId).emit('wanted:update',{playerId:attacker.playerId,level:attacker.wantedLevel,reason:'npc_attack'});io.to('srv_'+roomId).emit('police:update',room.police.map(publicPolice));}
+    if(safeZoneAt(attacker.x,attacker.y,attacker.elevation)||safeZoneAt(target.x,target.y,target.elevation)){socket.emit('combat:blocked',{reason:'safe_zone'});return;}
     const dist=Math.hypot(attacker.x-target.x,attacker.y-target.y);if(dist>125)return;const weaponIndex=Math.floor(Number(attacker.weapon));const weaponMax=[26,11,18,22,120][weaponIndex]||20;const amount=Math.max(1,Math.min(weaponMax,Number(data.dmg)||20)),oldHp=typeof target.hp==='number'?target.hp:200,nextHp=Math.max(0,oldHp-amount);target.hp=nextHp;attacker.damageDealt=(attacker.damageDealt||0)+amount;
     if(targetHuman)targetHuman.damageReceived=(targetHuman.damageReceived||0)+amount;persisted.damage[attacker.playerId]=(Number(persisted.damage[attacker.playerId])||0)+amount;
     io.to('srv_'+roomId).emit('player:damaged',{targetId:data.targetId,attackerId:socket.id,attackerName:attacker.name||socket.data.name,dmg:amount,hp:nextHp,damageSource:'human',damageDealt:attacker.damageDealt,damageReceived:target.damageReceived||0});
     if(nextHp<=0){target.hp=200;target.deaths=(target.deaths||0)+1;if(targetHuman)persisted.deaths[targetHuman.playerId]=(Number(persisted.deaths[targetHuman.playerId])||0)+1;attacker.kills=(attacker.kills||0)+1;persisted.kills[attacker.playerId]=killsFor(attacker.playerId)+1;if(!persisted.roomKills[roomId])persisted.roomKills[roomId]={};const previousOwnRoomKills=Number(persisted.roomKills[roomId][attacker.playerId])||0;persisted.roomKills[roomId][attacker.playerId]=previousOwnRoomKills+1;const previousTop=Math.max(0,...Object.entries(persisted.roomKills[roomId]).filter(([id])=>id!==attacker.playerId).map(([,v])=>Number(v)||0));if(previousOwnRoomKills<=previousTop&&persisted.roomKills[roomId][attacker.playerId]>previousTop)persisted.mvp[attacker.playerId]=(Number(persisted.mvp[attacker.playerId])||0)+1;saveData();io.to(attacker.id).emit('player:progress',{kills:killsFor(attacker.playerId),unlockedColors:unlockedColorCount(killsFor(attacker.playerId)),nameColor:persisted.nameColors[attacker.playerId]||0});io.to('srv_'+roomId).emit('player:eliminated',{targetId:data.targetId,attackerId:socket.id,attackerName:attacker.name,targetName:target.name||target.id});}
   });
   socket.on('voice:signal',payload=>{const roomId=socket.data.roomId||'1',room=rooms[roomId];if(!room||!payload||typeof payload.to!=='string'||!room.players[payload.to]||!payload.signal||!['offer','answer','ice'].includes(payload.type))return;io.to(payload.to).emit('voice:signal',{from:socket.id,type:payload.type,signal:payload.signal});});
-  socket.on('car:toggle',()=>{const roomId=socket.data.roomId||'1',room=rooms[roomId];if(!room)return;const existing=room.cars.find(c=>c.driverId===socket.id);if(existing){existing.driverId=null;existing.speed=0;existing.abandonedAt=Date.now();if(room.players[socket.id])room.players[socket.id].inCarId=null;io.to('srv_'+roomId).emit('car:update',existing);io.to('srv_'+roomId).emit('cars:update',room.cars);return;}const p=room.players[socket.id];if(!p)return;let nearest=null,best=18;for(const car of room.cars){if(car.driverId&&car.driverId!==socket.id)continue;const d=Math.hypot(car.x-p.x,car.y-p.y);if(d<best){best=d;nearest=car;}}if(nearest){nearest.driverId=socket.id;nearest.abandonedAt=null;nearest.lastDrivenAt=Date.now();p.inCarId=nearest.id;markWanted(room,p,1,'vehicle_theft');io.to('srv_'+roomId).emit('wanted:update',{playerId:p.playerId,level:p.wantedLevel,reason:'vehicle_theft'});io.to('srv_'+roomId).emit('police:update',room.police.map(publicPolice));io.to('srv_'+roomId).emit('car:update',nearest);io.to('srv_'+roomId).emit('cars:update',room.cars);}});
+  socket.on('car:toggle',()=>{const roomId=socket.data.roomId||'1',room=rooms[roomId];if(!room)return;const existing=room.cars.find(c=>c.driverId===socket.id);if(existing){existing.driverId=null;existing.speed=0;existing.abandonedAt=Date.now();if(room.players[socket.id])room.players[socket.id].inCarId=null;io.to('srv_'+roomId).emit('car:update',existing);io.to('srv_'+roomId).emit('cars:update',room.cars);return;}const p=room.players[socket.id];if(!p)return;let nearest=null,best=18;for(const car of room.cars){if(car.driverId&&car.driverId!==socket.id)continue;const d=Math.hypot(car.x-p.x,car.y-p.y);if(d<best){best=d;nearest=car;}}if(nearest){nearest.driverId=socket.id;nearest.abandonedAt=null;nearest.lastDrivenAt=Date.now();p.inCarId=nearest.id;io.to('srv_'+roomId).emit('car:update',nearest);io.to('srv_'+roomId).emit('cars:update',room.cars);}});
   socket.on('car:drive',data=>{const roomId=socket.data.roomId||'1',room=rooms[roomId];if(!room||!data||!data.id)return;const car=room.cars.find(c=>c.id===data.id);if(!car||car.driverId&&car.driverId!==socket.id)return;car.driverId=socket.id;car.abandonedAt=null;car.lastDrivenAt=Date.now();['x','y','angle','speed','altitude','pitch','roll'].forEach(k=>{if(Number.isFinite(data[k]))car[k]=data[k];});socket.to('srv_'+roomId).emit('car:drive',car);socket.to('srv_'+roomId).emit('cars:update',room.cars);});
   const handleChat=payload=>{const roomId=socket.data.roomId||'1',room=rooms[roomId],p=room&&room.players[socket.id];if(!p||!payload||typeof payload.text!=='string')return;const text=payload.text.trim().slice(0,240);if(!text)return;const msg={id:socket.id,playerId:p.playerId,name:p.name,text,verified:p.verified};room.chat.push(msg);room.chat=room.chat.slice(-30);io.to('srv_'+roomId).emit('chat:msg',msg);io.to('srv_'+roomId).emit('chat:message',msg);chatWithBots(roomId,p,text);};socket.on('chat:msg',handleChat);socket.on('chat:send',handleChat);
   socket.on('disconnect',()=>removePlayerFromRoom(socket,socket.data.roomId||initialRoom));
@@ -846,7 +760,7 @@ setInterval(()=>{try{saveData();}catch(e){console.error('Falha ao salvar estatí
 setInterval(()=>{const now=Date.now();for(const roomId of ['1','2']){const room=rooms[roomId];if(!room.botsEnabled)continue;for(const bot of room.bots){if(bot.active!==false){bot.frameDt=0.05;botThink(roomId,bot,room,now);}}}},50);
 
 // Trânsito autônomo sincronizado entre todos os jogadores da mesma sala.
-setInterval(()=>{const now=Date.now();for(const roomId of ['1','2']){const room=rooms[roomId];const trafficChanged=tickAmbientTraffic(room,now,.1),policeChanged=tickPolice(room,now,.1);if(trafficChanged)io.to('srv_'+roomId).emit('cars:update',room.cars);if(policeChanged)io.to('srv_'+roomId).emit('police:update',room.police.map(publicPolice));if(now-(room.lastSignalBroadcast||0)>500){room.lastSignalBroadcast=now;room.signals=publicSignals(now);io.to('srv_'+roomId).emit('traffic:signals',room.signals);}}},100);
+setInterval(()=>{const now=Date.now();for(const roomId of ['1','2']){const room=rooms[roomId];if(tickAmbientTraffic(room,now,.1))io.to('srv_'+roomId).emit('cars:update',room.cars);}},100);
 
 // Veículos abandonados retornam ao ponto original após 40 segundos.
 // Sair da cidade, sozinho, não inicia o retorno.
