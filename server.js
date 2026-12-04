@@ -477,7 +477,10 @@ function createBot(roomId, index) {
   const angle = Math.floor(index / CITY_CENTERS.length) * 2.399963229728653 + seed * 0.013;
   const radius = Math.max(2, city.r - 2) * P;
   const home = { x: city.ix * P + 32, z: city.iz * P + 32, radius };
-  const spawnRadius = radius * (0.28 + ((index * 7) % 5) * 0.075);
+  // Manter pedestres visíveis perto das áreas urbanas ao entrar na sala.
+  // Eles continuam se afastando depois pelas metas de rotina, mas não nascem
+  // fora do campo de visão do jogador como acontecia na versão anterior.
+  const spawnRadius = Math.min(112, radius * (0.08 + ((index * 7) % 5) * 0.035));
   let x = home.x + Math.cos(angle) * spawnRadius;
   let z = home.z + Math.sin(angle) * spawnRadius;
   if(botPositionBlocked(x,z)){
@@ -485,7 +488,7 @@ function createBot(roomId, index) {
     for(let n=0;n<24;n++){const a=angle+n*2.399963229728653,r=spawnRadius+(n%4)*P*.35;const tx=home.x+Math.cos(a)*r,tz=home.z+Math.sin(a)*r;if(!botPositionBlocked(tx,tz)){x=tx;z=tz;found=true;break;}}
     if(!found){x=home.x;z=home.z;}
   }
-  const goalAngle = angle + 1.7, goalRadius = radius * (0.2 + Math.random() * 0.45);
+  const goalAngle = angle + 1.7, goalRadius = Math.min(260, radius * (0.12 + Math.random() * 0.22));
   return { id, name: `${BOT_NAMES[index%BOT_NAMES.length]}${index>=BOT_NAMES.length?' '+(index+1):''}`, x, y:z, angle:Math.random()*Math.PI*2, inCarId:null, seatRole:'foot', elevation:0,
     look:{skin:index%5,shirt:index%8,pant:index%6,hair:index%6}, civilian:true, role:['morador','trabalhador','estudante','comerciante'][index%4], routinePhase:index%4, weapon:-1, hp:200, deaths:0, kills:0, safeZone:safeZoneAt(x,z), verified:false, isBot:true,
     home, personality:PERSONALITIES[index%PERSONALITIES.length], goal:{x:home.x+Math.cos(goalAngle)*goalRadius,z:home.z+Math.sin(goalAngle)*goalRadius,until:Date.now()+5000+Math.random()*10000},
