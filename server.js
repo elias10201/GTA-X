@@ -14,10 +14,6 @@ app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
 const MAX_HUMANS_PER_ROOM = 35;
 const BOT_TOTAL_PER_ROOM = 30;
-// PVP ligado: jogador pode matar jogador, como em GTA.
-// Os bots da rua seguem pacificos (populacao), mas podem ser mortos.
-const PVP_ENABLED = true;
-const BOTS_HOSTILE = false;
 const P = 64;
 const AIRPORT_X = 14 * P + 32;
 const AIRPORT_Z = 13 * P + 32;
@@ -29,9 +25,45 @@ const RESTART_FILE = path.join(DATA_DIR, 'restart-schedule.json');
 const htmlCandidates = [
   path.join(__dirname, 'Index.html'), path.join(__dirname, 'index.html'),
   path.join(__dirname, 'public', 'Index.html'), path.join(__dirname, 'public', 'index.html'),
-  path.join(__dirname, 'www', 'Index.html'), path.join(__dirname, 'www', 'index.html')
+  path.join(__dirname, 'www', 'Index.html'), path.join(__dirname, 'www', 'index.html'),
+  path.join(__dirname, 'DistritoXCity_Atualizacao_Conta.html')
 ];
+
 function findHtmlFile() { return htmlCandidates.find(fs.existsSync) || null; }
+
+// Atualizador de conteúdo do Distrito X City: o hash muda automaticamente
+// quando o HTML publicado no servidor é alterado.
+function getGameUpdateInfo() {
+  const file = findHtmlFile();
+  if (!file) return null;
+  const html = fs.readFileSync(file);
+  // A versão embutida no cliente não participa do hash; assim o atualizador não
+  // entra em ciclo ao substituir apenas CURRENT_VERSION no HTML baixado.
+  const normalizedHtml = html.toString('utf8').replace(/const CURRENT_VERSION='[^']*';/, "const CURRENT_VERSION='__VERSION__';");
+  const hash = crypto.createHash('sha256').update(normalizedHtml).digest('hex');
+  return {
+    version: hash.slice(0, 12),
+    checksum: hash,
+    size: html.length,
+    updateUrl: '/api/game/latest',
+    mandatory: String(process.env.GAME_UPDATE_REQUIRED || 'false').toLowerCase() === 'true',
+    releaseNotes: process.env.GAME_UPDATE_NOTES || 'Nova atualização do Distrito X City.'
+  };
+}
+app.get('/api/game/version', (_req, res) => {
+  const info = getGameUpdateInfo();
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+  if (!info) return res.status(404).json({ ok: false, error: 'HTML do jogo não encontrado no servidor.' });
+  res.json({ ok: true, ...info });
+});
+app.get('/api/game/latest', (_req, res) => {
+  const file = findHtmlFile();
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.set('Pragma', 'no-cache');
+  res.set('X-Distrito-X-Update', 'latest');
+  if (!file) return res.status(404).send('HTML do jogo não encontrado no servidor.');
+  res.type('html').sendFile(file);
+});
 app.get('/health', (_req, res) => res.json({ ok: true, rooms: ['1', '2'], uptime: Math.floor(process.uptime()) }));
 app.get('/', (_req, res) => { const file = findHtmlFile(); if (file) return res.sendFile(file); res.status(200).send('Distrito X City Server online'); });
 app.use('/data', (_req, res) => res.status(404).send('Not found'));
@@ -41,6 +73,7 @@ if (fs.existsSync(path.join(__dirname, 'www'))) app.use(express.static(path.join
 
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*', methods: ['GET', 'POST'] } });
+io.use((socket,next)=>{ const token=String(socket.handshake.query&&socket.handshake.query.authToken||''); const account=verifyAccountToken(token); if(!account)return next(new Error('LOGIN_REQUIRED')); socket.data.account=account; socket.data.accountKey=accountPlayerKey(account.id); next(); });
 
 function readJson(file, fallback) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { return fallback; } }
 function writeJsonAtomic(file, data) {
@@ -103,6 +136,40 @@ function requireAdmin(req, res, next) {
   if (!isValidAdminToken(authToken(req))) return res.status(401).json({ ok: false, error: 'Sessão administrativa inválida ou expirada. Entre novamente no painel.' });
   next();
 }
+
+// --- CONTAS DISTRITO X (cadastro/login com senha protegida) ---
+if (!persisted.accounts || typeof persisted.accounts !== 'object') persisted.accounts = {};
+if (!persisted.accountNames || typeof persisted.accountNames !== 'object') persisted.accountNames = {};
+if (!persisted.authSecret) { persisted.authSecret = crypto.randomBytes(32).toString('hex'); saveData(); }
+const ACCOUNT_TOKEN_TTL = 90 * 24 * 60 * 60 * 1000;
+function normalizeAccountName(v) { return String(v || '').trim().toLowerCase().replace(/[^a-z0-9_.-]/g,'').slice(0,24); }
+function passwordHash(pass, salt) { return crypto.scryptSync(String(pass), salt, 64).toString('hex'); }
+function safeEqualHex(a,b) { try { const aa=Buffer.from(String(a),'hex'),bb=Buffer.from(String(b),'hex'); return aa.length===bb.length&&crypto.timingSafeEqual(aa,bb); } catch { return false; } }
+function makeAccountToken(accountId) { const exp=Date.now()+ACCOUNT_TOKEN_TTL, body=accountId+'.'+exp, sig=crypto.createHmac('sha256',persisted.authSecret).update(body).digest('hex'); return body+'.'+sig; }
+function verifyAccountToken(token) { if(typeof token!=='string')return null; const p=token.split('.'); if(p.length!==3)return null; const exp=Number(p[1]); if(!Number.isFinite(exp)||exp<Date.now())return null; const body=p[0]+'.'+p[1],sig=crypto.createHmac('sha256',persisted.authSecret).update(body).digest('hex'); if(!safeEqualHex(sig,p[2]))return null; const acc=persisted.accounts[p[0]]; return acc?{id:acc.id,name:acc.nickname||acc.username,playerId:acc.playerId,token}:null; }
+function accountPlayerKey(accountId) { return 'account:'+accountId; }
+const accountAuthAttempts=new Map();
+function checkAccountRateLimit(req,res){const key=req.ip||req.socket.remoteAddress||'unknown',now=Date.now();let a=accountAuthAttempts.get(key)||{count:0,resetAt:now+15*60*1000,blockedUntil:0};if(a.blockedUntil>now){res.status(429).json({ok:false,error:'Muitas tentativas. Aguarde 15 minutos.'});return false;}if(a.resetAt<now)a={count:0,resetAt:now+15*60*1000,blockedUntil:0};a.count++;if(a.count>10){a.blockedUntil=now+15*60*1000;accountAuthAttempts.set(key,a);res.status(429).json({ok:false,error:'Limite de tentativas. Aguarde 15 minutos.'});return false;}accountAuthAttempts.set(key,a);return true;}
+app.post('/api/account/register',(req,res)=>{
+ if(!checkAccountRateLimit(req,res))return;
+ const username=normalizeAccountName(req.body&&req.body.username), password=String(req.body&&req.body.password||''), nick=String(req.body&&req.body.nickname||username).trim().slice(0,16);
+ if(username.length<3||username.length>24)return res.status(400).json({ok:false,error:'Usuário deve ter de 3 a 24 caracteres (letras, números, _ . -).'});
+ if(password.length<8||password.length>100)return res.status(400).json({ok:false,error:'A senha precisa ter pelo menos 8 caracteres.'});
+ if(persisted.accountNames[username])return res.status(409).json({ok:false,error:'Este usuário já está cadastrado.'});
+ const id='AC-'+crypto.randomBytes(12).toString('hex'),salt=crypto.randomBytes(16).toString('hex');
+ const playerId='DX-'+String(persisted.nextPlayerId++).padStart(6,'0');
+ persisted.accounts[id]={id,username,salt,passwordHash:passwordHash(password,salt),playerId,nickname:nick,createdAt:Date.now()};persisted.accountNames[username]=id;
+ persisted.players[accountPlayerKey(id)]={id:playerId,name:nick,firstSeen:Date.now(),clientKey:accountPlayerKey(id),accountId:id};saveData();
+ const token=makeAccountToken(id);res.set('Cache-Control','no-store').json({ok:true,token,accountId:id,playerId,nickname:nick});
+});
+app.post('/api/account/login',(req,res)=>{
+ if(!checkAccountRateLimit(req,res))return;
+ const username=normalizeAccountName(req.body&&req.body.username),password=String(req.body&&req.body.password||''),id=persisted.accountNames[username],acc=id&&persisted.accounts[id];
+ if(!acc||!safeEqualHex(passwordHash(password,acc.salt),acc.passwordHash))return res.status(401).json({ok:false,error:'Usuário ou senha incorretos.'});
+ const token=makeAccountToken(id);res.set('Cache-Control','no-store').json({ok:true,token,accountId:id,playerId:acc.playerId,nickname:acc.nickname});
+});
+app.get('/api/account/me',(req,res)=>{const t=verifyAccountToken(String(req.headers.authorization||'').replace(/^Bearer\s+/i,''));if(!t)return res.status(401).json({ok:false,error:'Sessão expirada.'});res.set('Cache-Control','no-store').json({ok:true,accountId:t.id,playerId:t.playerId,nickname:t.name});});
+
 app.post('/api/admin/login', (req, res) => {
   if (!ADMIN_PASSWORD) return res.status(503).json({ ok: false, error: 'Configure ADMIN_PASSWORD nas variáveis do servidor antes de usar o painel.' });
   const ip=req.ip||req.socket.remoteAddress||'unknown',now=Date.now();
@@ -205,14 +272,9 @@ function createInitialCars() {
     { id: 'carro_4', x: -8, y: 38, angle: -Math.PI / 2, speed: 0, driverId: null },
     { id: 'carro_fusca', x: 12, y: 32, angle: 0, speed: 0, driverId: null },
     { id: 'moto_1', x: 50, y: 34, angle: Math.PI / 2, speed: 0, driverId: null },
-    { id: 'aviao_aeroporto', x: AIRPORT_X - 76, y: AIRPORT_Z, angle: Math.PI / 2, speed: 0, altitude: 0, pitch: 0, roll: 0, driverId: null },
-    // Jatos de combate da Junta Militar (3 no patio + 1 na cabeceira da pista)
-    { id: 'jato_1', x: 14 * P + 32 - 52, y: 19 * P + 32 + 37, angle: Math.PI, speed: 0, altitude: 0, pitch: 0, roll: 0, driverId: null, missiles: 6 },
-    { id: 'jato_2', x: 14 * P + 32, y: 19 * P + 32 + 37, angle: Math.PI, speed: 0, altitude: 0, pitch: 0, roll: 0, driverId: null, missiles: 6 },
-    { id: 'jato_3', x: 14 * P + 32 + 52, y: 19 * P + 32 + 37, angle: Math.PI, speed: 0, altitude: 0, pitch: 0, roll: 0, driverId: null, missiles: 6 },
-    { id: 'jato_4', x: 14 * P + 32 - 124, y: 19 * P + 32, angle: Math.PI / 2, speed: 0, altitude: 0, pitch: 0, roll: 0, driverId: null, missiles: 6 }
+    { id: 'aviao_aeroporto', x: AIRPORT_X - 76, y: AIRPORT_Z, angle: Math.PI / 2, speed: 0, altitude: 0, pitch: 0, roll: 0, driverId: null }
   ];
-  return cars.map(car => ({ ...car, hp:500, destroyed:false, destroyedAt:null, spawn:{x:car.x,y:car.y,angle:car.angle}, abandonedAt:null, lastDrivenAt:0 }));
+  return cars.map(car => ({ ...car, spawn:{x:car.x,y:car.y,angle:car.angle}, abandonedAt:null, lastDrivenAt:0 }));
 }
 const BOT_NAMES = ['Carlos','Miguel','André','Bruno','Rafael','Mateus','Lucas','Pedro','Thiago','Diego','João','Gabriel','Felipe','Caio','Vinícius','Eduardo','Gustavo','Marcos','Daniel','Leandro','Samuel','Henrique','Vitor','Renan','Alex','Nicolas','Murilo','Enzo','Davi','Arthur'];
 const PERSONALITIES = ['tranquilo','curioso','competitivo','sociável','desconfiado','aventureiro','protetor','brincalhão','observador','corajoso'];
@@ -237,7 +299,7 @@ function createBot(roomId, index) {
     home, personality:PERSONALITIES[index%PERSONALITIES.length], goal:{x:home.x+Math.cos(goalAngle)*goalRadius,z:home.z+Math.sin(goalAngle)*goalRadius,until:Date.now()+5000+Math.random()*10000},
     memory:{ lastThreat:null, avoidUntil:0, friendlyIds:[], experiences:0, noHostility:{} }, vx:0,vy:0,lastChat:0,lastAttack:0, lastThink:0, combatTarget:null, moving:true, chatCooldown:0, mood:Math.random() };
 }
-function createRoom(roomId) { return { event:null, players:{}, bots:Array.from({length:BOT_TOTAL_PER_ROOM},(_,i)=>createBot(roomId,i)), cars:createInitialCars(), botTargetCount:BOT_TOTAL_PER_ROOM, botAuto:true, chat:[], stats:{damage:0,kills:0}, botsEnabled:true, lastBotChatAt:0 }; }
+function createRoom(roomId) { return { players:{}, bots:Array.from({length:BOT_TOTAL_PER_ROOM},(_,i)=>createBot(roomId,i)), cars:createInitialCars(), botTargetCount:BOT_TOTAL_PER_ROOM, botAuto:true, chat:[], stats:{damage:0,kills:0}, botsEnabled:true, lastBotChatAt:0 }; }
 const rooms = { '1':createRoom('1'), '2':createRoom('2') };
 function normalizeRoomId(raw) { return String(raw)==='2'?'2':'1'; }
 function combinedPlayers(room) { const all={}; Object.values(room.players).forEach(p=>{all[p.id]=publicHuman(p);}); room.bots.forEach(b=>{ if (b.active!==false) all[b.id]=publicBot(b); }); return all; }
@@ -304,7 +366,7 @@ function botThink(roomId, bot, room, now) {
     const chooseBot=nearbyBots.length>0&&Math.random()<0.78;
     const enemy=(chooseBot?nearbyBots:nearbyHumans).sort((a,b)=>a.d-b.d)[0];
     if(enemy&&enemy.p.isBot){bot.combatTarget=null;bot.goal={x:enemy.p.x,z:enemy.p.y,until:now+1800};}
-    else if(BOTS_HOSTILE&&enemy&&['competitivo','corajoso','protetor','desconfiado'].includes(bot.personality)&&Math.random()<(bot.personality==='desconfiado'?.12:.30))bot.combatTarget=enemy.p.id;
+    else if(enemy&&['competitivo','corajoso','protetor','desconfiado'].includes(bot.personality)&&Math.random()<(bot.personality==='desconfiado'?.12:.30))bot.combatTarget=enemy.p.id;
     else if(!enemy||!nearbyHumans.some(x=>x.p.id===bot.combatTarget))bot.combatTarget=null;
 
     bot.memory.experiences++;
@@ -371,7 +433,6 @@ function botSocialThink(roomId,room,bot,now){
   bot.lastChat=now;room.lastBotChatAt=now;botSay(roomId,bot,lines[Math.floor(Math.random()*lines.length)]);
 }
 function botThinkCombatBots(roomId, room, bot, now) {
-  if(!BOTS_HOSTILE)return;   // populacao pacifica
   if(safeZoneAt(bot.x,bot.y,bot.elevation))return;
   let rival=room.bots.filter(o=>o!==bot&&o.active!==false&&o.hp>0&&!safeZoneAt(o.x,o.y,o.elevation))
     .map(o=>({o,d:Math.hypot(o.x-bot.x,o.y-bot.y)}))
@@ -419,6 +480,10 @@ function removePlayerFromRoom(socket, roomId) {
   socket.leave('srv_'+roomId);
 }
 function joinRoom(socket, nextRoomId) {
+  // Conta única: uma conexão ativa por conta, evita personagens duplicados.
+  const accountId=socket.data.account&&socket.data.account.id;
+  if(accountId){ for(const other of io.sockets.sockets.values()){ if(other.id!==socket.id&&other.data.account&&other.data.account.id===accountId){ try{other.emit('account:session-replaced',{message:'Sua conta entrou em outro dispositivo/conexão.'});}catch{} other.disconnect(true); } } }
+
   const targetRoom=normalizeRoomId(nextRoomId),currentRoom=socket.data.roomId;
   if(currentRoom&&currentRoom!==targetRoom)removePlayerFromRoom(socket,currentRoom);
   const room=rooms[targetRoom],playerCount=Object.keys(room.players).length;
@@ -479,92 +544,13 @@ socket.on('owner:announce',payload=>{const roomId=socket.data.roomId||'1',pl=roo
   socket.on('player:shoot',data=>{const roomId=socket.data.roomId||'1';const p=rooms[roomId].players[socket.id];if(!p||!data||safeZoneAt(p.x,p.y,p.elevation))return;const shot={id:socket.id,playerId:p.playerId,x:data.x,y:data.y,angle:data.angle,range:Math.min(120,Number(data.range)||45),dmg:Math.min(120,Number(data.dmg)||20)};socket.to('srv_'+roomId).emit('player:shoot',shot);socket.to('srv_'+roomId).emit('player:shot',shot);});
   socket.on('player:hit',data=>{
     const roomId=socket.data.roomId||'1',room=rooms[roomId];if(!room||!data||!data.targetId)return;const attacker=room.players[socket.id];if(!attacker)return;
-    const targetHuman=room.players[data.targetId],targetBot=room.bots.find(b=>b.id===data.targetId&&b.active!==false),target=targetHuman||targetBot;if(!target)return;if(targetHuman&&!PVP_ENABLED){socket.emit('combat:blocked',{reason:'pvp_off'});return;}if(targetHuman&&isOwner(targetHuman.playerId)&&targetHuman.invulnerable){socket.emit('combat:blocked',{reason:'invulnerable'});return;}
+    const targetHuman=room.players[data.targetId],targetBot=room.bots.find(b=>b.id===data.targetId&&b.active!==false),target=targetHuman||targetBot;if(!target)return;if(targetHuman&&isOwner(targetHuman.playerId)&&targetHuman.invulnerable){socket.emit('combat:blocked',{reason:'invulnerable'});return;}
     if(safeZoneAt(attacker.x,attacker.y,attacker.elevation)||safeZoneAt(target.x,target.y,target.elevation)){socket.emit('combat:blocked',{reason:'safe_zone'});return;}
     const dist=Math.hypot(attacker.x-target.x,attacker.y-target.y);if(dist>125)return;const weaponIndex=Math.floor(Number(attacker.weapon));const weaponMax=[26,11,18,22,120][weaponIndex]||20;const amount=Math.max(1,Math.min(weaponMax,Number(data.dmg)||20)),oldHp=typeof target.hp==='number'?target.hp:200,nextHp=Math.max(0,oldHp-amount);target.hp=nextHp;attacker.damageDealt=(attacker.damageDealt||0)+amount;
     if(targetHuman)targetHuman.damageReceived=(targetHuman.damageReceived||0)+amount;persisted.damage[attacker.playerId]=(Number(persisted.damage[attacker.playerId])||0)+amount;
     io.to('srv_'+roomId).emit('player:damaged',{targetId:data.targetId,attackerId:socket.id,attackerName:attacker.name||socket.data.name,dmg:amount,hp:nextHp,damageSource:'human',damageDealt:attacker.damageDealt,damageReceived:target.damageReceived||0});
     if(nextHp<=0){target.hp=200;target.deaths=(target.deaths||0)+1;if(targetHuman)persisted.deaths[targetHuman.playerId]=(Number(persisted.deaths[targetHuman.playerId])||0)+1;attacker.kills=(attacker.kills||0)+1;persisted.kills[attacker.playerId]=killsFor(attacker.playerId)+1;if(!persisted.roomKills[roomId])persisted.roomKills[roomId]={};const previousOwnRoomKills=Number(persisted.roomKills[roomId][attacker.playerId])||0;persisted.roomKills[roomId][attacker.playerId]=previousOwnRoomKills+1;const previousTop=Math.max(0,...Object.entries(persisted.roomKills[roomId]).filter(([id])=>id!==attacker.playerId).map(([,v])=>Number(v)||0));if(previousOwnRoomKills<=previousTop&&persisted.roomKills[roomId][attacker.playerId]>previousTop)persisted.mvp[attacker.playerId]=(Number(persisted.mvp[attacker.playerId])||0)+1;saveData();io.to(attacker.id).emit('player:progress',{kills:killsFor(attacker.playerId),unlockedColors:unlockedColorCount(killsFor(attacker.playerId)),nameColor:persisted.nameColors[attacker.playerId]||0});io.to('srv_'+roomId).emit('player:eliminated',{targetId:data.targetId,attackerId:socket.id,attackerName:attacker.name,targetName:target.name||target.id});}
   });
-  // ---- EXPANSÃO MILITAR: mísseis, explosões, missões e evento militar ----
-  socket.on('missile:launch', data => {
-    const roomId = socket.data.roomId || '1', room = rooms[roomId];
-    if (!room || !data) return;
-    const p = room.players[socket.id]; if (!p) return;
-    const now = Date.now();
-    if (now - (socket.data.lastMissileAt || 0) < 200) return;
-    socket.data.lastMissileAt = now;
-    const shot = {
-      id: socket.id, playerId: p.playerId,
-      x: Number(data.x) || 0, y: Number(data.y) || 0,
-      alt: Math.max(0, Math.min(540, Number(data.alt) || 1)),
-      angle: Number(data.angle) || 0, vy: Math.max(-200, Math.min(200, Number(data.vy) || 0)),
-      speed: Math.max(60, Math.min(280, Number(data.speed) || 120))
-    };
-    socket.to('srv_' + roomId).emit('missile:launch', shot);
-  });
-
-  socket.on('missile:impact', data => {
-    const roomId = socket.data.roomId || '1', room = rooms[roomId];
-    if (!room || !data) return;
-    const p = room.players[socket.id]; if (!p) return;
-    const x = Number(data.x), y = Number(data.y);
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-    const now = Date.now();
-    socket.data.missileHits = (socket.data.missileHits || []).filter(t => now - t < 2000);
-    if (socket.data.missileHits.length >= 10) return;
-    socket.data.missileHits.push(now);
-    if (Math.hypot(p.x - x, p.y - y) > 950) return;   // impacto implausível
-    const alt = Math.max(0.2, Math.min(540, Number(data.alt) || 0.3));
-    resolveExplosion(roomId, socket.id, x, y, alt, Number(data.power) || 1);
-  });
-
-  socket.on('mission:accept', data => {
-    const roomId = socket.data.roomId || '1', room = rooms[roomId];
-    const p = room && room.players[socket.id];
-    if (!p || !data) return;
-    p.missionTitle = String(data.title || '').slice(0, 60);
-  });
-
-  socket.on('mission:complete', data => {
-    const roomId = socket.data.roomId || '1', room = rooms[roomId];
-    const p = room && room.players[socket.id];
-    if (!p || !data) return;
-    const title = String(data.title || '').slice(0, 60);
-    if (!title) return;
-    p.missionTitle = null;
-    p.missionsDone = (p.missionsDone || 0) + 1;
-    io.to('srv_' + roomId).emit('mission:broadcast', {
-      name: p.name, playerId: p.playerId, title,
-      reward: Math.max(0, Math.min(20000, Number(data.reward) || 0)), mil: !!data.mil
-    });
-  });
-
-  // Relogio compartilhado: a cidade (pedestres e transito) e calculada a
-  // partir dele, entao todos os jogadores veem exatamente a mesma coisa.
-  socket.on('time:ping', data => {
-    socket.emit('time:pong', { c: data && data.c, t: Date.now() });
-  });
-
-  // Pedestre derrubado: o evento vai para todo mundo da sala
-  socket.on('city:ped', data => {
-    const roomId = socket.data.roomId || '1', room = rooms[roomId];
-    if (!room || !data || typeof data.id !== 'string') return;
-    const now = Date.now();
-    socket.data.pedHits = (socket.data.pedHits || []).filter(t => now - t < 3000);
-    if (socket.data.pedHits.length >= 25) return;
-    socket.data.pedHits.push(now);
-    io.to('srv_' + roomId).emit('city:ped', { id: data.id.slice(0, 40), t: Number(data.t) || now / 1000 });
-  });
-
-  socket.on('event:request', () => {
-    const roomId = socket.data.roomId || '1', room = rooms[roomId];
-    if (!room || !room.event || room.event.done) return;
-    socket.emit('event:military', {
-      id: room.event.id, title: room.event.title, targets: eventTargetsPublic(room.event)
-    });
-  });
-
   socket.on('voice:signal',payload=>{const roomId=socket.data.roomId||'1',room=rooms[roomId];if(!room||!payload||typeof payload.to!=='string'||!room.players[payload.to]||!payload.signal||!['offer','answer','ice'].includes(payload.type))return;io.to(payload.to).emit('voice:signal',{from:socket.id,type:payload.type,signal:payload.signal});});
   socket.on('car:toggle',()=>{const roomId=socket.data.roomId||'1',room=rooms[roomId];if(!room)return;const existing=room.cars.find(c=>c.driverId===socket.id);if(existing){existing.driverId=null;existing.speed=0;existing.abandonedAt=Date.now();if(room.players[socket.id])room.players[socket.id].inCarId=null;io.to('srv_'+roomId).emit('car:update',existing);io.to('srv_'+roomId).emit('cars:update',room.cars);return;}const p=room.players[socket.id];if(!p)return;let nearest=null,best=18;for(const car of room.cars){if(car.driverId&&car.driverId!==socket.id)continue;const d=Math.hypot(car.x-p.x,car.y-p.y);if(d<best){best=d;nearest=car;}}if(nearest){nearest.driverId=socket.id;nearest.abandonedAt=null;nearest.lastDrivenAt=Date.now();p.inCarId=nearest.id;io.to('srv_'+roomId).emit('car:update',nearest);io.to('srv_'+roomId).emit('cars:update',room.cars);}});
   socket.on('car:drive',data=>{const roomId=socket.data.roomId||'1',room=rooms[roomId];if(!room||!data||!data.id)return;const car=room.cars.find(c=>c.id===data.id);if(!car||car.driverId&&car.driverId!==socket.id)return;car.driverId=socket.id;car.abandonedAt=null;car.lastDrivenAt=Date.now();['x','y','angle','speed','altitude','pitch','roll'].forEach(k=>{if(Number.isFinite(data[k]))car[k]=data[k];});socket.to('srv_'+roomId).emit('car:drive',car);socket.to('srv_'+roomId).emit('cars:update',room.cars);});
@@ -596,194 +582,6 @@ setInterval(()=>{
     if(changed)io.to('srv_'+roomId).emit('cars:update',room.cars);
   }
 },1000);
-
-
-// ============================================================================
-// EXPANSÃO MILITAR — DANO DE EXPLOSÃO CALCULADO NO SERVIDOR
-// Tudo é adição: nenhum handler anterior foi removido ou alterado.
-// ============================================================================
-const MB_X_S = 14 * P + 32, MB_Z_S = 19 * P + 32;   // Junta Militar
-const MB_EXPL_R = 26, MB_EXPL_CORE = 3.6, MB_EXPL_DMG = 240;
-const MB_CAR_MAX_HP = 500, MB_JET_MISSILES = 6;
-
-// Mesma fórmula do cliente: o dano depende da distância e da posição do alvo.
-function explosionDamage(dist3, power) {
-  const R = MB_EXPL_R * power, core = MB_EXPL_CORE * power;
-  if (dist3 > R) return 0;
-  if (dist3 <= core) return Math.round(MB_EXPL_DMG * power);
-  const t = 1 - (dist3 - core) / (R - core);
-  return Math.round(MB_EXPL_DMG * power * Math.pow(Math.max(0, t), 1.6) * 0.78);
-}
-
-function resolveExplosion(roomId, attackerId, x, y, alt, power) {
-  const room = rooms[roomId]; if (!room) return;
-  power = Math.max(0.3, Math.min(2.2, Number(power) || 1));
-  const attacker = room.players[attackerId] || null;
-
-  // Todos os jogadores conectados recebem exatamente a mesma explosão.
-  io.to('srv_' + roomId).emit('world:explosion', { x, y, alt, power, by: attackerId });
-
-  // --- Dano em jogadores online e em NPCs (bots) ---------------------------
-  const victims = Object.values(room.players).concat(room.bots.filter(b => b.active !== false));
-  for (const t of victims) {
-    if (!t) continue;
-    const isHuman = !t.isBot;
-    if (isHuman && !PVP_ENABLED) continue;          // modo sem PVP
-    if (isHuman && isOwner(t.playerId) && t.invulnerable) continue;
-    if (safeZoneAt(t.x, t.y, t.elevation || 0)) continue;
-    const d3 = Math.hypot(t.x - x, t.y - y, ((t.elevation || 0) - alt) * 0.85);
-    const dmg = explosionDamage(d3, power);
-    if (dmg <= 0) continue;
-    const oldHp = typeof t.hp === 'number' ? t.hp : 200;
-    const nextHp = Math.max(0, oldHp - dmg);
-    t.hp = nextHp;
-    if (attacker) {
-      attacker.damageDealt = (attacker.damageDealt || 0) + dmg;
-      persisted.damage[attacker.playerId] = (Number(persisted.damage[attacker.playerId]) || 0) + dmg;
-    }
-    if (isHuman) t.damageReceived = (t.damageReceived || 0) + dmg;
-    io.to('srv_' + roomId).emit('player:damaged', {
-      targetId: t.id, attackerId, attackerName: attacker ? attacker.name : 'Explosão',
-      dmg, hp: nextHp, damageSource: 'missile',
-      damageDealt: attacker ? attacker.damageDealt : 0, damageReceived: t.damageReceived || 0
-    });
-    if (nextHp <= 0) {
-      t.hp = 200; t.deaths = (t.deaths || 0) + 1;
-      if (isHuman) persisted.deaths[t.playerId] = (Number(persisted.deaths[t.playerId]) || 0) + 1;
-      if (attacker && t.id !== attackerId) {
-        attacker.kills = (attacker.kills || 0) + 1;
-        persisted.kills[attacker.playerId] = killsFor(attacker.playerId) + 1;
-        if (!persisted.roomKills[roomId]) persisted.roomKills[roomId] = {};
-        persisted.roomKills[roomId][attacker.playerId] = (Number(persisted.roomKills[roomId][attacker.playerId]) || 0) + 1;
-        io.to(attacker.id).emit('player:progress', {
-          kills: killsFor(attacker.playerId),
-          unlockedColors: unlockedColorCount(killsFor(attacker.playerId)),
-          nameColor: persisted.nameColors[attacker.playerId] || 0
-        });
-      }
-      io.to('srv_' + roomId).emit('player:eliminated', {
-        targetId: t.id, attackerId, attackerName: attacker ? attacker.name : 'Explosão',
-        targetName: t.name || t.id
-      });
-      saveData();
-    }
-  }
-
-  // --- Dano nos veículos atingidos ---------------------------------------
-  for (const car of room.cars) {
-    if (car.destroyed) continue;
-    const d3 = Math.hypot(car.x - x, car.y - y, ((car.altitude || 0) - alt) * 0.85);
-    const dmg = explosionDamage(d3, power);
-    if (dmg <= 0) continue;
-    car.hp = Math.max(0, (car.hp == null ? MB_CAR_MAX_HP : car.hp) - dmg * 1.4);
-    io.to('srv_' + roomId).emit('car:damaged', { id: car.id, hp: car.hp });
-    if (car.hp <= 0) {
-      car.destroyed = true; car.destroyedAt = Date.now();
-      if (car.driverId && room.players[car.driverId]) room.players[car.driverId].inCarId = null;
-      car.driverId = null; car.speed = 0;
-      io.to('srv_' + roomId).emit('car:destroyed', { id: car.id });
-    }
-  }
-
-  // --- Dano nos alvos do evento militar compartilhado ---------------------
-  if (room.event && !room.event.done) {
-    let changed = false;
-    for (const t of room.event.targets) {
-      if (t.hp <= 0) continue;
-      const d3 = Math.hypot(t.x - x, t.y - y, ((t.alt || 0) - alt) * 0.85);
-      const dmg = explosionDamage(d3, power);
-      if (dmg <= 0) continue;
-      t.hp = Math.max(0, t.hp - dmg); changed = true;
-      if (attacker) room.event.contrib[attacker.playerId] = (room.event.contrib[attacker.playerId] || 0) + dmg;
-    }
-    if (changed) {
-      io.to('srv_' + roomId).emit('event:state', { targets: eventTargetsPublic(room.event) });
-      if (room.event.targets.every(t => t.hp <= 0)) finishMilitaryEvent(roomId);
-    }
-  }
-}
-
-function eventTargetsPublic(ev) {
-  return ev.targets.map(t => ({ id: t.id, kind: t.kind, x: t.x, y: t.y, alt: t.alt, hp: t.hp }));
-}
-
-function startMilitaryEvent(roomId) {
-  const room = rooms[roomId]; if (!room) return;
-  if (room.event && !room.event.done) return;
-  if (!Object.keys(room.players).length) return;
-  const targets = [];
-  for (let i = 0; i < 3; i++) {
-    const x = MB_X_S + (Math.random() * 2 - 1) * 230, y = MB_Z_S + (Math.random() * 2 - 1) * 230;
-    targets.push({ id: 'evt' + i, kind: 'ground', x, y, alt: 0, hp: 360, cx0: x, cz0: y, ang: 0 });
-  }
-  {
-    const x = MB_X_S + (Math.random() * 2 - 1) * 150, y = MB_Z_S + (Math.random() * 2 - 1) * 150;
-    targets.push({ id: 'evt3', kind: 'air', x, y, alt: 70 + Math.random() * 50, hp: 280, cx0: x, cz0: y, ang: 0 });
-  }
-  room.event = {
-    id: 'mil' + Date.now(), title: 'Defesa da Junta Militar',
-    targets, contrib: {}, startedAt: Date.now(), done: false
-  };
-  io.to('srv_' + roomId).emit('event:military', {
-    id: room.event.id, title: room.event.title, targets: eventTargetsPublic(room.event)
-  });
-}
-
-function finishMilitaryEvent(roomId) {
-  const room = rooms[roomId]; if (!room || !room.event || room.event.done) return;
-  room.event.done = true;
-  const total = Object.values(room.event.contrib).reduce((a, b) => a + b, 0) || 1;
-  for (const pl of Object.values(room.players)) {
-    const share = (room.event.contrib[pl.playerId] || 0) / total;
-    io.to(pl.id).emit('event:done', { title: room.event.title, reward: Math.round(5000 * share) });
-  }
-  setTimeout(() => {
-    if (rooms[roomId] && rooms[roomId].event && rooms[roomId].event.done) rooms[roomId].event = null;
-  }, 6000);
-}
-
-// Reaparecimento de veículos destruídos + movimento dos alvos aéreos do evento
-setInterval(() => {
-  const now = Date.now();
-  for (const roomId of ['1', '2']) {
-    const room = rooms[roomId]; if (!room) continue;
-    for (const car of room.cars) {
-      if (!car.destroyed) continue;
-      if (now - (car.destroyedAt || 0) < 15000) continue;
-      const spawn = car.spawn || { x: car.x, y: car.y, angle: car.angle };
-      car.x = spawn.x; car.y = spawn.y; car.angle = spawn.angle;
-      car.speed = 0; car.altitude = 0; car.pitch = 0; car.roll = 0;
-      car.destroyed = false; car.destroyedAt = null;
-      car.hp = MB_CAR_MAX_HP;
-      if (car.missiles != null) car.missiles = MB_JET_MISSILES;
-      car.driverId = null; car.abandonedAt = null; car.lastDrivenAt = 0;
-      io.to('srv_' + roomId).emit('car:respawned', {
-        id: car.id, x: car.x, y: car.y, angle: car.angle, hp: car.hp, missiles: car.missiles
-      });
-      io.to('srv_' + roomId).emit('cars:update', room.cars);
-    }
-    if (room.event && !room.event.done) {
-      let moved = false;
-      for (const t of room.event.targets) {
-        if (t.hp <= 0 || t.kind !== 'air') continue;
-        t.ang += 0.22;
-        t.x = t.cx0 + Math.cos(t.ang) * 110;
-        t.y = t.cz0 + Math.sin(t.ang) * 110;
-        moved = true;
-      }
-      if (moved) io.to('srv_' + roomId).emit('event:state', { targets: eventTargetsPublic(room.event) });
-      if (now - room.event.startedAt > 420000) finishMilitaryEvent(roomId);
-    }
-  }
-}, 1000);
-
-// Sorteio periódico do evento militar online
-setInterval(() => {
-  for (const roomId of ['1', '2']) {
-    const room = rooms[roomId]; if (!room || room.event) continue;
-    if (Object.keys(room.players).length > 0 && Math.random() < 0.18) startMilitaryEvent(roomId);
-  }
-}, 60000);
 
 // Admin API
 app.get('/api/admin/status',requireAdmin,(_req,res)=>res.json({ok:true,ownerId:persisted.ownerId,uptime:Math.floor(process.uptime()),rooms:Object.fromEntries(['1','2'].map(id=>{const r=rooms[id];return[id,{humans:Object.keys(r.players).length,bots:r.bots.filter(b=>b.active!==false).length,botTargetCount:r.botTargetCount,botAuto:r.botAuto,capacity:MAX_HUMANS_PER_ROOM,cars:r.cars.length}]})),restart:readJson(RESTART_FILE,null)}));
