@@ -529,13 +529,25 @@ const NUCLEO = (function () {
   // alt = altura da construção em unidades de 8 px (0 = chão); parede = tipo (1 muralha, 2 torre, 3 menagem, 4 prédio)
   // enfeite = detalhe na face da frente (1 estandarte, 2 janela, 3/6 portão esq/dir, 4 seteira, 9 porta pequena)
   function gerarCastelo(cid, alvo) {
-    const def = REGIOES[cid], grande = def.tam === 2, r = rng(hashTexto('castelo_' + cid));
+    const def = REGIOES[cid], r = rng(hashTexto('castelo_' + cid));
     const L = CASTELO_L, A = CASTELO_A, LL = alvo.L, ox = alvo.ox, oy = alvo.oy;
     const { chao, obj, bloq, reservado, alt, parede, enfeite } = alvo;
     const idx = (x, y) => (y + oy) * LL + (x + ox), dentro = (x, y) => x >= 0 && y >= 0 && x < L && y < A;
     const objetos = [], spawns = [];
-    const W = grande ? 84 : 76, H = grande ? 62 : 56;
-    const x0 = Math.floor((L - W) / 2), y0 = 22, x1 = x0 + W - 1, y1 = y0 + H - 1, gx = CASTELO_PORTAO_TX;
+    // Cada castelo tem o próprio formato (tamanho, fosso, muralha, torres, pátio interno). Layout PROVISÓRIO, desenho próprio.
+    const PERFIS = {
+      gludio:     { W: 64, H: 46, esp: 2, am: 9,  fosso: 'agua',  fl: 3, interno: 'nenhum', kw: 16, kh: 9,  tc: 5, fc: 'cone',  passo: 16, ts: 4, ft: 'plana' },
+      dion:       { W: 76, H: 50, esp: 2, am: 9,  fosso: 'rocha', fl: 3, interno: 'norte',  kw: 18, kh: 10, tc: 5, fc: 'plana', passo: 10, ts: 3, ft: 'plana' },
+      giran:      { W: 84, H: 62, esp: 2, am: 10, fosso: 'agua',  fl: 3, interno: 'anel',   kw: 24, kh: 12, tc: 6, fc: 'cone',  passo: 14, ts: 4, ft: 'cone' },
+      heine:      { W: 66, H: 50, esp: 2, am: 9,  fosso: 'lago',  fl: 9, interno: 'nenhum', kw: 18, kh: 10, tc: 5, fc: 'cone',  passo: 12, ts: 4, ft: 'cone' },
+      oren:       { W: 72, H: 56, esp: 2, am: 10, fosso: 'rocha', fl: 3, interno: 'norte',  kw: 20, kh: 11, tc: 5, fc: 'cone',  passo: 9,  ts: 3, ft: 'cone' },
+      aden:       { W: 90, H: 64, esp: 3, am: 12, fosso: 'agua',  fl: 3, interno: 'anel',   kw: 24, kh: 13, tc: 8, fc: 'plana', passo: 15, ts: 5, ft: 'plana' },
+      goddard:    { W: 80, H: 54, esp: 3, am: 11, fosso: 'rocha', fl: 3, interno: 'norte',  kw: 20, kh: 11, tc: 7, fc: 'plana', passo: 13, ts: 4, ft: 'cone' },
+      rune:       { W: 74, H: 56, esp: 2, am: 11, fosso: 'agua',  fl: 3, interno: 'nenhum', kw: 20, kh: 11, tc: 6, fc: 'cone',  passo: 11, ts: 4, ft: 'plana' },
+      schuttgart: { W: 70, H: 58, esp: 3, am: 12, fosso: 'rocha', fl: 3, interno: 'anel',   kw: 18, kh: 10, tc: 6, fc: 'cone',  passo: 12, ts: 5, ft: 'cone' },
+    };
+    const P = PERFIS[cid] || PERFIS.giran, W = P.W, H = P.H, esp = P.esp, AM = P.am, b = 3, fl = P.fl;
+    const y1 = P.fosso === 'lago' ? 77 : 83, y0 = y1 - H + 1, x0 = Math.floor((L - W) / 2), x1 = x0 + W - 1, gx = CASTELO_PORTAO_TX;
     const ret = (xa, ya, w, h, f) => { for (let y = ya; y < ya + h; y++) for (let x = xa; x < xa + w; x++) if (dentro(x, y)) f(idx(x, y), x, y); };
     const pintar = (xa, ya, w, h, c) => ret(xa, ya, w, h, i => { chao[i] = c; reservado[i] = 1; });
     const reservar = (xa, ya, w, h) => ret(xa, ya, w, h, i => { reservado[i] = 1; });
@@ -545,7 +557,11 @@ const NUCLEO = (function () {
     });
     const abrir = (xa, ya, w, h) => ret(xa, ya, w, h, i => { alt[i] = 0; parede[i] = 0; bloq[i] = 0; enfeite[i] = 0; chao[i] = CHAO.PEDRA; reservado[i] = 1; });
     const telhado = (forma, xa, ya, w, h, a) => objetos.push({ tipo: 'telhado', forma, tx: xa, ty: ya, w, h, alt: a, estilo: cid });
-    const torre = (xa, ya, s, a) => { bloco(xa, ya, s, s, a, 2); telhado('cone', xa, ya, s, s, a); enfeite[idx(xa + (s >> 1), ya + s - 1)] = 4; };
+    const torre = (xa, ya, s, a, forma) => {
+      bloco(xa, ya, s, s, a, 2);
+      if ((forma || 'cone') === 'cone') telhado('cone', xa, ya, s, s, a); else enfeite[idx(xa + (s >> 1), ya + s - 1)] = 1;
+      enfeite[idx(xa + (s >> 1) - (forma === 'plana' ? 1 : 0), ya + s - 1)] = forma === 'plana' ? 1 : 4;
+    };
     const predio = (xa, ya, w, h, a, forma, porta) => {
       bloco(xa, ya, w, h, a, 4); telhado(forma, xa, ya, w, h, a);
       for (let x = xa + 1; x < xa + w - 1; x += 2) enfeite[idx(x, ya + h - 1)] = 2;
@@ -553,44 +569,63 @@ const NUCLEO = (function () {
       if (porta === 2) { enfeite[idx(px - 1, ya + h - 1)] = 3; enfeite[idx(px, ya + h - 1)] = 6; } else enfeite[idx(px, ya + h - 1)] = 9;
     };
 
-    // fosso em volta da muralha, com um rio chegando pelo norte e saindo para o leste
-    ret(x0 - 6, y0 - 6, W + 12, H + 12, (i, x, y) => { if (x < x0 - 3 || x > x1 + 3 || y < y0 - 3 || y > y1 + 3) chao[i] = CHAO.AGUA; });
-    for (let y = 0; y < y0 - 5; y++) { const c = Math.round(x0 + 16 + 3 * Math.sin(y / 5)); for (let x = c - 1; x <= c + 1; x++) chao[idx(x, y)] = CHAO.AGUA; }
-    for (let x = x1 + 7; x < L; x++) { const c = Math.round(y0 + 20 + 2 * Math.sin(x / 4)); for (let y = c - 1; y <= c + 1; y++) chao[idx(x, y)] = CHAO.AGUA; }
-    ret(x1 + 13, y0 + 16, 2, 9, i => { if (chao[i] === CHAO.AGUA) chao[i] = CHAO.PONTE; });
-    // ponte levadiça e estrada para a cidade
-    pintar(gx - 2, y1 + 1, 4, 3, CHAO.PEDRA);
-    ret(gx - 2, y1 + 4, 4, 3, i => { chao[i] = CHAO.PONTE; });
-    pintar(gx - 2, y1 + 7, 4, A - y1 - 7, CHAO.TERRA);
+
+    // fosso (água, lago largo ou anel de pedras) e rio
+    const fx0 = x0 - b - fl, fx1 = x1 + b + fl, fy0 = y0 - b - fl, fy1 = y1 + b + fl;
+    const noAnel = (x, y) => x >= fx0 && x <= fx1 && y >= fy0 && y <= fy1 && (x < x0 - b || x > x1 + b || y < y0 - b || y > y1 + b);
+    if (P.fosso === 'agua' || P.fosso === 'lago') {
+      ret(fx0, fy0, fx1 - fx0 + 1, fy1 - fy0 + 1, (i, x, y) => { if (noAnel(x, y)) chao[i] = CHAO.AGUA; });
+      for (let y = 0; y < fy0; y++) { const c = Math.round(x0 + 16 + 3 * Math.sin(y / 5)); for (let x = c - 1; x <= c + 1; x++) chao[idx(x, y)] = CHAO.AGUA; }
+      for (let x = fx1 + 1; x < L; x++) { const c = Math.round(y0 + 20 + 2 * Math.sin(x / 4)); for (let y = c - 1; y <= c + 1; y++) chao[idx(x, y)] = CHAO.AGUA; }
+      ret(fx1 + 6, y0 + 16, 2, 9, i => { if (chao[i] === CHAO.AGUA) chao[i] = CHAO.PONTE; });
+      ret(gx - 2, y1 + b + 1, 4, fl, i => { chao[i] = CHAO.PONTE; });
+    } else if (P.fosso === 'rocha') {
+      ret(fx0, fy0, fx1 - fx0 + 1, fy1 - fy0 + 1, (i, x, y) => { if (noAnel(x, y) && Math.abs(x - gx + 0.5) > 3 && r() < 0.7) { obj[i] = OBJ.ROCHA; reservado[i] = 1; } });
+    }
+    pintar(gx - 2, y1 + 1, 4, b, CHAO.PEDRA);
+    pintar(gx - 2, y1 + b + fl + 1, 4, A - (y1 + b + fl + 1), CHAO.TERRA);
 
     // muralha externa, portão e torres
-    const AM = 10;
-    bloco(x0, y0, W, 2, AM, 1); bloco(x0, y1 - 1, W, 2, AM, 1); bloco(x0, y0, 2, H, AM, 1); bloco(x1 - 1, y0, 2, H, AM, 1);
-    abrir(gx - 2, y1 - 1, 4, 2);
-    objetos.push({ tipo: 'arco', tx: gx - 2, ty: y1 - 1, w: 4, h: 2, alt: AM, estilo: cid });
-    for (const tx of [x0 - 1, x1 - 4]) for (const ty of [y0 - 1, y1 - 4]) torre(tx, ty, 6, 14);
-    torre(gx - 6, y1 - 2, 4, 15); torre(gx + 2, y1 - 2, 4, 15);
-    for (let tx = x0 + 14; tx < x1 - 10; tx += 14) {
-      if (Math.abs(tx - gx) > 8) torre(tx - 2, y1 - 2, 4, 13);
-      torre(tx - 2, y0 - 1, 4, 13);
+    bloco(x0, y0, W, esp, AM, 1); bloco(x0, y1 - esp + 1, W, esp, AM, 1); bloco(x0, y0, esp, H, AM, 1); bloco(x1 - esp + 1, y0, esp, H, AM, 1);
+    abrir(gx - 2, y1 - esp + 1, 4, esp);
+    objetos.push({ tipo: 'arco', tx: gx - 2, ty: y1 - esp + 1, w: 4, h: esp, alt: AM, estilo: cid });
+    const tc = P.tc;
+    for (const tx of [x0 - 1, x1 - tc + 2]) for (const ty of [y0 - 1, y1 - tc + 2]) torre(tx, ty, tc, AM + 4, P.fc);
+    torre(gx - 6, y1 - 2, 4, AM + 5, 'cone'); torre(gx + 2, y1 - 2, 4, AM + 5, 'cone');
+    const ts = P.ts;
+    for (let tx = x0 + P.passo; tx < x1 - tc - 2; tx += P.passo) {
+      if (Math.abs(tx - gx) > ts + 6) torre(tx - (ts >> 1), y1 - ts + 2, ts, AM + 3, P.ft);
+      torre(tx - (ts >> 1), y0 - 1, ts, AM + 3, P.ft);
     }
-    for (let ty = y0 + 14; ty < y1 - 10; ty += 14) { torre(x0 - 1, ty, 4, 13); torre(x1 - 2, ty, 4, 13); }
+    for (let ty = y0 + P.passo; ty < y1 - tc - 2; ty += P.passo) { torre(x0 - 1, ty, ts, AM + 3, P.ft); torre(x1 - ts + 2, ty, ts, AM + 3, P.ft); }
     for (let x = x0; x <= x1; x++) {
       if ((x - x0) % 7 === 3 && parede[idx(x, y1)] === 1) enfeite[idx(x, y1)] = 1;
-      if ((x - x0) % 7 === 3 && parede[idx(x, y0 + 1)] === 1) enfeite[idx(x, y0 + 1)] = 1;
+      if ((x - x0) % 7 === 3 && parede[idx(x, y0 + esp - 1)] === 1) enfeite[idx(x, y0 + esp - 1)] = 1;
     }
     enfeite[idx(gx - 5, y1 + 1)] = 1; enfeite[idx(gx + 4, y1 + 1)] = 1;
 
-    // pátio interno com a menagem (torre principal)
-    const ix0 = gx - (grande ? 22 : 19), ix1 = gx + (grande ? 21 : 18), iy1 = y0 + (grande ? 30 : 27);
-    pintar(ix0 + 2, y0 + 2, ix1 - ix0 - 3, iy1 - y0 - 3, CHAO.GRAMA);
-    bloco(ix0, y0 + 2, 2, iy1 - y0 - 1, 8, 1); bloco(ix1 - 1, y0 + 2, 2, iy1 - y0 - 1, 8, 1); bloco(ix0, iy1 - 1, ix1 - ix0 + 1, 2, 8, 1);
-    abrir(gx - 2, iy1 - 1, 4, 2);
-    objetos.push({ tipo: 'arco', tx: gx - 2, ty: iy1 - 1, w: 4, h: 2, alt: 8, estilo: cid });
-    torre(ix0 - 1, iy1 - 3, 4, 12); torre(ix1 - 2, iy1 - 3, 4, 12);
-    torre(gx - 6, iy1 - 2, 4, 12); torre(gx + 2, iy1 - 2, 4, 12);
-    for (let x = ix0 + 4; x < ix1 - 3; x += 6) if (parede[idx(x, iy1)] === 1) enfeite[idx(x, iy1)] = 1;
-    const kw = grande ? 24 : 20, kh = grande ? 12 : 11, kx = gx - kw / 2, ky = y0 + 5;
+    // torre principal (menagem) e pátio interno conforme o castelo
+    const kw = P.kw, kh = P.kh, kx = gx - kw / 2;
+    const iw = kw + 18, ix0 = gx - iw / 2, ix1 = gx + iw / 2 - 1;
+    let ky, iy1;
+    if (P.interno === 'anel') {
+      // muralha interna fechada nos 4 lados (castelo concêntrico)
+      const iy0 = y0 + esp + 3; ky = iy0 + 4; iy1 = ky + kh + 7;
+      pintar(ix0 + 2, iy0 + 2, iw - 4, iy1 - iy0 - 3, CHAO.GRAMA);
+      bloco(ix0, iy0, iw, 2, AM - 2, 1); bloco(ix0, iy0, 2, iy1 - iy0 + 1, AM - 2, 1); bloco(ix1 - 1, iy0, 2, iy1 - iy0 + 1, AM - 2, 1); bloco(ix0, iy1 - 1, iw, 2, AM - 2, 1);
+      for (const [tx, ty] of [[ix0 - 1, iy0 - 1], [ix1 - 2, iy0 - 1], [ix0 - 1, iy1 - 3], [ix1 - 2, iy1 - 3]]) torre(tx, ty, 4, AM + 2, P.fc);
+    } else if (P.interno === 'norte') {
+      ky = y0 + 5; iy1 = ky + kh + 10;
+      pintar(ix0 + 2, y0 + esp, iw - 4, iy1 - y0 - esp - 1, CHAO.GRAMA);
+      bloco(ix0, y0 + esp, 2, iy1 - y0 - esp + 1, AM - 2, 1); bloco(ix1 - 1, y0 + esp, 2, iy1 - y0 - esp + 1, AM - 2, 1); bloco(ix0, iy1 - 1, iw, 2, AM - 2, 1);
+      torre(ix0 - 1, iy1 - 3, 4, AM + 2, P.ft); torre(ix1 - 2, iy1 - 3, 4, AM + 2, P.ft);
+    } else { ky = y0 + esp + 4; iy1 = ky + kh + 4; }
+    if (P.interno !== 'nenhum') {
+      abrir(gx - 2, iy1 - 1, 4, 2);
+      objetos.push({ tipo: 'arco', tx: gx - 2, ty: iy1 - 1, w: 4, h: 2, alt: AM - 2, estilo: cid });
+      torre(gx - 6, iy1 - 2, 4, AM + 2, 'cone'); torre(gx + 2, iy1 - 2, 4, AM + 2, 'cone');
+      for (let x = ix0 + 4; x < ix1 - 3; x += 6) if (parede[idx(x, iy1)] === 1) enfeite[idx(x, iy1)] = 1;
+    }
     bloco(kx, ky, kw, kh, 20, 3); telhado('menagem', kx, ky, kw, kh, 20);
     for (let x = kx + 1; x < kx + kw - 1; x += 3) enfeite[idx(x, ky + kh - 1)] = 2;
     enfeite[idx(gx - 1, ky + kh - 1)] = 3; enfeite[idx(gx, ky + kh - 1)] = 6;
@@ -599,8 +634,8 @@ const NUCLEO = (function () {
     const saidas = [{ tx0: gx - 1 + ox, ty0: ky + kh - 1 + oy, tx1: gx + ox, ty1: ky + kh - 1 + oy, destino: 'salao_' + cid,
       x: 20 * TILE, y: 28 * TILE + TILE / 2 }];
     const portaMenagem = { x: (gx + ox) * TILE, y: (ky + kh + 1 + oy) * TILE + TILE / 2 };
-    for (const x of [kx - 4, kx + kw]) torre(x, ky + kh - 5, 4, 24);
-    pintar(kx - 4, ky + kh, kw + 8, 3, CHAO.PEDRA);
+    for (const x of [kx - 4, kx + kw]) torre(x, ky + kh - 5, 4, 24, 'cone');
+    pintar(kx - 4, ky + kh, kw + 8, 2, CHAO.PEDRA);
     pintar(gx - 2, ky + kh, 4, iy1 - ky - kh, CHAO.PEDRA);
 
     // pátio externo: praça com chafariz, estátua, capela, casas e quartel
@@ -1012,7 +1047,7 @@ const NUCLEO = (function () {
         if (alvo !== j) enviar(s.sid, { t: 'chat', canal: 'privado', de: 'para ' + alvo.p.nome, texto: pv[2] });
         return;
       }
-      for (const o of jogadores.values()) enviar(o.sid, { t: 'chat', canal: 'global', de: j.p.nome, texto });
+      for (const o of jogadores.values()) enviar(o.sid, { t: 'chat', canal: 'global', de: j.p.nome, id: j.id, texto });
     }
     function falar(j, msg) {
       const npc = mapas[j.regiao].npcs.find(n => n.id === msg.id);
@@ -2243,6 +2278,13 @@ const RENDER = (function () {
         if (e !== eu && !e.morto) { g.fillStyle = '#000'; g.fillRect(x - 13, topo + 1, 26, 4); g.fillStyle = '#3fd14b'; g.fillRect(x - 12, topo + 2, Math.round(24 * e.hpPct / 100), 2); }
       }
     }
+    // balões de fala em cima de quem falou no chat
+    if (cena.bolhas) for (const [id, b] of cena.bolhas) {
+      if (b.ate < agora) { cena.bolhas.delete(id); continue; }
+      const e = id === eu.id ? eu : cena.ents.get(id);
+      if (!e) continue;
+      balao(b.texto, Math.round(e.rx), Math.round(e.ry) - 56 - 16, Math.min(1, (b.ate - agora) / 0.4));
+    }
     if (cena.marcador && cena.marcador.ate > agora) {
       const mk = cena.marcador, k = (mk.ate - agora) / 0.8;
       g.strokeStyle = 'rgba(255,230,90,' + k + ')'; g.lineWidth = 2;
@@ -2258,6 +2300,31 @@ const RENDER = (function () {
       g.strokeText(fx.txt, fx.x, yy); g.fillStyle = fx.cor; g.fillText(fx.txt, fx.x, yy);
       g.globalAlpha = 1;
     }
+  }
+  function balao(texto, x, yBase, alfa) {
+    g.font = '11px system-ui,sans-serif';
+    // quebra em linhas de até ~150 px, no máximo 3 linhas
+    const palavras = texto.split(/\s+/), linhas = [];
+    let atual = '';
+    for (const p of palavras) {
+      const t = atual ? atual + ' ' + p : p;
+      if (g.measureText(t).width > 150 && atual) { linhas.push(atual); atual = p; } else atual = t;
+      if (linhas.length === 3) break;
+    }
+    if (linhas.length < 3 && atual) linhas.push(atual);
+    if (linhas.length === 3 && palavras.join(' ').length > linhas.join(' ').length) linhas[2] = linhas[2].replace(/.{0,2}$/, '') + '…';
+    for (let k = 0; k < linhas.length; k++) while (g.measureText(linhas[k]).width > 160) linhas[k] = linhas[k].slice(0, -2) + '…';
+    const w = Math.max(...linhas.map(l => g.measureText(l).width)) + 18, h = linhas.length * 13 + 8;
+    const bx = Math.round(x - w / 2), by = Math.round(yBase - h - 6);
+    g.globalAlpha = alfa;
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#1a1a1a'; g.lineWidth = 2;
+    g.beginPath(); if (g.roundRect) g.roundRect(bx, by, w, h, 6); else g.rect(bx, by, w, h);
+    g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(x - 5, by + h - 1); g.lineTo(x, by + h + 6); g.lineTo(x + 5, by + h - 1); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(x - 5, by + h); g.lineTo(x, by + h + 6); g.lineTo(x + 5, by + h); g.stroke();
+    g.fillStyle = '#111'; g.textAlign = 'center';
+    linhas.forEach((l, k) => g.fillText(l, x, by + 14 + k * 13));
+    g.globalAlpha = 1;
   }
   function rotulo(txt, x, y, cor) {
     g.font = 'bold 10px system-ui,sans-serif';
@@ -2348,7 +2415,7 @@ const REDE = (function () {
   const agoraS = () => performance.now() / 1000;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Versão deste arquivo (carimbada na montagem); o servidor compara com a dele em /god/api/version.
-  const VERSAO_CLIENTE='bcb2fda33714';
+  const VERSAO_CLIENTE='a58693d1aeea';
   // Opcional: endereço do seu servidor (ex.: 'https://meujogo.onrender.com') para a cópia offline/APK
   // conectar online e procurar atualizações. Deixe vazio para usar só o endereço que abriu a página.
   const SERVIDOR_PADRAO = '';
@@ -2366,7 +2433,7 @@ const REDE = (function () {
 
   const estado = { usuario: null, token: null, personagens: [], selecionado: null, jogando: false, reentrar: null,
     criar: { raca: 'human', sexo: 'M', classe: 'human_fighter' }, previaAp: null, ping: null };
-  const jogo = { eu: null, dados: null, st: null, ents: new Map(), alvoId: null, atacando: false, ataqueEm: 0,
+  const jogo = { eu: null, dados: null, st: null, ents: new Map(), bolhas: new Map(), alvoId: null, atacando: false, ataqueEm: 0,
     efeitos: [], marcador: null, destino: null, envioAcum: 0, ultEnvio: '', travado: 0, miniEm: 0 };
 
   // ---------- utilidades de tela ----------
@@ -2450,7 +2517,18 @@ const REDE = (function () {
         if (jogo.eu) { jogo.eu.x = jogo.eu.rx = m.x; jogo.eu.y = jogo.eu.ry = m.y; jogo.destino = null; }
         if (m.reviveu) $('painelMorte').classList.add('oculto');
         break;
-      case 'chat': addChat(m.canal, m.de, m.texto); break;
+      case 'chat':
+        addChat(m.canal, m.de, m.texto);
+        if (m.canal === 'global' && m.de && jogo.eu) {
+          // acha quem falou: pelo id (servidor novo) ou pelo nome (servidor antigo)
+          let id = m.id;
+          if (!id) {
+            if (m.de === jogo.eu.nome) id = jogo.eu.id;
+            else for (const e of jogo.ents.values()) if (e.tipo === 'jogador' && e.nome === m.de) { id = e.id; break; }
+          }
+          if (id) jogo.bolhas.set(id, { texto: m.texto, ate: performance.now() / 1000 + Math.min(8, 3 + m.texto.length / 12) });
+        }
+        break;
       case 'dialogo': mostrarDialogo(m); break;
       case 'regiao': chegarRegiao(m); break;
       case 'alvoPerdido': jogo.atacando = false; break;
@@ -3000,7 +3078,7 @@ const REDE = (function () {
         else { e.rx += (e.x - e.rx) * k; e.ry += (e.y - e.ry) * k; }
       }
       jogo.efeitos = jogo.efeitos.filter(f => agora - f.t0 < f.dur);
-      RENDER.desenhar({ eu: jogo.eu, ents: jogo.ents, alvoId: jogo.alvoId, efeitos: jogo.efeitos, agora, marcador: jogo.marcador });
+      RENDER.desenhar({ eu: jogo.eu, ents: jogo.ents, alvoId: jogo.alvoId, efeitos: jogo.efeitos, agora, marcador: jogo.marcador, bolhas: jogo.bolhas });
       if (agora - jogo.miniEm > 0.25) { jogo.miniEm = agora; RENDER.desenharMini($('minimapa'), { eu: jogo.eu, ents: jogo.ents }); }
       atualizarAlvo();
     } else if (!$('telaCriacao').classList.contains('oculto') && estado.previaAp) desenharPrevia(agora);
