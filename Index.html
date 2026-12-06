@@ -2348,7 +2348,7 @@ const REDE = (function () {
   const agoraS = () => performance.now() / 1000;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Versão deste arquivo (carimbada na montagem); o servidor compara com a dele em /god/api/version.
-  const VERSAO_CLIENTE='ce866a7f5fff';
+  const VERSAO_CLIENTE='bcb2fda33714';
   // Opcional: endereço do seu servidor (ex.: 'https://meujogo.onrender.com') para a cópia offline/APK
   // conectar online e procurar atualizações. Deixe vazio para usar só o endereço que abriu a página.
   const SERVIDOR_PADRAO = '';
@@ -2419,6 +2419,13 @@ const REDE = (function () {
     } else {
       status('statusLogin', ev === 'caiu' ? 'A conexão caiu.' : 'Não foi possível conectar ao servidor.');
       $('falhaConexao').classList.remove('oculto');
+      // diagnóstico: o servidor tem o bloco do jogo online?
+      fetch(urlServidor + '/god/saude', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(info => {
+        if (estado.usuario) return;
+        if (!info) status('statusLogin', 'O servidor está no ar, mas não tem o jogo online (rota /god/saude não existe). Publique o server.js com o bloco "PROJETO GoD 2D" e o god2d.html na mesma pasta.');
+        else if (info.ok === false) status('statusLogin', 'O servidor tem o bloco do jogo, mas ele está desligado: ' + (info.motivo || 'motivo desconhecido') + '.');
+        else status('statusLogin', 'O servidor do jogo responde (versão ' + info.versao + '), mas a conexão em tempo real falhou. Toque em "Tentar de novo".');
+      });
     }
   });
   let pingTimer = 0;
