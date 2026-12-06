@@ -163,8 +163,9 @@ table.atr th{color:#bfae92;font-weight:600}
       <div class="linha"><button id="btnOffline" class="botao">Jogar offline</button></div>
     </div>
     <p id="statusLogin" class="status"></p>
+    <p id="versaoJogo" style="margin:6px 0 0;font-size:12px;opacity:.75;text-align:center"></p>
     <div id="falhaConexao" class="linha oculto"><button id="btnTentar" class="botao sec">Tentar de novo</button><button id="btnIrOffline" class="botao sec">Jogar offline</button></div>
-    <p class="nota">Versão 0.2 — Etapa 2 do roteiro. Monstros e números de combate são provisórios.</p>
+    <p class="nota">Monstros e números de combate ainda são provisórios.</p>
   </div>
 </section>
 
@@ -292,7 +293,7 @@ const NUCLEO = (function () {
   for (const id of ORDEM_REGIOES) if (REGIOES[id].castelo) REGIOES['castelo_' + id] = {
     nome: REGIOES[id].castelo.replace(/^Castelo de /, ''), tipo: 'Castelo', territorio: REGIOES[id].territorio, cidade: id, tam: REGIOES[id].tam };
   const ORDEM_MAPAS = ORDEM_REGIOES.concat(ORDEM_CASTELOS);
-  const CASTELO_PORTAO_TX = 64, CASTELO_A = 118, CIDADE_VX = 48;
+  const CASTELO_PORTAO_TX = 64, CASTELO_A = 118, CIDADE_VX = 48, CIDADE_OY = 28;
   const RENASCER_MONSTRO = 15;                                        // s (provisório)
   const POCAO = { cura: 60, duracao: 5, recarga: 8, inicial: 5 };     // provisório
   const NPC_FALAS = {
@@ -438,7 +439,7 @@ const NUCLEO = (function () {
 
   function hashTexto(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function gerarCidade(id) {
-    const def = REGIOES[id], L = 96, A = 72, r = rng(hashTexto(id));
+    const def = REGIOES[id], oy = def.castelo ? CIDADE_OY : 0, L = 96, A = 72 + oy, r = rng(hashTexto(id));
     const chao = new Uint8Array(L * A), obj = new Uint8Array(L * A), bloq = new Uint8Array(L * A), reservado = new Uint8Array(L * A);
     const idx = (x, y) => y * L + x, dentro = (x, y) => x >= 0 && y >= 0 && x < L && y < A;
     const objetos = [];
@@ -446,7 +447,13 @@ const NUCLEO = (function () {
     const marcar = (x, y) => { for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) { const xx = x + dx, yy = y + dy; if (!dentro(xx, yy)) continue; const i = idx(xx, yy); if (chao[i] === CHAO.AGUA) chao[i] = CHAO.PONTE; else if (chao[i] === CHAO.GRAMA) chao[i] = CHAO.TERRA; } };
     const caminho = (x0, y0, x1, y1) => { let x = x0, y = y0; const sx = Math.sign(x1 - x0), sy = Math.sign(y1 - y0); while (x !== x1) { marcar(x, y); x += sx; } while (y !== y1) { marcar(x, y); y += sy; } marcar(x1, y1); };
     if (def.mar) for (let y = A - 11; y < A; y++) for (let x = 0; x < L; x++) if (y > A - 11 + Math.round(1.5 * Math.sin(x / 5))) chao[idx(x, y)] = CHAO.AGUA;
-    const vx = 48, vy = 34, pw = [8, 10, 12][def.tam], ph = [3, 4, 5][def.tam];
+    const vx = 48, vy = 34 + oy, pw = [8, 10, 12][def.tam], ph = [3, 4, 5][def.tam];
+    // construções com altura (muralha do castelo que aparece na cidade)
+    const alt = oy ? new Uint8Array(L * A) : null, parede = oy ? new Uint8Array(L * A) : null, enfeite = oy ? new Uint8Array(L * A) : null;
+    const ret = (xa, ya, w, h, f) => { for (let y = ya; y < ya + h; y++) for (let x = xa; x < xa + w; x++) if (dentro(x, y)) f(idx(x, y), x, y); };
+    const bloco = (xa, ya, w, h, a, k) => ret(xa, ya, w, h, i => { if (a >= alt[i]) { alt[i] = a; parede[i] = k; } bloq[i] = 1; reservado[i] = 1; chao[i] = CHAO.PEDRA; });
+    const telhado = (forma, xa, ya, w, h, a) => objetos.push({ tipo: 'telhado', forma, tx: xa, ty: ya, w, h, alt: a, estilo: id });
+    const torre = (xa, ya, s2, a) => { bloco(xa, ya, s2, s2, a, 2); telhado('cone', xa, ya, s2, s2, a); enfeite[idx(xa + (s2 >> 1), ya + s2 - 1)] = 4; };
     for (let y = vy - ph; y <= vy + ph; y++) for (let x = vx - pw; x <= vx + pw; x++) chao[idx(x, y)] = CHAO.PEDRA;
     reservar(vx - pw - 2, vy - ph - 6, pw * 2 + 5, ph * 2 + 13);
     const porLinha = Math.floor(pw * 2 / 6);
@@ -462,15 +469,40 @@ const NUCLEO = (function () {
     caminho(vx - pw - 1, vy, vx - pw - 1, vy + ph + 5); caminho(vx + pw - 1, vy, vx + pw - 1, vy + ph + 5);
     const saidas = [];
     if (def.castelo) {
-      // estrada para o norte: no fim dela começa o mapa do castelo
-      caminho(vx, vy - ph, vx, 0);
-      for (let y = 0; y < 9; y++) for (let x = vx - 2; x <= vx + 3; x++) if (chao[idx(x, y)] === CHAO.GRAMA) chao[idx(x, y)] = CHAO.TERRA;
-      objetos.push({ tipo: 'placa', tx: vx + 3, ty: 5, w: 1, h: 1, nome: '↑ ' + def.castelo });
+      // O castelo aparece no norte da cidade: fosso, ponte, muralha com torres, estandartes e a torre principal atrás.
+      // Entrando pelo portão você vai para o mapa gigante do castelo (já do lado de dentro da muralha).
+      const bx0 = 10, bx1 = L - 11, by0 = 6, by1 = 27;
+      ret(bx0 - 6, 0, bx1 - bx0 + 13, by1 + 4, (i, x, y) => { if (x < bx0 - 3 || x > bx1 + 3 || y > by1 + 1) chao[i] = CHAO.AGUA; });
+      ret(bx0 - 3, 0, bx1 - bx0 + 7, by1 + 2, i => { reservado[i] = 1; });
+      ret(bx0, by0, bx1 - bx0 + 1, by1 - by0 + 1, i => { bloq[i] = 1; chao[i] = CHAO.PEDRA; });
+      ret(vx - 12, by0 + 6, 26, by1 - by0 - 8, i => { chao[i] = CHAO.PEDRA; });
+      bloco(bx0, by0, bx1 - bx0 + 1, 2, 10, 1); bloco(bx0, by1 - 1, bx1 - bx0 + 1, 2, 10, 1);
+      bloco(bx0, by0, 2, by1 - by0 + 1, 10, 1); bloco(bx1 - 1, by0, 2, by1 - by0 + 1, 10, 1);
+      for (const tx of [bx0 - 1, bx1 - 4]) for (const ty of [by0 - 1, by1 - 4]) torre(tx, ty, 6, 14);
+      for (let tx = bx0 + 13; tx < bx1 - 8; tx += 13) if (Math.abs(tx - vx) > 7) { torre(tx - 2, by1 - 2, 4, 13); torre(tx - 2, by0 - 1, 4, 13); }
+      // torre principal e torres de dentro (aparecem por cima da muralha)
+      const kw = def.tam === 2 ? 20 : 16;
+      bloco(vx + 1 - kw / 2, by0 + 8, kw, 8, 18, 3); telhado('menagem', vx + 1 - kw / 2, by0 + 8, kw, 8, 18);
+      for (let x = vx + 2 - kw / 2; x < vx + kw / 2; x += 3) enfeite[idx(x, by0 + 15)] = 2;
+      torre(vx - 3 - kw / 2, by0 + 12, 4, 20); torre(vx + 1 + kw / 2, by0 + 12, 4, 20);
+      torre(bx0 + 8, by0 + 8, 4, 16); torre(bx1 - 11, by0 + 8, 4, 16);
+      // portão, ponte e estandartes
+      ret(vx - 1, by1 - 1, 4, 2, i => { alt[i] = 0; parede[i] = 0; enfeite[i] = 0; bloq[i] = 0; chao[i] = CHAO.PEDRA; });
+      objetos.push({ tipo: 'arco', tx: vx - 1, ty: by1 - 1, w: 4, h: 2, alt: 10, estilo: id });
+      torre(vx - 5, by1 - 2, 4, 15); torre(vx + 3, by1 - 2, 4, 15);
+      for (let x = bx0; x <= bx1; x++) if ((x - bx0) % 6 === 3 && parede[idx(x, by1)] === 1) enfeite[idx(x, by1)] = 1;
+      enfeite[idx(vx - 4, by1 + 1)] = 1; enfeite[idx(vx + 5, by1 + 1)] = 1;
+      ret(vx - 1, by1 + 1, 4, 1, i => { chao[i] = CHAO.PEDRA; });
+      ret(vx - 1, by1 + 2, 4, 2, i => { chao[i] = CHAO.PONTE; });
+      caminho(vx, vy - ph, vx, by1 + 4);
+      for (let y = by1 + 4; y < vy - ph; y++) for (let x = vx - 1; x <= vx + 2; x++) if (chao[idx(x, y)] === CHAO.GRAMA) chao[idx(x, y)] = CHAO.TERRA;
+      objetos.push({ tipo: 'placa', tx: vx + 3, ty: by1 + 5, w: 1, h: 1, nome: def.castelo });
+      bloq[idx(vx + 3, by1 + 5)] = 1;
       objetos.push({ tipo: 'placa', tx: vx + 2, ty: vy - ph - 2, w: 1, h: 1, nome: '↑ ' + def.castelo });
-      bloq[idx(vx + 2, vy - ph - 2)] = 1;
-      bloq[idx(vx + 3, 5)] = 1; reservar(vx - 3, 0, 8, vy - ph);
-      saidas.push({ tx0: vx - 2, ty0: 0, tx1: vx + 3, ty1: 2, destino: 'castelo_' + id,
-        x: CASTELO_PORTAO_TX * TILE, y: (CASTELO_A - 6) * TILE + TILE / 2 });
+      bloq[idx(vx + 2, vy - ph - 2)] = 1; reservar(vx - 3, by1, 8, vy - ph - by1);
+      const y1c = 22 + (def.tam === 2 ? 62 : 56) - 1;
+      saidas.push({ tx0: vx - 1, ty0: by1 - 1, tx1: vx + 2, ty1: by1, destino: 'castelo_' + id,
+        x: CASTELO_PORTAO_TX * TILE, y: (y1c - 4) * TILE + TILE / 2 });
     }
     caminho(vx - pw, vy, 2, vy); caminho(vx + pw, vy, L - 3, vy);
     caminho(vx, vy + ph + 5, vx, def.mar ? A - 13 : A - 3);
@@ -491,7 +523,7 @@ const NUCLEO = (function () {
     for (let i = 0; i < L * A; i++) { if (chao[i] === CHAO.AGUA) bloq[i] = 1; if (obj[i] === OBJ.ARVORE || obj[i] === OBJ.ROCHA || obj[i] === OBJ.CERCA) bloq[i] = 1; }
     const centro = (tx, ty) => ({ x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2 });
     const npcs = [Object.assign({ id: 'n_portal', chave: 'portal', nome: 'Guardião do Portal', dir: 2 }, centro(vx + 3, vy - 2))];
-    return { L, A, chao, obj, bloq, objetos, spawns: [], npcs, saidas, estilo: id, inicio: centro(vx, vy + 1), vila: { tx: vx, ty: vy } };
+    return { L, A, chao, obj, bloq, alt, parede, enfeite, objetos, spawns: [], npcs, saidas, estilo: id, inicio: centro(vx, vy + 1), vila: { tx: vx, ty: vy } };
   }
 
   // ---- castelo gigante explorável (layout PROVISÓRIO, desenho próprio) ----
@@ -616,7 +648,7 @@ const NUCLEO = (function () {
     for (let i = 0; i < N; i++) { if (chao[i] === CHAO.AGUA) bloq[i] = 1; if (obj[i] === OBJ.ARVORE || obj[i] === OBJ.ROCHA || obj[i] === OBJ.CERCA) bloq[i] = 1; }
     const centro = (tx, ty) => ({ x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2 });
     const npcs = [Object.assign({ id: 'n_guarda', chave: 'guarda', nome: 'Guarda do Castelo', dir: 2 }, centro(gx + 3, A - 9))];
-    const saidas = [{ tx0: gx - 2, ty0: A - 3, tx1: gx + 1, ty1: A - 1, destino: cid, x: CIDADE_VX * TILE + TILE, y: 5 * TILE + TILE / 2 }];
+    const saidas = [{ tx0: gx - 2, ty0: A - 3, tx1: gx + 1, ty1: A - 1, destino: cid, x: CIDADE_VX * TILE + TILE, y: 36 * TILE + TILE / 2 }];
     return { L, A, chao, obj, bloq, alt, parede, enfeite, objetos, spawns, npcs, saidas, estilo: cid, castelo: def.nome,
       inicio: { x: gx * TILE, y: (A - 6) * TILE + TILE / 2 }, vila: { tx: gx, ty: A - 6 } };
   }
@@ -1944,7 +1976,7 @@ const RENDER = (function () {
       else if (mapa.obj[i] === O.ROCHA) c = [120, 120, 120];
       else if (mapa.obj[i] === O.CERCA) c = [140, 95, 50];
       else if (mapa.parede && mapa.parede[i]) c = mapa.parede[i] >= 3 ? [96, 92, 120] : [150, 144, 132];
-      else if (mapa.bloq[i] && mapa.chao[i] !== C.AGUA) c = [198, 47, 42];
+      else if (mapa.bloq[i] && mapa.chao[i] !== C.AGUA && mapa.chao[i] !== C.PEDRA) c = [198, 47, 42];
       d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255;
     }
     for (const o of mapa.objetos) if (o.tipo === 'forte' || o.tipo === 'castelo') for (let y = o.ty; y < o.ty + o.h; y++) for (let x = o.tx; x < o.tx + o.w; x++) {
@@ -2196,7 +2228,7 @@ const REDE = (function () {
   const agoraS = () => performance.now() / 1000;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Versão deste arquivo (carimbada na montagem); o servidor compara com a dele em /god/api/version.
-  const VERSAO_CLIENTE='2d079d1994f0';
+  const VERSAO_CLIENTE='2b14b79f7931';
   // Opcional: endereço do seu servidor (ex.: 'https://meujogo.onrender.com') para a cópia offline/APK
   // conectar online e procurar atualizações. Deixe vazio para usar só o endereço que abriu a página.
   const SERVIDOR_PADRAO = '';
@@ -2473,7 +2505,7 @@ const REDE = (function () {
     aviso('Você chegou: ' + nomeRegiao(m.regiao), 2600);
     addChat('sistema', null, 'Você chegou: ' + nomeRegiao(m.regiao) + '.');
     const cast = NUCLEO.REGIOES['castelo_' + m.regiao];
-    if (cast) addChat('sistema', null, 'O Castelo de ' + cast.nome + ' fica ao norte: siga a estrada de terra para cima até o fim do mapa.');
+    if (cast) addChat('sistema', null, 'O Castelo de ' + cast.nome + ' fica ao norte da praça: siga a estrada de terra e entre pelo portão. Dica: faça pinça com 2 dedos para afastar a câmera.');
   }
   function sairDoJogoLocal() {
     estado.jogando = false; jogo.eu = null; jogo.ents.clear(); jogo.atacando = false;
@@ -2725,7 +2757,34 @@ const REDE = (function () {
   joyEl.addEventListener('pointercancel', joySoltar);
   $('btnAtaque').addEventListener('pointerdown', telaPara(acaoAtacar));
   $('btnPocao').addEventListener('pointerdown', telaPara(usarPocao));
-  $('tela').addEventListener('pointerdown', e => { if (estado.jogando) { e.preventDefault(); tocarMundo(e.clientX, e.clientY); } });
+  // toque na tela: 1 dedo = andar/atacar/conversar (ao soltar); 2 dedos = pinça para afastar/aproximar a câmera
+  const dedos = new Map(); let pinca = null, toqueValido = false;
+  try { const z = parseFloat(localStorage.getItem('god2d_zoom')); if (z >= 0.5 && z <= 2.5) RENDER.definirZoom(z); } catch (e) { /* sem armazenamento */ }
+  const distDedos = () => { const [a, b] = [...dedos.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  const zoomPara = z => { z = Math.max(0.5, Math.min(2.5, Math.round(z * 20) / 20)); RENDER.definirZoom(z); try { localStorage.setItem('god2d_zoom', String(z)); } catch (e) { /* nada */ } };
+  $('tela').addEventListener('pointerdown', e => {
+    if (!estado.jogando) return;
+    e.preventDefault();
+    dedos.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+    if (dedos.size === 2) { pinca = { d: distDedos(), z: RENDER.getZoom() }; toqueValido = false; }
+    else if (dedos.size === 1) toqueValido = true;
+  });
+  $('tela').addEventListener('pointermove', e => {
+    const d = dedos.get(e.pointerId); if (!d) return;
+    d.x = e.clientX; d.y = e.clientY;
+    if (Math.hypot(d.x - d.x0, d.y - d.y0) > 14) toqueValido = false;
+    if (pinca && dedos.size === 2) zoomPara(pinca.z * distDedos() / Math.max(1, pinca.d));
+  });
+  const soltarDedo = e => {
+    const d = dedos.get(e.pointerId); if (!d) return;
+    dedos.delete(e.pointerId);
+    if (dedos.size < 2) pinca = null;
+    if (e.type === 'pointerup' && toqueValido && dedos.size === 0 && estado.jogando) tocarMundo(d.x0, d.y0);
+    if (dedos.size === 0) toqueValido = false;
+  };
+  $('tela').addEventListener('pointerup', soltarDedo);
+  $('tela').addEventListener('pointercancel', soltarDedo);
+  $('tela').addEventListener('wheel', e => { if (!estado.jogando) return; e.preventDefault(); zoomPara(RENDER.getZoom() * (e.deltaY > 0 ? 0.9 : 1.1)); }, { passive: false });
   $('alvoFechar').onclick = limparAlvo;
   $('btnMenu').onclick = abrirPainel;
   $('btnFecharPP').onclick = () => $('painelPersonagem').classList.add('oculto');
@@ -2852,6 +2911,7 @@ const REDE = (function () {
   setInterval(verificarAtualizacao, 5 * 60 * 1000);
   iniciar();
   window.__jogo = { estado, jogo, versao: VERSAO_CLIENTE }; // ajuda nos testes
+  $('versaoJogo').textContent = 'Versão ' + NUCLEO.VERSAO + ' (castelos) · ' + VERSAO_CLIENTE;
 })();
 </script>
 </body>
