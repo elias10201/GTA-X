@@ -100,6 +100,11 @@ table.atr th{color:#bfae92;font-weight:600}
 .janela table{width:100%;border-collapse:collapse;margin-top:4px}
 .janela td{padding:3px 4px;border-bottom:1px solid #2d2530}
 .janela td:last-child{text-align:right;color:#fff;font-weight:600}
+.destinos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-top:8px}
+.destinos button{padding:7px 4px;border-radius:6px;border:1px solid #6b5636;background:#1c1520;color:#f1e6cf;font-size:13px;font-weight:600;line-height:1.2}
+.destinos button small{display:block;font-size:10px;color:#bfae92;font-weight:400}
+#faixaAtualizar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);background:#14301a;border:1px solid #7fd67a;border-radius:8px;padding:6px 10px;font-size:13px;z-index:45;display:flex;gap:8px;align-items:center;max-width:94vw}
+#faixaAtualizar.obrigatoria{background:#4a1410;border-color:#ff8a6a}
 .gradeStats{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 .gradeStats div{display:flex;justify-content:space-between;gap:8px;padding:3px 2px;border-bottom:1px solid #2d2530}
 .gradeStats b{color:#fff;font-weight:600;text-align:right}
@@ -201,11 +206,12 @@ table.atr th{color:#bfae92;font-weight:600}
   <p class="nota">Atributos base: valores clássicos a conferir. Fórmulas de combate: provisórias até a Etapa 3.</p>
   <div class="linha"><button id="btnTelaCheia" class="botao sec">Tela cheia</button><button id="btnTrocar" class="botao sec">Trocar personagem</button><button id="btnFecharPP" class="botao">Fechar</button></div>
 </div>
-<div id="dialogo" class="janela oculto"><h3 id="dlgNome"></h3><p id="dlgTexto"></p><div class="linha"><button id="btnFecharDlg" class="botao">Fechar</button></div></div>
+<div id="dialogo" class="janela oculto"><h3 id="dlgNome"></h3><p id="dlgTexto"></p><div id="dlgDestinos" class="destinos"></div><div class="linha"><button id="btnFecharDlg" class="botao">Fechar</button></div></div>
 <div id="painelMorte" class="janela oculto"><h3>Você morreu</h3><p>Os monstros perderam o interesse em você. Volte para a vila para se recuperar.</p><div class="linha"><button id="btnReviver" class="botao">Voltar para a vila</button></div></div>
 <div id="avisoGirar" class="oculto"><div>⟳</div><p>Gire o celular e jogue com a tela deitada.</p></div>
 <div id="aviso" class="oculto"></div>
 <div id="faixa" class="oculto"></div>
+<div id="faixaAtualizar" class="oculto"><span id="txtAtualizar">Nova versão do jogo disponível.</span><button id="btnAtualizar" class="botao mini">Atualizar</button><button id="btnDepois" class="botao sec mini">Depois</button></div>
 
 <script>
 /*<NUCLEO>*/
@@ -217,7 +223,7 @@ table.atr th{color:#bfae92;font-weight:600}
 // ============================================================================
 const NUCLEO = (function () {
   'use strict';
-  const VERSAO = '0.2.0';
+  const VERSAO = '0.4.0';
   const TILE = 32;
   const RAIO = 9;                 // raio de colisão das entidades (px)
   const MAX_PERSONAGENS = 7;
@@ -265,6 +271,28 @@ const NUCLEO = (function () {
     batedor: { nome: 'Goblin Batedor', niveis: [3, 4, 5], hp: 90, pAtk: 11, pDef: 22, xp: { 3: 85, 4: 120, 5: 160 },
                vel: 88, alcance: 34, intervalo: 1.3, agressivo: true, visao: 4 * TILE, raio: 9 },
   };
+  // Cidades da versão Lindvior: nova Talking Island, Floran e as cidades dos 9 territórios com castelo.
+  // Os layouts são PROVISÓRIOS (desenho próprio); a geografia real ainda será pesquisada.
+  const REGIOES = {
+    talking_island: { nome: 'Talking Island', tipo: 'Vila', territorio: 'Gludio' },
+    gludio:     { nome: 'Gludio', tipo: 'Cidade', territorio: 'Gludio', castelo: 'Castelo de Gludio', tam: 1, telhado: 0 },
+    dion:       { nome: 'Dion', tipo: 'Cidade', territorio: 'Dion', castelo: 'Castelo de Dion', tam: 1, telhado: 1 },
+    floran:     { nome: 'Floran', tipo: 'Vila', territorio: 'Dion', tam: 0, telhado: 2 },
+    giran:      { nome: 'Giran', tipo: 'Cidade', territorio: 'Giran', castelo: 'Castelo de Giran', tam: 2, telhado: 0, mar: true },
+    heine:      { nome: 'Heine', tipo: 'Cidade', territorio: 'Innadril', castelo: 'Castelo de Innadril', tam: 1, telhado: 1, mar: true },
+    oren:       { nome: 'Oren', tipo: 'Cidade', territorio: 'Oren', castelo: 'Castelo de Oren', tam: 1, telhado: 2 },
+    aden:       { nome: 'Aden', tipo: 'Cidade', territorio: 'Aden', castelo: 'Castelo de Aden', tam: 2, telhado: 1 },
+    goddard:    { nome: 'Goddard', tipo: 'Cidade', territorio: 'Goddard', castelo: 'Castelo de Goddard', tam: 1, telhado: 3 },
+    rune:       { nome: 'Rune', tipo: 'Cidade', territorio: 'Rune', castelo: 'Castelo de Rune', tam: 2, telhado: 3 },
+    schuttgart: { nome: 'Schuttgart', tipo: 'Cidade', territorio: 'Schuttgart', castelo: 'Castelo de Schuttgart', tam: 1, telhado: 2 },
+  };
+  const ORDEM_REGIOES = ['talking_island', 'gludio', 'dion', 'floran', 'giran', 'heine', 'oren', 'aden', 'goddard', 'rune', 'schuttgart'];
+  // Cada cidade com castelo ganha um mapa próprio do castelo (entra a pé pela saída norte da cidade).
+  const ORDEM_CASTELOS = ORDEM_REGIOES.filter(id => REGIOES[id].castelo).map(id => 'castelo_' + id);
+  for (const id of ORDEM_REGIOES) if (REGIOES[id].castelo) REGIOES['castelo_' + id] = {
+    nome: REGIOES[id].castelo.replace(/^Castelo de /, ''), tipo: 'Castelo', territorio: REGIOES[id].territorio, cidade: id, tam: REGIOES[id].tam };
+  const ORDEM_MAPAS = ORDEM_REGIOES.concat(ORDEM_CASTELOS);
+  const CASTELO_PORTAO_TX = 64, CASTELO_A = 118, CIDADE_VX = 48;
   const RENASCER_MONSTRO = 15;                                        // s (provisório)
   const POCAO = { cura: 60, duracao: 5, recarga: 8, inicial: 5 };     // provisório
   const NPC_FALAS = {
@@ -272,6 +300,9 @@ const NUCLEO = (function () {
       'Toque num monstro, ou no botão da espada, para atacar. A poção recupera vida aos poucos e a vida também volta ' +
       'quando você para de lutar. Os Goblins ao sul só atacam se forem provocados.',
     sentinela: 'Cuidado a leste: os Goblins Batedores atacam quem chega perto. Se a vida ficar baixa, volte para a vila.',
+    guarda: 'Este é o castelo do território. Por enquanto você pode andar por fora, pelo fosso e pelo pátio de dentro. ' +
+      'Os monstros daqui são de TESTE (os de verdade entram na etapa de monstros). Para voltar à cidade, siga a estrada para o sul.',
+    portal: 'Para onde você quer ir? O teleporte é gratuito nesta versão de teste (o preço em adena entra junto com os itens).',
   };
 
   // ---- utilidades ----
@@ -293,7 +324,16 @@ const NUCLEO = (function () {
   const CHAO = { GRAMA: 0, TERRA: 1, AGUA: 2, PONTE: 3, PEDRA: 4 };
   const OBJ = { NADA: 0, ARVORE: 1, ROCHA: 2, CERCA: 3, FLOR: 4, MOITA: 5 };
 
-  function gerarMapa() {
+  const cacheMapas = {};
+  function gerarMapa(id) {
+    const k = REGIOES[id] ? id : 'talking_island';
+    if (!cacheMapas[k]) {
+      cacheMapas[k] = k === 'talking_island' ? gerarTalkingIsland() : REGIOES[k].tipo === 'Castelo' ? gerarCastelo(REGIOES[k].cidade) : gerarCidade(k);
+      cacheMapas[k].id = k;
+    }
+    return cacheMapas[k];
+  }
+  function gerarTalkingIsland() {
     const L = 120, A = 90, r = rng(20261206);
     const chao = new Uint8Array(L * A), obj = new Uint8Array(L * A), bloq = new Uint8Array(L * A);
     const reservado = new Uint8Array(L * A); // onde não nasce árvore
@@ -391,8 +431,192 @@ const NUCLEO = (function () {
     const npcs = [
       Object.assign({ id: 'n1', chave: 'guia', nome: 'Guia', dir: 2 }, centro(vx + 2, vy - 2)),
       Object.assign({ id: 'n2', chave: 'sentinela', nome: 'Sentinela', dir: 4 }, centro(vx + 9, vy + 1)),
+      Object.assign({ id: 'n3', chave: 'portal', nome: 'Guardião do Portal', dir: 2 }, centro(vx - 3, vy - 2)),
     ];
     return { L, A, chao, obj, bloq, objetos, spawns, npcs, inicio: centro(vx, vy + 1), vila: { tx: vx, ty: vy } };
+  }
+
+  function hashTexto(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function gerarCidade(id) {
+    const def = REGIOES[id], L = 96, A = 72, r = rng(hashTexto(id));
+    const chao = new Uint8Array(L * A), obj = new Uint8Array(L * A), bloq = new Uint8Array(L * A), reservado = new Uint8Array(L * A);
+    const idx = (x, y) => y * L + x, dentro = (x, y) => x >= 0 && y >= 0 && x < L && y < A;
+    const objetos = [];
+    const reservar = (x0, y0, w, h) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) if (dentro(x, y)) reservado[idx(x, y)] = 1; };
+    const marcar = (x, y) => { for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) { const xx = x + dx, yy = y + dy; if (!dentro(xx, yy)) continue; const i = idx(xx, yy); if (chao[i] === CHAO.AGUA) chao[i] = CHAO.PONTE; else if (chao[i] === CHAO.GRAMA) chao[i] = CHAO.TERRA; } };
+    const caminho = (x0, y0, x1, y1) => { let x = x0, y = y0; const sx = Math.sign(x1 - x0), sy = Math.sign(y1 - y0); while (x !== x1) { marcar(x, y); x += sx; } while (y !== y1) { marcar(x, y); y += sy; } marcar(x1, y1); };
+    if (def.mar) for (let y = A - 11; y < A; y++) for (let x = 0; x < L; x++) if (y > A - 11 + Math.round(1.5 * Math.sin(x / 5))) chao[idx(x, y)] = CHAO.AGUA;
+    const vx = 48, vy = 34, pw = [8, 10, 12][def.tam], ph = [3, 4, 5][def.tam];
+    for (let y = vy - ph; y <= vy + ph; y++) for (let x = vx - pw; x <= vx + pw; x++) chao[idx(x, y)] = CHAO.PEDRA;
+    reservar(vx - pw - 2, vy - ph - 6, pw * 2 + 5, ph * 2 + 13);
+    const porLinha = Math.floor(pw * 2 / 6);
+    for (let k = 0; k < porLinha; k++) {
+      const cx = vx - pw + 1 + k * 6;
+      for (const cy of [vy - ph - 3, vy + ph + 2]) {
+        if (def.castelo && cy === vy - ph - 3 && cx <= vx + 3 && cx + 3 >= vx - 2) continue; // deixa livre a estrada do castelo
+        objetos.push({ tipo: 'casa', tx: cx, ty: cy, w: 4, h: 3, cor: def.telhado });
+        for (let y = cy; y < cy + 3; y++) for (let x = cx; x < cx + 4; x++) bloq[idx(x, y)] = 1;
+      }
+    }
+    caminho(vx - pw - 1, vy + ph + 5, vx + pw - 1, vy + ph + 5);
+    caminho(vx - pw - 1, vy, vx - pw - 1, vy + ph + 5); caminho(vx + pw - 1, vy, vx + pw - 1, vy + ph + 5);
+    const saidas = [];
+    if (def.castelo) {
+      // estrada para o norte: no fim dela começa o mapa do castelo
+      caminho(vx, vy - ph, vx, 0);
+      for (let y = 0; y < 9; y++) for (let x = vx - 2; x <= vx + 3; x++) if (chao[idx(x, y)] === CHAO.GRAMA) chao[idx(x, y)] = CHAO.TERRA;
+      objetos.push({ tipo: 'placa', tx: vx + 3, ty: 5, w: 1, h: 1, nome: '↑ ' + def.castelo });
+      bloq[idx(vx + 3, 5)] = 1; reservar(vx - 3, 0, 8, vy - ph);
+      saidas.push({ tx0: vx - 2, ty0: 0, tx1: vx + 3, ty1: 2, destino: 'castelo_' + id,
+        x: CASTELO_PORTAO_TX * TILE, y: (CASTELO_A - 6) * TILE + TILE / 2 });
+    }
+    caminho(vx - pw, vy, 2, vy); caminho(vx + pw, vy, L - 3, vy);
+    caminho(vx, vy + ph + 5, vx, def.mar ? A - 13 : A - 3);
+    const p1 = r() * 6, p2 = r() * 6;
+    for (let y = 0; y < A; y++) for (let x = 0; x < L; x++) {
+      const i = idx(x, y);
+      if (chao[i] !== CHAO.GRAMA || bloq[i]) continue;
+      if (x < 3 || y < 3 || x >= L - 3 || y >= A - 3) { obj[i] = OBJ.ARVORE; continue; }
+      if (reservado[i]) { if (r() < 0.04) obj[i] = OBJ.FLOR; continue; }
+      let perto = false;
+      for (let dy = -1; dy <= 1 && !perto; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (dentro(xx, yy) && chao[idx(xx, yy)] !== CHAO.GRAMA) { perto = true; break; } }
+      const f = Math.sin(x * 0.15 + p1) * Math.cos(y * 0.12 + p2), v = r();
+      if (!perto && ((f > 0.75 && v < 0.4) || v < 0.012)) obj[i] = OBJ.ARVORE;
+      else if (!perto && v < 0.017) obj[i] = OBJ.ROCHA;
+      else if (v < 0.05) obj[i] = OBJ.FLOR;
+      else if (v < 0.065) obj[i] = OBJ.MOITA;
+    }
+    for (let i = 0; i < L * A; i++) { if (chao[i] === CHAO.AGUA) bloq[i] = 1; if (obj[i] === OBJ.ARVORE || obj[i] === OBJ.ROCHA || obj[i] === OBJ.CERCA) bloq[i] = 1; }
+    const centro = (tx, ty) => ({ x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2 });
+    const npcs = [Object.assign({ id: 'n_portal', chave: 'portal', nome: 'Guardião do Portal', dir: 2 }, centro(vx + 3, vy - 2))];
+    return { L, A, chao, obj, bloq, objetos, spawns: [], npcs, saidas, estilo: id, inicio: centro(vx, vy + 1), vila: { tx: vx, ty: vy } };
+  }
+
+  // ---- castelo gigante explorável (layout PROVISÓRIO, desenho próprio) ----
+  // alt = altura da construção em unidades de 8 px (0 = chão); parede = tipo (1 muralha, 2 torre, 3 menagem, 4 prédio)
+  // enfeite = detalhe na face da frente (1 estandarte, 2 janela, 3/6 portão esq/dir, 4 seteira, 9 porta pequena)
+  function gerarCastelo(cid) {
+    const def = REGIOES[cid], grande = def.tam === 2, r = rng(hashTexto('castelo_' + cid));
+    const L = 128, A = CASTELO_A, N = L * A;
+    const chao = new Uint8Array(N), obj = new Uint8Array(N), bloq = new Uint8Array(N), reservado = new Uint8Array(N);
+    const alt = new Uint8Array(N), parede = new Uint8Array(N), enfeite = new Uint8Array(N);
+    const idx = (x, y) => y * L + x, dentro = (x, y) => x >= 0 && y >= 0 && x < L && y < A;
+    const objetos = [], spawns = [];
+    const W = grande ? 84 : 76, H = grande ? 62 : 56;
+    const x0 = Math.floor((L - W) / 2), y0 = 22, x1 = x0 + W - 1, y1 = y0 + H - 1, gx = CASTELO_PORTAO_TX;
+    const ret = (xa, ya, w, h, f) => { for (let y = ya; y < ya + h; y++) for (let x = xa; x < xa + w; x++) if (dentro(x, y)) f(idx(x, y), x, y); };
+    const pintar = (xa, ya, w, h, c) => ret(xa, ya, w, h, i => { chao[i] = c; reservado[i] = 1; });
+    const reservar = (xa, ya, w, h) => ret(xa, ya, w, h, i => { reservado[i] = 1; });
+    const bloco = (xa, ya, w, h, a, k) => ret(xa, ya, w, h, i => {
+      if (a >= alt[i]) { alt[i] = a; parede[i] = k; }
+      bloq[i] = 1; reservado[i] = 1; chao[i] = CHAO.PEDRA;
+    });
+    const abrir = (xa, ya, w, h) => ret(xa, ya, w, h, i => { alt[i] = 0; parede[i] = 0; bloq[i] = 0; enfeite[i] = 0; chao[i] = CHAO.PEDRA; reservado[i] = 1; });
+    const telhado = (forma, xa, ya, w, h, a) => objetos.push({ tipo: 'telhado', forma, tx: xa, ty: ya, w, h, alt: a, estilo: cid });
+    const torre = (xa, ya, s, a) => { bloco(xa, ya, s, s, a, 2); telhado('cone', xa, ya, s, s, a); enfeite[idx(xa + (s >> 1), ya + s - 1)] = 4; };
+    const predio = (xa, ya, w, h, a, forma, porta) => {
+      bloco(xa, ya, w, h, a, 4); telhado(forma, xa, ya, w, h, a);
+      for (let x = xa + 1; x < xa + w - 1; x += 2) enfeite[idx(x, ya + h - 1)] = 2;
+      const px = xa + (w >> 1);
+      if (porta === 2) { enfeite[idx(px - 1, ya + h - 1)] = 3; enfeite[idx(px, ya + h - 1)] = 6; } else enfeite[idx(px, ya + h - 1)] = 9;
+    };
+
+    // fosso em volta da muralha, com um rio chegando pelo norte e saindo para o leste
+    ret(x0 - 6, y0 - 6, W + 12, H + 12, (i, x, y) => { if (x < x0 - 3 || x > x1 + 3 || y < y0 - 3 || y > y1 + 3) chao[i] = CHAO.AGUA; });
+    for (let y = 0; y < y0 - 5; y++) { const c = Math.round(x0 + 16 + 3 * Math.sin(y / 5)); for (let x = c - 1; x <= c + 1; x++) chao[idx(x, y)] = CHAO.AGUA; }
+    for (let x = x1 + 7; x < L; x++) { const c = Math.round(y0 + 20 + 2 * Math.sin(x / 4)); for (let y = c - 1; y <= c + 1; y++) chao[idx(x, y)] = CHAO.AGUA; }
+    ret(x1 + 13, y0 + 16, 2, 9, i => { if (chao[i] === CHAO.AGUA) chao[i] = CHAO.PONTE; });
+    // ponte levadiça e estrada para a cidade
+    pintar(gx - 2, y1 + 1, 4, 3, CHAO.PEDRA);
+    ret(gx - 2, y1 + 4, 4, 3, i => { chao[i] = CHAO.PONTE; });
+    pintar(gx - 2, y1 + 7, 4, A - y1 - 7, CHAO.TERRA);
+
+    // muralha externa, portão e torres
+    const AM = 10;
+    bloco(x0, y0, W, 2, AM, 1); bloco(x0, y1 - 1, W, 2, AM, 1); bloco(x0, y0, 2, H, AM, 1); bloco(x1 - 1, y0, 2, H, AM, 1);
+    abrir(gx - 2, y1 - 1, 4, 2);
+    objetos.push({ tipo: 'arco', tx: gx - 2, ty: y1 - 1, w: 4, h: 2, alt: AM, estilo: cid });
+    for (const tx of [x0 - 1, x1 - 4]) for (const ty of [y0 - 1, y1 - 4]) torre(tx, ty, 6, 14);
+    torre(gx - 6, y1 - 2, 4, 15); torre(gx + 2, y1 - 2, 4, 15);
+    for (let tx = x0 + 14; tx < x1 - 10; tx += 14) {
+      if (Math.abs(tx - gx) > 8) torre(tx - 2, y1 - 2, 4, 13);
+      torre(tx - 2, y0 - 1, 4, 13);
+    }
+    for (let ty = y0 + 14; ty < y1 - 10; ty += 14) { torre(x0 - 1, ty, 4, 13); torre(x1 - 2, ty, 4, 13); }
+    for (let x = x0; x <= x1; x++) {
+      if ((x - x0) % 7 === 3 && parede[idx(x, y1)] === 1) enfeite[idx(x, y1)] = 1;
+      if ((x - x0) % 7 === 3 && parede[idx(x, y0 + 1)] === 1) enfeite[idx(x, y0 + 1)] = 1;
+    }
+    enfeite[idx(gx - 5, y1 + 1)] = 1; enfeite[idx(gx + 4, y1 + 1)] = 1;
+
+    // pátio interno com a menagem (torre principal)
+    const ix0 = gx - (grande ? 22 : 19), ix1 = gx + (grande ? 21 : 18), iy1 = y0 + (grande ? 30 : 27);
+    pintar(ix0 + 2, y0 + 2, ix1 - ix0 - 3, iy1 - y0 - 3, CHAO.GRAMA);
+    bloco(ix0, y0 + 2, 2, iy1 - y0 - 1, 8, 1); bloco(ix1 - 1, y0 + 2, 2, iy1 - y0 - 1, 8, 1); bloco(ix0, iy1 - 1, ix1 - ix0 + 1, 2, 8, 1);
+    abrir(gx - 2, iy1 - 1, 4, 2);
+    objetos.push({ tipo: 'arco', tx: gx - 2, ty: iy1 - 1, w: 4, h: 2, alt: 8, estilo: cid });
+    torre(ix0 - 1, iy1 - 3, 4, 12); torre(ix1 - 2, iy1 - 3, 4, 12);
+    torre(gx - 6, iy1 - 2, 4, 12); torre(gx + 2, iy1 - 2, 4, 12);
+    for (let x = ix0 + 4; x < ix1 - 3; x += 6) if (parede[idx(x, iy1)] === 1) enfeite[idx(x, iy1)] = 1;
+    const kw = grande ? 24 : 20, kh = grande ? 12 : 11, kx = gx - kw / 2, ky = y0 + 5;
+    bloco(kx, ky, kw, kh, 20, 3); telhado('menagem', kx, ky, kw, kh, 20);
+    for (let x = kx + 1; x < kx + kw - 1; x += 3) enfeite[idx(x, ky + kh - 1)] = 2;
+    enfeite[idx(gx - 1, ky + kh - 1)] = 3; enfeite[idx(gx, ky + kh - 1)] = 6;
+    for (const x of [kx - 4, kx + kw]) torre(x, ky + kh - 5, 4, 24);
+    pintar(kx - 4, ky + kh, kw + 8, 3, CHAO.PEDRA);
+    pintar(gx - 2, ky + kh, 4, iy1 - ky - kh, CHAO.PEDRA);
+
+    // pátio externo: praça com chafariz, estátua, capela, casas e quartel
+    const pcy = Math.floor((iy1 + y1) / 2);
+    ret(gx - 8, pcy - 8, 17, 17, (i, x, y) => { if ((x - gx + 0.5) ** 2 + (y - pcy + 0.5) ** 2 <= 56) { chao[i] = CHAO.PEDRA; reservado[i] = 1; } });
+    pintar(gx - 2, iy1 + 1, 4, y1 - iy1, CHAO.PEDRA);
+    pintar(x0 + 2, pcy - 1, W - 4, 2, CHAO.PEDRA);
+    objetos.push({ tipo: 'fonte', tx: gx - 2, ty: pcy - 2, w: 4, h: 4 });
+    ret(gx - 2, pcy - 1, 4, 3, i => { bloq[i] = 1; });
+    objetos.push({ tipo: 'estatua', tx: gx + 9, ty: pcy - 4, w: 2, h: 2, estilo: cid });
+    ret(gx + 9, pcy - 4, 2, 2, i => { bloq[i] = 1; reservado[i] = 1; });
+    objetos.push({ tipo: 'estatua', tx: gx - 11, ty: pcy - 4, w: 2, h: 2, estilo: cid });
+    ret(gx - 11, pcy - 4, 2, 2, i => { bloq[i] = 1; reservado[i] = 1; });
+    predio(x0 + 5, iy1 + 3, 10, 6, 10, 'capela', 2); pintar(x0 + 8, iy1 + 9, 4, pcy - iy1 - 10, CHAO.PEDRA);
+    predio(x1 - 20, iy1 + 3, 7, 4, 7, 'casa', 1); predio(x1 - 11, iy1 + 3, 7, 4, 7, 'casa', 1);
+    predio(x1 - 20, iy1 + 10, 16, 4, 7, 'casa', 2);
+    reservar(x0 + 4, iy1 + 2, 13, 9); reservar(x1 - 22, iy1 + 2, 20, 14);
+
+    reservar(gx + 2, A - 11, 4, 5);
+    // vegetação (fora: floresta; dentro: jardins mais ralos)
+    const p1 = r() * 6, p2 = r() * 6;
+    for (let y = 0; y < A; y++) for (let x = 0; x < L; x++) {
+      const i = idx(x, y);
+      if (chao[i] !== CHAO.GRAMA || bloq[i] || reservado[i]) continue;
+      let perto = false;
+      for (let dy = -1; dy <= 1 && !perto; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (dentro(xx, yy) && chao[idx(xx, yy)] !== CHAO.GRAMA) { perto = true; break; } }
+      const dentroMuro = x > x0 && x < x1 && y > y0 && y < y1;
+      if (!dentroMuro && (x < 3 || y < 3 || x >= L - 3 || y >= A - 3)) { obj[i] = OBJ.ARVORE; continue; }
+      const f = Math.sin(x * 0.17 + p1) * Math.cos(y * 0.13 + p2), v = r();
+      if (!perto && !dentroMuro && ((f > 0.55 && v < 0.45) || v < 0.03)) obj[i] = OBJ.ARVORE;
+      else if (!perto && dentroMuro && v < 0.035) obj[i] = OBJ.ARVORE;
+      else if (!perto && !dentroMuro && v < 0.045) obj[i] = OBJ.ROCHA;
+      else if (v < 0.06) obj[i] = OBJ.FLOR;
+      else if (v < 0.075) obj[i] = OBJ.MOITA;
+    }
+    // áreas de caça (monstros PROVISÓRIOS até a etapa de monstros reais)
+    const area = (tipo, tx, ty, raio, qtd) => {
+      spawns.push({ tipo, tx, ty, raio, qtd });
+      ret(tx - raio - 1, ty - raio - 1, raio * 2 + 3, raio * 2 + 3, i => { if (obj[i] === OBJ.ARVORE || obj[i] === OBJ.ROCHA) obj[i] = OBJ.FLOR; });
+    };
+    area('goblin', 9, y0 + 34, 4, 5);
+    area('goblin', L - 10, y0 + 40, 4, 5);
+    area('batedor', gx - 24, y1 + 16, 4, 4);
+    area('batedor', gx + 24, y1 + 16, 4, 4);
+    area('batedor', gx - 10, 8, 4, 4);
+    area('goblin', x0 + 10, y1 - 7, 3, 4);
+    area('goblin', x1 - 10, y1 - 7, 3, 4);
+    for (let i = 0; i < N; i++) { if (chao[i] === CHAO.AGUA) bloq[i] = 1; if (obj[i] === OBJ.ARVORE || obj[i] === OBJ.ROCHA || obj[i] === OBJ.CERCA) bloq[i] = 1; }
+    const centro = (tx, ty) => ({ x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2 });
+    const npcs = [Object.assign({ id: 'n_guarda', chave: 'guarda', nome: 'Guarda do Castelo', dir: 2 }, centro(gx + 3, A - 9))];
+    const saidas = [{ tx0: gx - 2, ty0: A - 3, tx1: gx + 1, ty1: A - 1, destino: cid, x: CIDADE_VX * TILE + TILE, y: 5 * TILE + TILE / 2 }];
+    return { L, A, chao, obj, bloq, alt, parede, enfeite, objetos, spawns, npcs, saidas, estilo: cid, castelo: def.nome,
+      inicio: { x: gx * TILE, y: (A - 6) * TILE + TILE / 2 }, vila: { tx: gx, ty: A - 6 } };
   }
 
   function livre(mapa, px, py) {
@@ -442,7 +666,9 @@ const NUCLEO = (function () {
   //        aleatorio(), dados, offline, log }
   // ============================================================================
   function criarMundo(op) {
-    const mapa = gerarMapa();
+    const mapas = {};
+    for (const id of ORDEM_MAPAS) mapas[id] = gerarMapa(id);
+    const mapa = mapas.talking_island;
     const db = (function (d) {
       const b = d && typeof d === 'object' ? d : {};
       return { versao: VERSAO, contas: b.contas || {}, personagens: b.personagens || {}, proximoId: b.proximoId || 1 };
@@ -456,11 +682,11 @@ const NUCLEO = (function () {
     const enviar = (sid, msg) => op.enviar(sid, msg);
     const erro = (sid, texto) => enviar(sid, { t: 'erro', msg: texto });
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-    const evArea = (x, y, ev) => eventos.push({ x, y, ev });
+    const evArea = (e, ev) => eventos.push({ x: e.x, y: e.y, regiao: e.regiao, ev });
     const evSo = (j, ev) => eventos.push({ so: j.id, ev });
 
-    for (const s of mapa.spawns) for (let k = 0; k < s.qtd; k++) {
-      const m = { id: 'm' + (++seq), tipo: s.tipo, spawn: s, dir: 2, estado: 'parado' };
+    for (const rid of ORDEM_MAPAS) for (const s of mapas[rid].spawns) for (let k = 0; k < s.qtd; k++) {
+      const m = { id: 'm' + (++seq), tipo: s.tipo, spawn: s, dir: 2, estado: 'parado', regiao: rid, mapa: mapas[rid] };
       nascer(m); monstros.set(m.id, m);
     }
     function nascer(m) {
@@ -472,7 +698,7 @@ const NUCLEO = (function () {
       m.x = s.tx * TILE + TILE / 2; m.y = s.ty * TILE + TILE / 2;
       for (let t = 0; t < 40; t++) {
         const x = (s.tx + (rnd() * 2 - 1) * s.raio) * TILE, y = (s.ty + (rnd() * 2 - 1) * s.raio) * TILE;
-        if (andavel(mapa, x, y, RAIO)) { m.x = x; m.y = y; break; }
+        if (andavel(m.mapa, x, y, RAIO)) { m.x = x; m.y = y; break; }
       }
       m.sx = m.x; m.sy = m.y;
     }
@@ -574,7 +800,7 @@ const NUCLEO = (function () {
     function dadosEu(j) {
       const p = j.p, a = j.a;
       return { id: j.id, nome: p.nome, raca: p.raca, sexo: p.sexo, classe: p.classe, nivel: p.nivel, xp: p.xp,
-        xpBase: XP[p.nivel], xpProx: XP[Math.min(NIVEL_MAX, p.nivel + 1)], hp: Math.round(j.hp), mp: Math.round(j.mp),
+        xpBase: XP[p.nivel], xpProx: XP[Math.min(NIVEL_MAX, p.nivel + 1)], hp: Math.round(j.hp), mp: Math.round(j.mp), regiao: j.regiao,
         cp: Math.round(j.cp), pocoes: p.pocoes, morto: j.morto, x: j.x, y: j.y, a, atr: CLASSES[p.classe].atr };
     }
     function euCompacto(j) {
@@ -592,12 +818,13 @@ const NUCLEO = (function () {
       const antigo = jogadores.get(p.id);
       if (antigo) { const o = sessoes.get(antigo.sid); if (o) sairDoMundo(o, false); }
       const a = atributos(p);
-      const j = { id: p.id, sid: s.sid, p, a, x: p.x, y: p.y, dir: 2, estado: 'parado',
+      const reg = mapas[p.regiao] ? p.regiao : 'talking_island';
+      const j = { id: p.id, sid: s.sid, p, a, regiao: reg, x: p.x, y: p.y, dir: 2, estado: 'parado',
         hp: p.hp == null ? a.hpMax : Math.min(p.hp, a.hpMax), mp: p.mp == null ? a.mpMax : Math.min(p.mp, a.mpMax),
         cp: p.cp == null ? a.cpMax : Math.min(p.cp, a.cpMax), alvo: null, atacando: false, proxAtaque: 0, morto: false,
         orcamento: a.vel, combateEm: -99, movEm: -99, curaAte: 0, curaPorSeg: 0, pocaoPronta: 0 };
       if (j.hp <= 0) j.hp = Math.round(a.hpMax * 0.5);
-      if (!andavel(mapa, j.x, j.y, RAIO)) { j.x = mapa.inicio.x; j.y = mapa.inicio.y; }
+      if (!andavel(mapas[reg], j.x, j.y, RAIO)) { j.x = mapas[reg].inicio.x; j.y = mapas[reg].inicio.y; }
       jogadores.set(p.id, j);
       s.pid = p.id;
       enviar(s.sid, { t: 'entrou', eu: dadosEu(j) });
@@ -605,7 +832,7 @@ const NUCLEO = (function () {
     }
     function salvarJogador(j) {
       const p = j.p;
-      p.x = Math.round(j.x); p.y = Math.round(j.y);
+      p.x = Math.round(j.x); p.y = Math.round(j.y); p.regiao = j.regiao;
       p.hp = Math.round(j.hp); p.mp = Math.round(j.mp); p.cp = Math.round(j.cp);
       sujo = true;
     }
@@ -626,7 +853,7 @@ const NUCLEO = (function () {
       const x = +msg.x, y = +msg.y;
       if (!isFinite(x) || !isFinite(y)) return;
       const d = Math.hypot(x - j.x, y - j.y);
-      if (d > j.orcamento + 16 || !linhaLivre(mapa, j.x, j.y, x, y, RAIO)) {
+      if (d > j.orcamento + 16 || !linhaLivre(mapas[j.regiao], j.x, j.y, x, y, RAIO)) {
         return enviar(j.sid, { t: 'corrigir', x: j.x, y: j.y });
       }
       j.orcamento = Math.max(0, j.orcamento - d);
@@ -634,11 +861,27 @@ const NUCLEO = (function () {
       j.dir = (msg.d | 0) & 7;
       j.estado = msg.e === 'andando' || msg.e === 'correndo' ? msg.e : 'parado';
       if (d > 0.5) j.movEm = tempo;
+      // saídas a pé (ex.: estrada norte da cidade -> castelo)
+      const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+      for (const sd of mapas[j.regiao].saidas || []) {
+        if (tx >= sd.tx0 && tx <= sd.tx1 && ty >= sd.ty0 && ty <= sd.ty1 && mapas[sd.destino]) return mudarRegiao(j, sd.destino, sd.x, sd.y, 20);
+      }
+    }
+    function mudarRegiao(j, destino, x, y, espalhar) {
+      for (const m of monstros.values()) if (m.alvo === j.id) { m.alvo = null; m.voltando = true; }
+      const mr = mapas[destino];
+      j.regiao = destino; j.atacando = false; j.alvo = null;
+      j.x = x + (rnd() * 2 - 1) * espalhar; j.y = y + (rnd() * 2 - 1) * espalhar * 0.5;
+      if (!andavel(mr, j.x, j.y, RAIO)) { j.x = x; j.y = y; }
+      if (!andavel(mr, j.x, j.y, RAIO)) { j.x = mr.inicio.x; j.y = mr.inicio.y; }
+      j.orcamento = j.a.vel;
+      salvarJogador(j);
+      enviar(j.sid, { t: 'regiao', regiao: destino, x: j.x, y: j.y });
     }
     function atacar(j, msg) {
       if (j.morto) return;
       const m = monstros.get(String(msg.id));
-      if (!m || m.morto) { j.atacando = false; return enviar(j.sid, { t: 'alvoPerdido' }); }
+      if (!m || m.morto || m.regiao !== j.regiao) { j.atacando = false; return enviar(j.sid, { t: 'alvoPerdido' }); }
       j.alvo = m.id; j.atacando = true;
     }
     function usarPocao(j) {
@@ -650,17 +893,19 @@ const NUCLEO = (function () {
       j.curaAte = tempo + POCAO.duracao;
       j.curaPorSeg = POCAO.cura / POCAO.duracao;
       j.pocaoPronta = tempo + POCAO.recarga;
-      evArea(j.x, j.y, { k: 'p', id: j.id });
+      evArea(j, { k: 'p', id: j.id });
       sujo = true;
     }
     function reviver(j) {
       if (!j.morto) return;
       j.morto = false;
       j.hp = j.a.hpMax; j.mp = j.a.mpMax; j.cp = j.a.cpMax;
-      j.x = mapa.inicio.x + (rnd() * 2 - 1) * 40; j.y = mapa.inicio.y + (rnd() * 2 - 1) * 20;
+      const mr = mapas[j.regiao];
+      j.x = mr.inicio.x + (rnd() * 2 - 1) * 40; j.y = mr.inicio.y + (rnd() * 2 - 1) * 20;
+      if (!andavel(mr, j.x, j.y, RAIO)) { j.x = mr.inicio.x; j.y = mr.inicio.y; }
       j.orcamento = j.a.vel;
       enviar(j.sid, { t: 'corrigir', x: j.x, y: j.y, reviveu: 1 });
-      evArea(j.x, j.y, { k: 'r', id: j.id });
+      evArea(j, { k: 'r', id: j.id });
     }
     function chat(s, j, msg) {
       const texto = String(msg.texto || '').replace(/\s+/g, ' ').trim().slice(0, 200);
@@ -678,10 +923,22 @@ const NUCLEO = (function () {
       for (const o of jogadores.values()) enviar(o.sid, { t: 'chat', canal: 'global', de: j.p.nome, texto });
     }
     function falar(j, msg) {
-      const npc = mapa.npcs.find(n => n.id === msg.id);
+      const npc = mapas[j.regiao].npcs.find(n => n.id === msg.id);
       if (!npc) return;
       if (dist(j, npc) > 3.5 * TILE) return erro(j.sid, 'Chegue mais perto para conversar.');
-      enviar(j.sid, { t: 'dialogo', id: npc.id, nome: npc.nome, texto: NPC_FALAS[npc.chave] });
+      const resp = { t: 'dialogo', id: npc.id, nome: npc.nome, texto: NPC_FALAS[npc.chave] };
+      if (npc.chave === 'portal') resp.destinos = ORDEM_REGIOES.filter(id => id !== j.regiao)
+        .map(id => ({ id, nome: REGIOES[id].nome, tipo: REGIOES[id].tipo, territorio: REGIOES[id].territorio }));
+      enviar(j.sid, resp);
+    }
+    function teleportar(j, msg) {
+      const destino = String(msg.destino || '');
+      if (j.morto) return;
+      if (!mapas[destino] || destino === j.regiao) return erro(j.sid, 'Destino inválido.');
+      const portal = mapas[j.regiao].npcs.find(n => n.chave === 'portal');
+      if (!portal || dist(j, portal) > 3.5 * TILE) return erro(j.sid, 'Fale com o Guardião do Portal para viajar.');
+      if (tempo - j.combateEm < 3) return erro(j.sid, 'Não dá para viajar no meio de um combate.');
+      mudarRegiao(j, destino, mapas[destino].inicio.x, mapas[destino].inicio.y, 48);
     }
 
     // ---------- combate ----------
@@ -692,7 +949,7 @@ const NUCLEO = (function () {
     function morrerJogador(j) {
       j.hp = 0; j.morto = true; j.atacando = false; j.alvo = null; j.curaAte = 0;
       for (const m of monstros.values()) if (m.alvo === j.id) { m.alvo = null; m.voltando = true; }
-      evArea(j.x, j.y, { k: 'm', id: j.id });
+      evArea(j, { k: 'm', id: j.id });
       sujo = true;
     }
     function ganharXp(j, qtd) {
@@ -704,7 +961,7 @@ const NUCLEO = (function () {
         p.nivel++;
         j.a = atributos(p);
         j.hp = j.a.hpMax; j.mp = j.a.mpMax; j.cp = j.a.cpMax;
-        evArea(j.x, j.y, { k: 'n', id: j.id, v: p.nivel });
+        evArea(j, { k: 'n', id: j.id, v: p.nivel });
         enviar(j.sid, { t: 'eu', eu: dadosEu(j) });
       }
       if (p.nivel >= NIVEL_MAX) p.xp = Math.min(p.xp, XP[NIVEL_MAX]);
@@ -714,7 +971,7 @@ const NUCLEO = (function () {
       const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
       if (d < 0.5) return 0;
       const k = Math.min(passo, d) / d;
-      const r = moverColisao(mapa, e.x, e.y, dx * k, dy * k, RAIO);
+      const r = moverColisao(e.mapa || mapas[e.regiao], e.x, e.y, dx * k, dy * k, RAIO);
       e.travado = r.moveu ? 0 : (e.travado || 0) + 0.05;
       e.x = r.x; e.y = r.y; e.dir = direcao(dx, dy);
       return Math.hypot(tx - e.x, ty - e.y);
@@ -741,11 +998,11 @@ const NUCLEO = (function () {
       const dano = calcDano(a.pAtk, d.pDef * escalaMonstro(m), crit);
       m.hp -= dano;
       if (!m.alvo) { m.alvo = j.id; m.voltando = false; }
-      evArea(m.x, m.y, { k: 'd', a: j.id, b: m.id, v: dano, c: crit ? 1 : 0 });
+      evArea(m, { k: 'd', a: j.id, b: m.id, v: dano, c: crit ? 1 : 0 });
       if (m.hp <= 0) {
         m.hp = 0; m.morto = true; m.morteEm = tempo; m.renasce = tempo + RENASCER_MONSTRO; m.alvo = null;
         j.atacando = false;
-        evArea(m.x, m.y, { k: 'm', id: m.id });
+        evArea(m, { k: 'm', id: m.id });
         ganharXp(j, d.xp[m.nivel] || 0);
       }
     }
@@ -753,13 +1010,13 @@ const NUCLEO = (function () {
       const d = MONSTROS[m.tipo];
       if (m.morto) { if (tempo >= m.renasce) nascer(m); return; }
       let alvo = m.alvo ? jogadores.get(m.alvo) : null;
-      if (m.alvo && (!alvo || alvo.morto || Math.hypot(alvo.x - m.sx, alvo.y - m.sy) > 14 * TILE)) {
+      if (m.alvo && (!alvo || alvo.morto || alvo.regiao !== m.regiao || Math.hypot(alvo.x - m.sx, alvo.y - m.sy) > 14 * TILE)) {
         m.alvo = null; alvo = null; m.voltando = true;
       }
       if (!alvo && d.agressivo && !m.voltando) {
         let melhor = null, md = d.visao;
         for (const j of jogadores.values()) {
-          if (j.morto) continue;
+          if (j.morto || j.regiao !== m.regiao) continue;
           const dd = dist(j, m);
           if (dd < md) { md = dd; melhor = j; }
         }
@@ -774,7 +1031,7 @@ const NUCLEO = (function () {
             m.proxAtaque = tempo + d.intervalo;
             const dano = calcDano(d.pAtk * escalaMonstro(m), alvo.a.pDef, false);
             alvo.hp -= dano; alvo.combateEm = tempo;
-            evArea(m.x, m.y, { k: 'd', a: m.id, b: alvo.id, v: dano, c: 0 });
+            evArea(m, { k: 'd', a: m.id, b: alvo.id, v: dano, c: 0 });
             if (alvo.hp <= 0) morrerJogador(alvo);
           }
         }
@@ -792,7 +1049,7 @@ const NUCLEO = (function () {
         if (tempo >= m.proxPasseio) {
           const ang = rnd() * Math.PI * 2, r = rnd() * 3 * TILE;
           const x = m.sx + Math.cos(ang) * r, y = m.sy + Math.sin(ang) * r;
-          if (andavel(mapa, x, y, RAIO)) m.destino = { x, y };
+          if (andavel(m.mapa, x, y, RAIO)) m.destino = { x, y };
           m.proxPasseio = tempo + 2 + rnd() * 4;
         }
       } else {
@@ -806,7 +1063,7 @@ const NUCLEO = (function () {
     function enviarEstado() {
       const lista = [...jogadores.values()];
       for (const j of lista) {
-        const perto = o => Math.abs(o.x - j.x) < VISAO && Math.abs(o.y - j.y) < VISAO;
+        const perto = o => o.regiao === j.regiao && Math.abs(o.x - j.x) < VISAO && Math.abs(o.y - j.y) < VISAO;
         const js = [], ms = [], es = [];
         for (const o of lista) if (perto(o)) js.push([o.id, Math.round(o.x), Math.round(o.y), o.dir, EST[o.estado] || 0,
           Math.round(o.hp / o.a.hpMax * 100), o.morto ? 1 : 0, o.p.nome, o.p.raca, o.p.sexo, o.p.classe, o.p.nivel]);
@@ -848,6 +1105,7 @@ const NUCLEO = (function () {
           case 'reviver': return reviver(j);
           case 'chat': return chat(s, j, msg);
           case 'falar': return falar(j, msg);
+          case 'teleportar': return teleportar(j, msg);
         }
       } catch (e) {
         erro(sid, 'Erro no servidor.');
@@ -867,7 +1125,7 @@ const NUCLEO = (function () {
   }
 
   return {
-    VERSAO, TILE, RAIO, MAX_PERSONAGENS, NIVEL_MAX, RACAS, ORDEM_RACAS, CLASSES, XP, MONSTROS, POCAO,
+    VERSAO, TILE, RAIO, MAX_PERSONAGENS, NIVEL_MAX, RACAS, ORDEM_RACAS, CLASSES, XP, MONSTROS, POCAO, REGIOES, ORDEM_REGIOES, ORDEM_CASTELOS, ORDEM_MAPAS,
     CHAO, OBJ, gerarMapa, andavel, linhaLivre, moverColisao, atributos, direcao, criarMundo,
   };
 })();
@@ -925,7 +1183,10 @@ const SPRITES = (function () {
       barba: false, olho: bat ? '#ffdf3a' : '#e02b2b', topo: bat ? 'capuz' : 'careca', comp: 'nenhum' };
   }
   function aparenciaNpc(chave) {
-    if (chave === 'sentinela') return { chave: 'npc_sentinela', pele: '#f2c48f', cabelo: '#8d8f99', roupa: '#8d8f99', calca: '#3b3b48',
+    if (chave === 'portal') return { chave: 'npc_portal', pele: '#f2c48f', cabelo: '#d9d9e3', roupa: '#6a3fa0', calca: '#3b2c22',
+      bota: '#3b2c22', manto: true, armadura: false, nu: false, arma: 'cajado', orelha: 'normal', presas: false, asa: false, baixo: 0,
+      largo: false, barba: false, olho: '#1d1d2b', topo: 'liso', comp: 'medio' };
+    if (chave === 'sentinela' || chave === 'guarda') return { chave: 'npc_sentinela', pele: '#f2c48f', cabelo: '#8d8f99', roupa: '#8d8f99', calca: '#3b3b48',
       bota: '#2b2b33', manto: false, armadura: true, nu: false, arma: 'lanca', orelha: 'normal', presas: false, asa: false, baixo: 0,
       largo: false, barba: false, olho: '#1d1d2b', topo: 'elmo', comp: 'nenhum' };
     return { chave: 'npc_guia', pele: '#f2c48f', cabelo: '#6b3a1c', roupa: '#2f6fd1', calca: '#29406b', bota: '#4a2f1b', manto: false,
@@ -1153,7 +1414,15 @@ const RENDER = (function () {
   const T = NUCLEO.TILE, CH = 16, C = NUCLEO.CHAO, O = NUCLEO.OBJ;
   let cv, g, mapa, L, A, dpr = 1, zoom = 1, larg = 0, alt = 0, camX = 0, camY = 0;
   const pedacos = new Map(), spr = {};
-  let miniBase = null;
+  let miniBase = null, zoomFixo = 0;
+  const SOLOS = {
+    verde:  { g: '#58b83b', gl: '#62c245', gb: '#3d9129', gt: '#7fd65a', fundo: '#1f5e1a' },
+    seco:   { g: '#9c8f5c', gl: '#a89a66', gb: '#776c40', gt: '#bcae78', fundo: '#4a4128' },
+    neve:   { g: '#e4ecf1', gl: '#f4f8fb', gb: '#c3cfd9', gt: '#ffffff', fundo: '#9fb0bd' },
+    escuro: { g: '#4a8a36', gl: '#549a3e', gb: '#336a24', gt: '#6fbf52', fundo: '#173f12' },
+  };
+  let pal = SOLOS.verde;
+  function escolherSolo() { const e = ESTILO_CASTELO[mapa.estilo]; pal = (e && SOLOS[e.solo]) || SOLOS.verde; }
 
   function hr(x, y, k) {
     let h = (x * 374761393 + y * 668265263 + (k || 0) * 1442695041) | 0;
@@ -1165,35 +1434,37 @@ const RENDER = (function () {
 
   function init(canvas, m) {
     cv = canvas; g = cv.getContext('2d'); mapa = m; L = m.L; A = m.A;
-    criarSprites(); criarMiniBase(); redimensionar();
+    escolherSolo(); criarSprites(); criarMiniBase(); redimensionar();
   }
+  function trocarMapa(m) { mapa = m; L = m.L; A = m.A; pedacos.clear(); escolherSolo(); criarMiniBase(); }
   function redimensionar() {
     dpr = Math.min(2, window.devicePixelRatio || 1);
     larg = window.innerWidth; alt = window.innerHeight;
     cv.width = Math.round(larg * dpr); cv.height = Math.round(alt * dpr);
-    zoom = Math.max(1, Math.min(3, Math.round(alt / (12 * T) * 4) / 4));
+    zoom = zoomFixo || Math.max(1, Math.min(3, Math.round(alt / (12 * T) * 4) / 4));
   }
+  function definirZoom(z) { zoomFixo = z || 0; redimensionar(); }
 
   // ---------- chão ----------
   function pintarTile(p, tx, ty, ox, oy) {
     const t = tipo(tx, ty);
     const R = (x, y, w, h, cor) => { p.fillStyle = cor; p.fillRect(ox + x, oy + y, w, h); };
     if (t === C.GRAMA || t === -1) {
-      R(0, 0, 16, 16, '#58b83b');
-      if (hr(tx, ty, 9) < 0.25) R(Math.floor(hr(tx, ty, 10) * 12), Math.floor(hr(tx, ty, 11) * 12), 4, 3, '#62c245');
+      R(0, 0, 16, 16, pal.g);
+      if (hr(tx, ty, 9) < 0.25) R(Math.floor(hr(tx, ty, 10) * 12), Math.floor(hr(tx, ty, 11) * 12), 4, 3, pal.gl);
       for (let k = 0; k < 2; k++) {
         if (hr(tx, ty, k) > 0.7) continue;
         const x = Math.floor(hr(tx, ty, k + 2) * 11), y = Math.floor(hr(tx, ty, k + 4) * 12);
-        R(x, y + 1, 1, 2, '#3d9129'); R(x + 2, y, 1, 3, '#3d9129'); R(x + 4, y + 1, 1, 2, '#3d9129'); R(x + 2, y, 1, 1, '#7fd65a');
+        R(x, y + 1, 1, 2, pal.gb); R(x + 2, y, 1, 3, pal.gb); R(x + 4, y + 1, 1, 2, pal.gb); R(x + 2, y, 1, 1, pal.gt);
       }
     } else if (t === C.TERRA) {
       R(0, 0, 16, 16, '#d79d57');
       for (let k = 0; k < 4; k++) R(Math.floor(hr(tx, ty, k) * 15), Math.floor(hr(tx, ty, k + 7) * 15), 1, 1, k % 2 ? '#c08544' : '#e6b675');
       const borda = (nx, ny) => { const n = tipo(nx, ny); return n === C.GRAMA || n === -1; };
-      if (borda(tx, ty - 1)) { R(0, 0, 16, 1, '#b9803f'); for (let x = 0; x < 16; x += 3) R(x, 0, 2, 1, '#58b83b'); }
-      if (borda(tx, ty + 1)) { R(0, 15, 16, 1, '#b9803f'); for (let x = 1; x < 16; x += 3) R(x, 15, 2, 1, '#58b83b'); }
-      if (borda(tx - 1, ty)) { R(0, 0, 1, 16, '#b9803f'); for (let y = 0; y < 16; y += 3) R(0, y, 1, 2, '#58b83b'); }
-      if (borda(tx + 1, ty)) { R(15, 0, 1, 16, '#b9803f'); for (let y = 1; y < 16; y += 3) R(15, y, 1, 2, '#58b83b'); }
+      if (borda(tx, ty - 1)) { R(0, 0, 16, 1, '#b9803f'); for (let x = 0; x < 16; x += 3) R(x, 0, 2, 1, pal.g); }
+      if (borda(tx, ty + 1)) { R(0, 15, 16, 1, '#b9803f'); for (let x = 1; x < 16; x += 3) R(x, 15, 2, 1, pal.g); }
+      if (borda(tx - 1, ty)) { R(0, 0, 1, 16, '#b9803f'); for (let y = 0; y < 16; y += 3) R(0, y, 1, 2, pal.g); }
+      if (borda(tx + 1, ty)) { R(15, 0, 1, 16, '#b9803f'); for (let y = 1; y < 16; y += 3) R(15, y, 1, 2, pal.g); }
     } else if (t === C.PEDRA) {
       R(0, 0, 16, 16, '#c3baa9');
       for (let y = 0; y < 16; y += 4) R(0, y, 16, 1, '#aa9f8c');
@@ -1265,14 +1536,17 @@ const RENDER = (function () {
       R(0, 5, 16, 2, '#a06a35'); R(0, 9, 16, 2, '#a06a35'); R(0, 5, 16, 1, '#c08850');
       R(1, 2, 3, 12, '#8b5a2b'); R(12, 2, 3, 12, '#8b5a2b'); R(1, 2, 3, 1, '#b07a45'); R(12, 2, 3, 1, '#b07a45');
     });
-    spr.casa = canvasLogico(64, 86, R => {
+    const casa = (telha, escuro, claro) => canvasLogico(64, 86, R => {
       R(3, 46, 58, 38, '#e6c38e'); R(3, 78, 58, 6, '#c9a26c'); R(58, 46, 3, 38, '#cfa873');
       R(26, 60, 12, 24, '#7a4a24'); R(27, 61, 10, 1, '#94602f'); R(35, 72, 1, 2, '#e3b341');
       for (const wx of [8, 44]) { R(wx - 1, 55, 14, 13, '#5a3a1a'); R(wx, 56, 12, 11, '#3f7fd8'); R(wx + 5, 56, 2, 11, '#e8f2ff'); R(wx, 61, 12, 1, '#e8f2ff'); R(wx + 1, 57, 3, 2, '#8cc0ff'); }
-      for (let y = 18; y < 48; y++) { const rec = Math.floor((48 - y) * 0.2); R(rec, y, 64 - rec * 2, 1, (y - 18) % 4 === 3 ? '#a8241d' : '#d8342b'); }
-      R(6, 14, 52, 4, '#e85a4f'); R(0, 47, 64, 2, '#7a1a15');
+      for (let y = 18; y < 48; y++) { const rec = Math.floor((48 - y) * 0.2); R(rec, y, 64 - rec * 2, 1, (y - 18) % 4 === 3 ? escuro : telha); }
+      R(6, 14, 52, 4, claro); R(0, 47, 64, 2, '#3a1a12');
       R(46, 4, 8, 14, '#8a5a3a'); R(45, 3, 10, 3, '#6a4228');
     });
+    spr.castelos = {};
+    spr.casas = [casa('#d8342b', '#a8241d', '#e85a4f'), casa('#2f6fd1', '#22509e', '#5a8fe6'),
+      casa('#3f9a4a', '#2c7135', '#62bd6b'), casa('#8a5a2b', '#64401d', '#a8743f')];
     spr.forte = canvasLogico(128, 112, R => {
       R(16, 40, 96, 70, '#a4a4ad');
       for (let y = 44; y < 110; y += 6) R(16, y, 96, 1, '#8c8c96');
@@ -1292,6 +1566,371 @@ const RENDER = (function () {
     });
   }
 
+  // ---------- castelos: cada território com cores, bandeira e torres próprias (desenho original) ----------
+  const ESTILO_CASTELO = {
+    gludio:     { pedra: '#a9a39a', telhado: '#3d5fa8', bandeira: '#2f4f9e', emblema: '#f2c230', torres: 2, agulhas: 3, solo: 'verde' },
+    dion:       { pedra: '#6a605a', telhado: '#8e3a24', bandeira: '#7a1f1f', emblema: '#d9b25a', torres: 3, agulhas: 3, solo: 'seco' },
+    giran:      { pedra: '#bcae92', telhado: '#33477e', bandeira: '#2a4aa0', emblema: '#e8c048', torres: 4, agulhas: 5, solo: 'verde' },
+    heine:      { pedra: '#dcd8cf', telhado: '#2a8fb0', bandeira: '#2a8fb0', emblema: '#ffffff', torres: 3, agulhas: 3, solo: 'verde' },
+    oren:       { pedra: '#c2b7a2', telhado: '#56707c', bandeira: '#3d6b78', emblema: '#e8e2cc', torres: 4, agulhas: 7, solo: 'verde' },
+    aden:       { pedra: '#6e625a', telhado: '#403936', bandeira: '#a3262a', emblema: '#e8b84a', torres: 3, agulhas: 1, solo: 'seco' },
+    goddard:    { pedra: '#8a7f74', telhado: '#7a2f1f', bandeira: '#3a3a3a', emblema: '#d94a2a', torres: 3, agulhas: 3, solo: 'seco' },
+    rune:       { pedra: '#6f6a72', telhado: '#2b2b38', bandeira: '#2b2b38', emblema: '#9fd0ff', torres: 4, agulhas: 4, solo: 'escuro' },
+    schuttgart: { pedra: '#c9d3dc', telhado: '#4f7fb8', bandeira: '#e8eef5', emblema: '#3f6fa5', torres: 3, agulhas: 3, solo: 'neve', neve: true },
+  };
+  const estiloAtual = () => ESTILO_CASTELO[mapa.estilo] || ESTILO_CASTELO.gludio;
+
+  // ---------- construções com altura (vista 1.8D: topo deslocado para cima + face da frente) ----------
+  const U = 8; // px do mundo por unidade de altura
+  const cacheConst = new Map();
+  function altEm(x, y) { return (!mapa.alt || x < 0 || y < 0 || x >= L || y >= A) ? 0 : mapa.alt[y * L + x]; }
+  function canvasSimples(w, h, fn) {
+    const c = SPRITES.novoCanvas(w, h), p = c.getContext('2d');
+    fn((x, y, ww, hh, cor) => { p.fillStyle = cor; p.fillRect(x, y, ww, hh); }, p);
+    return c;
+  }
+  function topoConst(tx, ty) {
+    const i = ty * L + tx, a = mapa.alt[i], k = mapa.parede[i];
+    const n = altEm(tx, ty - 1) < a, s = altEm(tx, ty + 1) < a, w = altEm(tx - 1, ty) < a, e = altEm(tx + 1, ty) < a;
+    const ch = 't' + mapa.estilo + k + (n ? 1 : 0) + (s ? 2 : 0) + (w ? 4 : 0) + (e ? 8 : 0) + (tx & 1);
+    let c = cacheConst.get(ch);
+    if (c) return c;
+    const es = estiloAtual(), tom = SPRITES.tom, pedra = es.pedra, piso = tom(pedra, 0.1), junta = tom(pedra, -0.08);
+    c = canvasSimples(16, 16, R => {
+      R(0, 0, 16, 16, piso);
+      for (let y = 3; y < 16; y += 5) R(0, y, 16, 1, junta);
+      R((tx & 1) ? 5 : 11, 0, 1, 16, junta);
+      const ameia = tom(pedra, 0.22), sombra = tom(pedra, -0.25);
+      // parapeito com ameias nas bordas que dão para baixo
+      if (n) { R(0, 0, 16, 3, pedra); for (let x = 1; x < 16; x += 5) R(x, 0, 3, 2, ameia); R(0, 3, 16, 1, sombra); }
+      if (s) { R(0, 12, 16, 4, pedra); for (let x = 1; x < 16; x += 5) R(x, 11, 3, 3, ameia); R(0, 11, 16, 1, tom(pedra, 0.3)); }
+      if (w) { R(0, 0, 3, 16, pedra); for (let y = 1; y < 16; y += 5) R(0, y, 2, 3, ameia); R(3, 0, 1, 16, sombra); }
+      if (e) { R(13, 0, 3, 16, pedra); for (let y = 1; y < 16; y += 5) R(14, y, 2, 3, ameia); R(12, 0, 1, 16, sombra); }
+    });
+    cacheConst.set(ch, c);
+    return c;
+  }
+  function faceConst(tx, ty) {
+    const i = ty * L + tx, a = mapa.alt[i], k = mapa.parede[i], en = mapa.enfeite[i];
+    const w = altEm(tx - 1, ty) < a, e = altEm(tx + 1, ty) < a;
+    const ch = 'f' + mapa.estilo + k + '.' + a + '.' + en + (w ? 1 : 0) + (e ? 2 : 0) + (tx & 1);
+    let c = cacheConst.get(ch);
+    if (c) return c;
+    const es = estiloAtual(), tom = SPRITES.tom, h = a * 4;
+    const casa = k === 4 && a < 9;
+    const pedra = casa ? '#e4d6b8' : k === 2 ? tom(es.pedra, -0.04) : k === 3 ? tom(es.pedra, 0.04) : es.pedra;
+    const junta = tom(pedra, -0.16), luz = tom(pedra, 0.18), sombra = tom(pedra, -0.3);
+    c = canvasSimples(16, h, R => {
+      R(0, 0, 16, h, pedra);
+      if (casa) {
+        // casa: reboco com vigas de madeira e base de pedra
+        const viga = '#5a3a20';
+        R(0, 0, 16, 2, viga); R(0, h - 6, 16, 1, viga); R(0, Math.floor(h / 2) - 2, 16, 1, viga);
+        R((tx & 1) ? 15 : 0, 0, 1, h, viga);
+        R(0, h - 5, 16, 5, tom(es.pedra, -0.05)); for (let x = (tx & 1) * 4; x < 16; x += 8) R(x, h - 5, 1, 5, tom(es.pedra, -0.25));
+      } else {
+        const bl = k === 3 ? 6 : 4;
+        for (let y = bl; y < h; y += bl) R(0, y, 16, 1, junta);
+        for (let y = 0, lin = 0; y < h; y += bl, lin++) for (let x = ((lin + (tx & 1)) % 2) * 4; x < 16; x += 8) R(x, y, 1, bl, junta);
+        for (let k2 = 0; k2 < 3; k2++) { const xx = (tx * 7 + k2 * 5) % 14, yy = (tx * 11 + k2 * 13) % Math.max(1, h - 4); R(xx, yy + 1, 3, 2, tom(pedra, k2 % 2 ? 0.1 : -0.1)); }
+        R(0, 0, 16, 1, luz);
+      }
+      R(0, h - 2, 16, 2, tom(pedra, -0.4));
+      if (w) R(0, 0, 2, h, luz);
+      if (e) R(14, 0, 2, h, sombra);
+      // detalhes da face
+      if (en === 1) { // estandarte
+        const bh = Math.min(24, h - 8), cor = es.bandeira;
+        R(2, 2, 12, 1, '#3a2a1a'); R(3, 3, 10, bh, cor); R(3, 3, 1, bh, tom(cor, 0.25)); R(12, 3, 1, bh, tom(cor, -0.3));
+        R(4, 3 + bh, 3, 2, cor); R(9, 3 + bh, 3, 2, cor); R(5, 5 + bh, 1, 1, cor); R(10, 5 + bh, 1, 1, cor);
+        R(6, 7, 4, 4, es.emblema); R(7, 11, 2, 3, es.emblema); R(5, 8, 6, 1, es.emblema); R(7, 6, 2, 1, tom(es.emblema, 0.3));
+        R(3, 3 + Math.floor(bh / 2) + 5, 10, 1, es.emblema);
+      } else if (en === 2) { // janela em arco com luz
+        const y = Math.max(3, Math.floor(h * 0.3));
+        R(5, y, 6, 9, '#2a2230'); R(6, y - 1, 4, 1, '#2a2230'); R(6, y + 1, 4, 7, '#f0c25a'); R(7, y, 2, 1, '#f0c25a'); R(7, y + 1, 1, 7, '#2a2230');
+        R(6, y + 4, 4, 1, '#2a2230'); R(4, y + 9, 8, 1, luz);
+      } else if (en === 3 || en === 6) { // portão grande (2 tiles)
+        const dh = Math.min(h - 3, 26), y = h - 2 - dh, esq = en === 3;
+        const x0 = esq ? 4 : 0, ww = 12;
+        R(x0, y + 3, ww, dh - 3, '#4a2c14');
+        for (let yy = 0; yy < 4; yy++) { const rec = [6, 3, 1, 0][yy]; R(esq ? x0 + rec : x0, y + yy, ww - rec, 1, '#4a2c14'); }
+        for (let x = x0 + 2; x < x0 + ww; x += 3) R(x, y + 3, 1, dh - 3, '#2e1a0a');
+        R(x0, y + Math.floor(dh / 2), ww, 1, '#2a2a2a'); R(x0, y + dh - 6, ww, 1, '#2a2a2a');
+        R(esq ? 15 : 0, y + 4, 1, dh - 4, '#1a0f06'); R(esq ? 13 : 1, y + Math.floor(dh / 2) + 2, 2, 2, '#d8b040');
+        R(esq ? x0 - 1 : x0 + ww, y + 2, 1, dh - 2, tom(pedra, -0.35));
+      } else if (en === 4) { R(7, Math.floor(h * 0.3), 2, 8, '#1d1a22'); R(6, Math.floor(h * 0.3) + 3, 4, 2, '#1d1a22'); }
+      else if (en === 9) { const dh = Math.min(16, h - 4); R(4, h - 2 - dh, 8, dh, '#6a4222'); R(5, h - 1 - dh, 6, 1, '#7d5230'); R(10, h - 2 - Math.floor(dh / 2), 1, 1, '#e3b341'); }
+    });
+    cacheConst.set(ch, c);
+    return c;
+  }
+  // telhados: cone (torres), duas águas (casas), capela e menagem com agulhas
+  function cone(R, cx, topo, larg, alt, cor, tom, neve) {
+    const escuro = tom(cor, -0.28), claro = tom(cor, 0.16);
+    for (let y = 0; y < alt; y++) {
+      const w = Math.max(1, Math.round(larg * (y + 1) / alt)), x = cx - Math.floor(w / 2);
+      const fila = y % 4 === 3;
+      R(x, topo + y, Math.ceil(w / 2), 1, fila ? tom(claro, -0.12) : claro);
+      R(x + Math.ceil(w / 2), topo + y, Math.floor(w / 2), 1, fila ? tom(escuro, -0.12) : escuro);
+      if (neve && y < alt * 0.3) R(x, topo + y, w, 1, y % 2 ? '#ffffff' : '#e8f0f6');
+    }
+    R(cx - Math.floor(larg / 2), topo + alt - 1, larg, 2, tom(cor, -0.45));
+  }
+  function spriteTelhado(o) {
+    const ch = 'r' + o.estilo + o.forma + o.w + 'x' + o.h;
+    let c = cacheConst.get(ch);
+    if (c) return c;
+    const es = ESTILO_CASTELO[o.estilo] || ESTILO_CASTELO.gludio, tom = SPRITES.tom, cor = es.telhado, neve = !!es.neve;
+    const Wl = o.w * 16, Dl = o.h * 16;
+    let info;
+    if (o.forma === 'cone') {
+      const larg = Wl - 4, alt = Math.round(larg * 1.45), m = 10;
+      c = canvasLogico(Wl, alt + Dl / 2 + m, R => {
+        cone(R, Wl / 2, m, larg, alt, cor, tom, neve);
+        R(Wl / 2 - 1, 0, 1, m, '#4a3a2a'); R(Wl / 2, 1, 7, 4, es.bandeira); R(Wl / 2 + 2, 2, 2, 2, es.emblema);
+      });
+      info = { base: alt + m + 1 - 0, centroY: true };
+    } else if (o.forma === 'menagem') {
+      // menagem: ala de trás, torre central alta, agulhas, ala da frente com águas-furtadas e torrinhas nos cantos
+      const ov = 3, Wt = Wl + ov * 2, Ht = Dl + 250, base = Ht - 2, cx = Math.round(Wt / 2);
+      const unico = es.agulhas === 1, escuro = tom(cor, -0.25), claro = tom(cor, 0.12);
+      const banda = (R, y0, y1, inset, x0, x1) => {
+        for (let y = y0; y < y1; y++) {
+          const k = (y - y0) / (y1 - y0), rec = Math.round(inset * (1 - k));
+          R(x0 + rec, y, x1 - x0 - rec * 2, 1, (y - y0) % 4 === 3 ? escuro : (k < 0.12 ? claro : cor));
+          if (neve && k < 0.3 && ((y - y0) % 3)) R(x0 + rec + 2, y, x1 - x0 - rec * 2 - 4, 1, '#eef4f8');
+        }
+        R(x0 + inset, y0, x1 - x0 - inset * 2, 2, tom(cor, -0.4)); R(x0, y1 - 2, x1 - x0, 2, tom(cor, -0.5));
+      };
+      const paredeV = (R, x, y, w, h, janelas) => {
+        R(x, y, w, h, es.pedra); R(x, y, 2, h, tom(es.pedra, 0.2)); R(x + w - 2, y, 2, h, tom(es.pedra, -0.28));
+        for (let yy = y + 5; yy < y + h; yy += 5) R(x, yy, w, 1, tom(es.pedra, -0.14));
+        for (let yy = y; yy < y + h; yy += 10) for (let xx = x + ((yy / 5) % 2 ? 4 : 0); xx < x + w; xx += 8) R(xx, yy, 1, 5, tom(es.pedra, -0.14));
+        if (janelas) for (let xx = x + 6; xx < x + w - 7; xx += janelas[0]) for (let yy = y + 8; yy < y + h - 12; yy += janelas[1]) {
+          R(xx, yy, 5, 9, '#2a2230'); R(xx + 1, yy - 1, 3, 1, '#2a2230'); R(xx + 1, yy + 1, 3, 7, '#f0c25a'); R(xx + 2, yy + 1, 1, 7, '#2a2230');
+        }
+      };
+      c = canvasLogico(Wt, Ht, R => {
+        const yFrente = base - Math.round(Dl * 0.55) - 24;   // topo da ala da frente
+        const yTras0 = base - Dl - 46, yTras1 = base - Math.round(Dl * 0.4);
+        // ala de trás (mais alta, aparece atrás)
+        paredeV(R, 14, yTras0 + 30, Wt - 28, yTras1 - yTras0 - 30, [22, 34]);
+        for (let x = 40; x < Wt - 40; x += 66) { R(x, yTras0 + 30, 3, yTras1 - yTras0 - 30, tom(es.pedra, -0.2)); R(x + 3, yTras0 + 30, 2, yTras1 - yTras0 - 30, tom(es.pedra, 0.15)); }
+        banda(R, yTras0, yTras0 + 34, 18, 10, Wt - 10);
+        // agulhas sobre a ala de trás
+        const n = unico ? 0 : es.agulhas;
+        for (let k = 0; k < n; k++) {
+          const x = Math.round(30 + (Wt - 60) * k / Math.max(1, n - 1));
+          if (Math.abs(x - cx) < 40) continue;
+          paredeV(R, x - 8, yTras0 - 8, 16, 26, false); R(x - 2, yTras0 - 2, 4, 7, '#2a2230'); R(x - 1, yTras0 - 1, 2, 5, '#f0c25a');
+          cone(R, x, yTras0 - 58, 20, 50, cor, tom, neve); R(x, yTras0 - 66, 1, 8, '#c9a640');
+        }
+        // torre central (em Aden é uma torre-mãe larga e alta)
+        const tw = unico ? 110 : 70, th = unico ? 150 : 120, ty = yTras0 - (unico ? 70 : 50);
+        paredeV(R, cx - tw / 2, ty, tw, th, [16, 30]);
+        for (let x = cx - tw / 2; x < cx + tw / 2 - 2; x += 6) R(x, ty - 4, 4, 4, es.pedra);
+        const ch = unico ? 90 : 120;
+        cone(R, cx, ty - ch + 2, tw + 10, ch, cor, tom, neve);
+        R(cx, ty - ch - 16, 1, 18, '#4a3a2a'); R(cx + 1, ty - ch - 15, 12, 7, es.bandeira); R(cx + 5, ty - ch - 13, 4, 3, es.emblema);
+        for (const lx of [cx - tw / 2 + 8, cx + tw / 2 - 20]) { R(lx, ty + 26, 12, 30, es.bandeira); R(lx + 4, ty + 34, 4, 6, es.emblema); R(lx + 2, ty + 56, 3, 3, es.bandeira); R(lx + 7, ty + 56, 3, 3, es.bandeira); }
+        // ala da frente
+        banda(R, yFrente, base, 14, 0, Wt);
+        for (let x = 40; x < Wt - 48; x += 44) {
+          if (Math.abs(x + 6 - cx) < 30) continue;
+          const y = yFrente + Math.round((base - yFrente) * 0.32);
+          cone(R, x + 7, y - 12, 22, 14, cor, tom, neve);
+          R(x, y + 1, 14, 13, es.pedra); R(x + 3, y + 3, 8, 9, '#2a2230'); R(x + 4, y + 4, 6, 7, '#f0c25a'); R(x + 6, y + 4, 1, 7, '#2a2230');
+        }
+        // frontão do portão no meio da ala da frente
+        cone(R, cx, yFrente + 6, 64, 40, cor, tom, neve);
+        R(cx - 22, yFrente + 46, 44, base - yFrente - 46, es.pedra); R(cx - 22, yFrente + 46, 44, 2, tom(es.pedra, 0.2));
+        R(cx - 9, yFrente + 52, 18, 18, '#2a2230'); R(cx - 7, yFrente + 54, 14, 14, tom(es.bandeira, 0.1)); R(cx - 2, yFrente + 56, 4, 10, es.emblema); R(cx - 5, yFrente + 59, 10, 3, es.emblema);
+        // torrinhas redondas nos cantos da frente
+        for (const x of [16, Wt - 16]) {
+          paredeV(R, x - 13, base - 74, 26, 60, [12, 24]);
+          cone(R, x, base - 74 - 62, 34, 64, cor, tom, neve);
+          R(x, base - 74 - 70, 1, 9, '#c9a640');
+        }
+      });
+      info = { base };
+    } else {
+      const Rh = Math.round(Dl * 0.75), Hs = Math.round(Dl * 0.5) + Rh + 2, ov = 3;
+      const ag = o.forma === 'menagem' ? es.agulhas : o.forma === 'capela' ? 1 : 0;
+      const m = ag ? (o.forma === 'menagem' ? 64 : 46) : 4;
+      c = canvasLogico(Wl + ov * 2, Hs + m, R => {
+        const inset = Math.round(Dl * 0.35), escuro = tom(cor, -0.25), claro = tom(cor, 0.12);
+        for (let y = 0; y < Hs; y++) {
+          const k = y / Hs, rec = Math.round(inset * (1 - k)), x = rec, w = Wl + ov * 2 - rec * 2;
+          const fila = y % 4 === 3;
+          R(x, m + y, w, 1, fila ? escuro : (k < 0.15 ? claro : cor));
+          if (neve && k < 0.35 && (y % 3)) R(x + 2, m + y, w - 4, 1, '#eef4f8');
+        }
+        for (let x = inset + 6; x < Wl + ov * 2 - inset - 6; x += 7) R(x, m + 2, 1, Hs - 6, tom(cor, -0.12));
+        R(inset, m, Wl + ov * 2 - inset * 2, 2, tom(cor, -0.4));
+        R(0, m + Hs - 2, Wl + ov * 2, 2, tom(cor, -0.5));
+        // águas-furtadas (janelinhas no telhado)
+        if (o.forma !== 'casa' || o.w > 8) for (let x = 10; x < Wl - 6; x += 18) {
+          const y = m + Math.round(Hs * 0.45);
+          cone(R, x + 4, y - 6, 12, 8, cor, tom, neve);
+          R(x, y + 1, 8, 7, es.pedra); R(x + 2, y + 2, 4, 5, '#2a2230'); R(x + 3, y + 3, 2, 3, '#f0c25a');
+        }
+        if (o.forma === 'casa') { R(Wl - 10, m - 2, 6, 10, '#7a5a3a'); R(Wl - 11, m - 3, 8, 2, '#5a3a20'); }
+        // agulhas (torrezinhas pontudas)
+        if (ag) {
+          const xs = [];
+          if (ag === 1) xs.push(o.forma === 'capela' ? Wl / 2 + ov : Wl / 2 + ov);
+          else for (let k = 0; k < ag; k++) xs.push(Math.round(inset + 8 + (Wl + ov * 2 - inset * 2 - 16) * k / (ag - 1)));
+          xs.forEach((x, k) => {
+            const centro = ag === 1 || k === Math.floor(ag / 2), tw = centro ? 18 : 12, th = centro ? (o.forma === 'capela' ? 40 : 58) : 34;
+            const base = m + 6 + (centro ? 4 : 8);
+            R(x - tw / 2 + 2, base - 2, tw - 4, centro ? 22 : 14, es.pedra); R(x - tw / 2 + 2, base - 2, 2, centro ? 22 : 14, tom(es.pedra, 0.2));
+            R(x - 2, base + 4, 4, 6, '#2a2230'); R(x - 1, base + 5, 2, 4, '#f0c25a');
+            cone(R, x, base - th + 2, tw, th - 4, cor, tom, neve);
+            R(x, base - th - 4, 1, 6, '#c9a640');
+          });
+        }
+      });
+      info = { base: m + Hs + 1 };
+    }
+    c.info = info;
+    cacheConst.set(ch, c);
+    return c;
+  }
+  function spriteArco(o) {
+    const ch = 'a' + o.estilo + o.w + '.' + o.alt;
+    let c = cacheConst.get(ch);
+    if (c) return c;
+    const es = ESTILO_CASTELO[o.estilo] || ESTILO_CASTELO.gludio, tom = SPRITES.tom, pedra = es.pedra;
+    const Wl = o.w * 16, topoH = o.h * 16, h = o.alt * 4, abre = 28;
+    c = canvasLogico(Wl, topoH + h, R => {
+      R(0, 0, Wl, topoH, tom(pedra, 0.1));
+      for (let x = 1; x < Wl; x += 5) { R(x, 0, 3, 2, tom(pedra, 0.22)); R(x, topoH - 4, 3, 3, tom(pedra, 0.22)); }
+      R(0, topoH - 1, Wl, 1, tom(pedra, 0.3));
+      const f0 = topoH, lintel = h - abre;
+      R(0, f0, Wl, h, pedra);
+      for (let y = f0 + 4; y < f0 + lintel; y += 4) R(0, y, Wl, 1, tom(pedra, -0.16));
+      // pedras do arco e grade levantada
+      for (let x = 0; x < Wl; x += 4) R(x, f0 + lintel - 2, 3, 2, tom(pedra, 0.2));
+      for (let x = 6; x < Wl - 6; x += 4) R(x, f0 + lintel, 1, 5, '#3a3a40');
+      R(4, f0 + lintel + 4, Wl - 8, 1, '#3a3a40');
+      R(0, f0 + h - 2, 3, 2, tom(pedra, -0.4)); R(Wl - 3, f0 + h - 2, 3, 2, tom(pedra, -0.4));
+    });
+    // recorta a abertura de verdade
+    const p = c.getContext('2d'), lintel = o.alt * 4 - abre;
+    for (let y = 0; y < abre; y++) {
+      const curva = y < 10 ? Math.round(12 - Math.sqrt(Math.max(0, 100 - (10 - y) * (10 - y))) * 1.2) : 0;
+      p.clearRect(1 + 3 + Math.max(0, curva), 1 + topoH + lintel + y, Wl - 6 - Math.max(0, curva) * 2, 1);
+    }
+    for (let x = 6; x < Wl - 6; x += 4) { p.fillStyle = '#3a3a40'; p.fillRect(1 + x, 1 + topoH + lintel, 1, 5); }
+    cacheConst.set(ch, c);
+    return c;
+  }
+  function spriteFonte() {
+    if (spr.fonte) return spr.fonte;
+    spr.fonte = canvasLogico(64, 70, R => {
+      const pedra = '#c9c2b4', escura = '#9a9284';
+      for (let y = 0; y < 30; y++) { const k = Math.abs(y - 15) / 15, w = Math.round(62 - k * k * 20); R(32 - w / 2, 34 + y, w, 1, y > 25 ? escura : pedra); }
+      for (let y = 0; y < 22; y++) { const k = Math.abs(y - 11) / 11, w = Math.round(52 - k * k * 18); R(32 - w / 2, 36 + y, w, 1, y % 5 === 2 ? '#6ab8f0' : '#3f8fd8'); }
+      R(28, 18, 8, 30, pedra); R(28, 18, 2, 30, '#e0dacd'); R(34, 18, 2, 30, escura);
+      R(20, 22, 24, 4, pedra); R(22, 26, 20, 2, escura);
+      R(24, 8, 16, 3, pedra); R(26, 11, 12, 2, escura); R(30, 0, 4, 8, pedra);
+      R(31, 0, 2, 3, '#bfe6ff');
+      for (const x of [18, 44]) { R(x, 26, 2, 12, '#9fd6ff'); R(x - 1, 36, 4, 2, '#e8f6ff'); }
+      for (const x of [22, 40]) { R(x, 11, 2, 10, '#9fd6ff'); }
+    });
+    return spr.fonte;
+  }
+  function spriteEstatua(o) {
+    const ch = 'e' + o.estilo;
+    let c = cacheConst.get(ch);
+    if (c) return c;
+    const es = ESTILO_CASTELO[o.estilo] || ESTILO_CASTELO.gludio, tom = SPRITES.tom;
+    const br = '#b8b2a6', bs = '#8a8478', bl = '#dcd6ca';
+    c = canvasLogico(32, 74, R => {
+      R(2, 52, 28, 20, '#a49c8e'); R(2, 52, 28, 3, '#c4bcae'); R(2, 69, 28, 3, '#7e7668'); R(0, 50, 32, 3, '#c4bcae');
+      R(8, 58, 16, 8, tom(es.bandeira, -0.1)); R(14, 59, 4, 6, es.emblema);
+      // cavaleiro de pedra com espada erguida (desenho próprio)
+      R(11, 30, 4, 20, br); R(17, 30, 4, 20, bs); R(10, 46, 6, 4, bs); R(16, 46, 6, 4, bs);
+      R(9, 14, 14, 18, br); R(17, 14, 6, 18, bs); R(9, 14, 3, 18, bl);
+      R(7, 15, 4, 5, bl); R(21, 15, 4, 5, bs);
+      R(12, 4, 8, 10, br); R(12, 4, 3, 10, bl); R(13, 8, 6, 1, '#5a5448'); R(15, 2, 2, 3, bs);
+      R(5, 18, 3, 12, br); R(3, 28, 6, 9, bs); R(4, 29, 4, 7, br);
+      R(23, 6, 3, 14, br); R(24, -2 + 2, 1, 8, bl); R(22, 12, 5, 2, bs);
+      R(8, 30, 16, 8, tom(br, -0.1)); R(8, 30, 16, 2, bl);
+    });
+    cacheConst.set(ch, c);
+    return c;
+  }
+  function spritePlaca() {
+    if (spr.placa) return spr.placa;
+    spr.placa = canvasLogico(20, 30, R => {
+      R(9, 8, 3, 22, '#6b4524'); R(9, 8, 1, 22, '#8a5a30');
+      R(1, 4, 18, 9, '#a8743f'); R(1, 4, 18, 1, '#c8935a'); R(1, 12, 18, 1, '#6b4524');
+      R(13, 6, 2, 5, '#3a2412'); R(11, 7, 6, 1, '#3a2412'); R(12, 6, 4, 1, '#3a2412');
+      R(3, 7, 7, 1, '#3a2412'); R(3, 9, 5, 1, '#3a2412');
+    });
+    return spr.placa;
+  }
+  // devolve {img,x,top,y} para cada objeto do mapa
+  function desenhoObjeto(o) {
+    const bx = o.tx * T, by = (o.ty + o.h) * T;
+    if (o.tipo === 'telhado') {
+      const img = spriteTelhado(o), aU = o.alt * U, w = img.width * 2;
+      if (o.forma === 'cone') {
+        const cy = (o.ty + o.h / 2) * T - aU;
+        return { y: by + 0.6, img, x: bx + o.w * T / 2 - w / 2, top: cy - img.info.base * 2 + 2 };
+      }
+      return { y: by + 0.6, img, x: bx + o.w * T / 2 - w / 2, top: by - aU + 6 - img.info.base * 2 };
+    }
+    if (o.tipo === 'arco') { const img = spriteArco(o); return { y: by + 0.4, img, x: bx - 2, top: o.ty * T - o.alt * U - 2 }; }
+    if (o.tipo === 'fonte') { const img = spriteFonte(); return { y: by - 8, img, x: bx - 2, top: by - img.height * 2 + 4 }; }
+    if (o.tipo === 'estatua') { const img = spriteEstatua(o); return { y: by - 2, img, x: bx - 2, top: by - img.height * 2 + 4 }; }
+    if (o.tipo === 'placa') { const img = spritePlaca(); return { y: by - 2, img, x: bx - 2, top: by - img.height * 2 + 4, nome: o.nome, cx: bx + 10 }; }
+    const img = o.tipo === 'casa' ? spr.casas[o.cor || 0] : o.tipo === 'castelo' ? spriteCastelo(o.estilo) : spr[o.tipo];
+    return { y: by - 2, img, x: bx - 2, top: by - img.height * 2 + 4, nome: o.nome, cx: bx + o.w * T / 2 };
+  }
+  function spriteCastelo(id) {
+    if (spr.castelos[id]) return spr.castelos[id];
+    const e = ESTILO_CASTELO[id] || ESTILO_CASTELO.gludio, tom = SPRITES.tom;
+    const pedra = e.pedra, sombra = tom(pedra, -0.22), junta = tom(pedra, -0.12), luz = tom(pedra, 0.2);
+    const W = 128, H = 150, base = 148;
+    const c = canvasLogico(W, H, R => {
+      const tri = (cx, topo, larg, alt, cor, corSombra) => { for (let y = 0; y < alt; y++) { const w = Math.max(1, Math.round(larg * (y + 1) / alt)); R(cx - Math.floor(w / 2), topo + y, w, 1, y % 3 === 2 ? corSombra : cor); R(cx, topo + y, Math.ceil(w / 2), 1, y % 3 === 2 ? tom(corSombra, -0.15) : corSombra); } };
+      const blocos = (x, y, w, h) => { R(x, y, w, h, pedra); for (let yy = y + 5; yy < y + h; yy += 6) R(x, yy, w, 1, junta); for (let yy = y; yy < y + h; yy += 12) for (let xx = x + ((yy / 6) % 2 ? 6 : 0); xx < x + w; xx += 12) R(xx, yy, 1, 6, junta); R(x + w - 2, y, 2, h, sombra); R(x, y, 2, h, luz); };
+      const ameias = (x, y, w) => { for (let xx = x; xx < x + w - 2; xx += 6) R(xx, y - 4, 4, 4, pedra); };
+      const bandeira = (bx, by) => { R(bx, by, 10, 16, e.bandeira); R(bx + 2, by + 16, 6, 2, e.bandeira); R(bx + 4, by + 18, 2, 2, e.bandeira); R(bx + 3, by + 4, 4, 5, e.emblema); R(bx + 4, by + 9, 2, 2, e.emblema); R(bx, by, 10, 1, tom(e.bandeira, 0.3)); };
+      // torre de trás (castelos de 3 torres) fica atrás da menagem
+      if (e.torres === 3) { blocos(52, 30, 24, 20); tri(64, 4, 28, 26, e.telhado, tom(e.telhado, -0.25)); }
+      // torre central (menagem)
+      const kx = 44, kw = 40, ky = 46;
+      blocos(kx, ky, kw, 50); ameias(kx, ky, kw);
+      tri(kx + kw / 2, ky - 40, kw + 8, 36, e.telhado, tom(e.telhado, -0.25));
+      if (e.neve) tri(kx + kw / 2, ky - 40, 16, 10, '#ffffff', '#dfe8f0');
+      R(kx + kw / 2 - 1, ky - 50, 2, 10, '#5a3a1a'); R(kx + kw / 2 + 1, ky - 50, 8, 5, e.bandeira); R(kx + kw / 2 + 3, ky - 49, 3, 3, e.emblema);
+      R(kx + 8, ky + 12, 5, 9, '#2a262e'); R(kx + kw - 13, ky + 12, 5, 9, '#2a262e'); R(kx + kw / 2 - 3, ky + 8, 6, 10, '#2a262e');
+      bandeira(kx + 2, ky + 26); bandeira(kx + kw - 12, ky + 26);
+      // muralha da frente
+      blocos(8, 92, 112, base - 92); ameias(8, 92, 112);
+      R(8, base - 6, 112, 6, sombra);
+      // portão em arco
+      R(54, 112, 20, base - 112, '#1d1a1f'); R(56, 108, 16, 4, '#1d1a1f'); R(59, 105, 10, 3, '#1d1a1f');
+      for (let x = 56; x < 72; x += 4) R(x, 112, 1, base - 112, '#4a3a2a');
+      R(52, 106, 2, base - 106, tom(pedra, -0.35)); R(74, 106, 2, base - 106, tom(pedra, -0.35));
+      // torres
+      const xs = e.torres === 4 ? [0, 36, 76, 104] : [0, 104];
+      for (const tx of xs) {
+        const canto = tx === 0 || tx === 104, ty = canto ? 58 : 98, tw = canto ? 24 : 16;
+        blocos(tx, ty, tw, base - ty); ameias(tx, ty, tw);
+        const alt = canto ? 28 : 18;
+        tri(tx + tw / 2, ty - alt - 2, tw + 6, alt, e.telhado, tom(e.telhado, -0.25));
+        if (e.neve) tri(tx + tw / 2, ty - alt - 2, 10, 7, '#ffffff', '#dfe8f0');
+        R(tx + tw / 2 - 3, ty + 12, 6, 9, '#2a262e'); R(tx + tw / 2 - 2, ty + 12, 4, 2, '#4a4250');
+      }
+    });
+    spr.castelos[id] = c;
+    return c;
+  }
+
   // ---------- minimapa ----------
   function criarMiniBase() {
     miniBase = SPRITES.novoCanvas(L, A);
@@ -1302,10 +1941,11 @@ const RENDER = (function () {
       if (mapa.obj[i] === O.ARVORE) c = [31, 94, 26];
       else if (mapa.obj[i] === O.ROCHA) c = [120, 120, 120];
       else if (mapa.obj[i] === O.CERCA) c = [140, 95, 50];
+      else if (mapa.parede && mapa.parede[i]) c = mapa.parede[i] >= 3 ? [96, 92, 120] : [150, 144, 132];
       else if (mapa.bloq[i] && mapa.chao[i] !== C.AGUA) c = [198, 47, 42];
       d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255;
     }
-    for (const o of mapa.objetos) if (o.tipo === 'forte') for (let y = o.ty; y < o.ty + o.h; y++) for (let x = o.tx; x < o.tx + o.w; x++) {
+    for (const o of mapa.objetos) if (o.tipo === 'forte' || o.tipo === 'castelo') for (let y = o.ty; y < o.ty + o.h; y++) for (let x = o.tx; x < o.tx + o.w; x++) {
       const i = (y * L + x) * 4; d[i] = 150; d[i + 1] = 150; d[i + 2] = 160;
     }
     p.putImageData(img, 0, 0);
@@ -1345,7 +1985,7 @@ const RENDER = (function () {
     if (L * T < vw) camX = (L * T - vw) / 2;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.imageSmoothingEnabled = false;
-    g.fillStyle = '#1f5e1a'; g.fillRect(0, 0, cv.width, cv.height);
+    g.fillStyle = pal.fundo; g.fillRect(0, 0, cv.width, cv.height);
     // chão
     const P = CH * T;
     for (let cy = Math.floor(camY / P); cy <= Math.floor((camY + vh) / P); cy++)
@@ -1359,6 +1999,7 @@ const RENDER = (function () {
     g.imageSmoothingEnabled = false;
     const tx0 = Math.max(0, Math.floor(camX / T) - 2), ty0 = Math.max(0, Math.floor(camY / T) - 1);
     const tx1 = Math.min(L - 1, Math.ceil((camX + vw) / T) + 2), ty1 = Math.min(A - 1, Math.ceil((camY + vh) / T) + 4);
+    const ty1c = Math.min(A - 1, ty1 + 8);
     // brilho da água
     const fase = Math.floor(agora * 2);
     g.fillStyle = 'rgba(190,230,255,0.55)';
@@ -1375,11 +2016,14 @@ const RENDER = (function () {
       else if (o === O.ROCHA) lista.push({ y: ty * T + 26, img: spr.rocha, x: tx * T + 16 - 18, top: ty * T + 28 - 26 });
       else if (o === O.CERCA) lista.push({ y: ty * T + 24, img: spr.cerca, x: tx * T - 2, top: ty * T + 30 - 30 });
     }
+    if (mapa.alt) for (let ty = ty0; ty <= ty1c; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+      const a = mapa.alt[ty * L + tx];
+      if (a) lista.push({ y: (ty + 1) * T - 0.5, par: tx, pty: ty, a });
+    }
     for (const o of mapa.objetos) {
       const bx = o.tx * T, by = (o.ty + o.h) * T;
-      if (bx > camX + vw + 64 || bx + o.w * T < camX - 64 || by < camY - 32 || by - 260 > camY + vh) continue;
-      const img = spr[o.tipo];
-      lista.push({ y: by - 2, img, x: bx - 2, top: by - img.height * 2 + 4 });
+      if (bx > camX + vw + 64 || bx + o.w * T < camX - 64 || by < camY - 32 || by - 720 > camY + vh) continue;
+      lista.push(desenhoObjeto(o));
     }
     for (const e of cena.ents.values()) {
       if (e.rx < camX - 64 || e.rx > camX + vw + 64 || e.ry < camY - 32 || e.ry > camY + vh + 80) continue;
@@ -1389,6 +2033,12 @@ const RENDER = (function () {
     lista.sort((a, b) => a.y - b.y);
     for (const it of lista) {
       if (it.img) { g.drawImage(it.img, it.x, it.top, it.img.width * 2, it.img.height * 2); continue; }
+      if (it.par !== undefined) {
+        const tx = it.par, ty = it.pty, aU = it.a * U;
+        g.drawImage(topoConst(tx, ty), tx * T, ty * T - aU, T, T);
+        if (altEm(tx, ty + 1) < it.a) g.drawImage(faceConst(tx, ty), tx * T, (ty + 1) * T - aU, T, aU);
+        continue;
+      }
       const e = it.ent, x = Math.round(e.rx), y = Math.round(e.ry);
       if (e.id === cena.alvoId) {
         g.strokeStyle = e.tipo === 'monstro' ? '#ff3b2f' : '#ffd84a'; g.lineWidth = 2;
@@ -1408,8 +2058,17 @@ const RENDER = (function () {
       }
       g.restore();
     }
+    // silhueta do seu personagem quando passa atrás de muralhas e torres
+    if (mapa.alt && !eu.morto) {
+      const q = quadroEnt(eu, agora), w = q.width * 2, h = q.height * 2;
+      g.globalAlpha = 0.38; g.drawImage(q, Math.round(eu.rx) - w / 2, Math.round(eu.ry) - h + 4, w, h); g.globalAlpha = 1;
+    }
     // nomes, barras e efeitos por cima
     g.textAlign = 'center';
+    for (const it of lista) if (it.img && it.nome) {
+      g.font = 'bold 13px Georgia,serif'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,0.85)';
+      g.strokeText(it.nome, it.cx, it.top + 6); g.fillStyle = '#ffe9a8'; g.fillText(it.nome, it.cx, it.top + 6);
+    }
     for (const it of lista) {
       if (!it.ent) continue;
       const e = it.ent, x = Math.round(e.rx), topo = Math.round(e.ry) - 56 + (e.ap.baixo ? 6 : 0);
@@ -1454,7 +2113,7 @@ const RENDER = (function () {
   function telaParaMundo(sx, sy) { return { x: camX + sx / zoom, y: camY + sy / zoom }; }
   function mundoParaTela(x, y) { return { x: (x - camX) * zoom, y: (y - camY) * zoom }; }
 
-  return { init, redimensionar, desenhar, desenharMini, telaParaMundo, mundoParaTela, getZoom: () => zoom };
+  return { spriteCastelo, definirZoom, init, trocarMapa, redimensionar, desenhar, desenharMini, telaParaMundo, mundoParaTela, getZoom: () => zoom };
 })();
 // ============================================================================
 // REDE — online (Socket.IO do servidor, namespace /god) ou offline (o mesmo núcleo rodando
@@ -1534,8 +2193,22 @@ const REDE = (function () {
   const T = NUCLEO.TILE;
   const agoraS = () => performance.now() / 1000;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const mapa = NUCLEO.gerarMapa();
+  // Versão deste arquivo (carimbada na montagem); o servidor compara com a dele em /god/api/version.
+  const VERSAO_CLIENTE='349be8f47a47';
+  // Opcional: endereço do seu servidor (ex.: 'https://meujogo.onrender.com') para a cópia offline/APK
+  // conectar online e procurar atualizações. Deixe vazio para usar só o endereço que abriu a página.
+  const SERVIDOR_PADRAO = '';
+  let mapa = NUCLEO.gerarMapa('talking_island');
   RENDER.init($('tela'), mapa);
+  function usarRegiao(id) {
+    mapa = NUCLEO.gerarMapa(id);
+    RENDER.trocarMapa(mapa);
+    jogo.regiao = mapa.id;
+    jogo.ents.clear();
+    for (const n of mapa.npcs) jogo.ents.set(n.id, { id: n.id, tipo: 'npc', nome: n.nome, x: n.x, y: n.y, rx: n.x, ry: n.y, dir: n.dir,
+      estado: 0, hpPct: 100, ap: SPRITES.aparenciaNpc(n.chave), atkAte: 0, danoAte: 0 });
+  }
+  function nomeRegiao(id) { const r = NUCLEO.REGIOES[id]; return r ? r.tipo + ' de ' + r.nome : ''; }
 
   const estado = { usuario: null, token: null, personagens: [], selecionado: null, jogando: false, reentrar: null,
     criar: { raca: 'human', sexo: 'M', classe: 'human_fighter' }, previaAp: null, ping: null };
@@ -1573,7 +2246,7 @@ const REDE = (function () {
   // ---------- conexão ----------
   const params = new URLSearchParams(location.search);
   // Endereço do servidor: o mesmo site que abriu a página, ou ?servidor=https://... (ex.: página no GitHub Pages)
-  const urlServidor = (params.get('servidor') || (location.protocol.indexOf('http') === 0 ? location.origin : '')).replace(/\/+$/, '') || null;
+  const urlServidor = (params.get('servidor') || (location.protocol.indexOf('http') === 0 ? location.origin : '') || SERVIDOR_PADRAO).replace(/\/+$/, '') || null;
 
   REDE.aoEstado(ev => {
     if (REDE.modo() === 'offline') {
@@ -1617,7 +2290,8 @@ const REDE = (function () {
         if (m.reviveu) $('painelMorte').classList.add('oculto');
         break;
       case 'chat': addChat(m.canal, m.de, m.texto); break;
-      case 'dialogo': $('dlgNome').textContent = m.nome; $('dlgTexto').textContent = m.texto; $('dialogo').classList.remove('oculto'); break;
+      case 'dialogo': mostrarDialogo(m); break;
+      case 'regiao': chegarRegiao(m); break;
       case 'alvoPerdido': jogo.atacando = false; break;
       case 'pong': estado.ping = Math.round(performance.now() - m.c); break;
       case 'expulso':
@@ -1763,9 +2437,7 @@ const REDE = (function () {
     jogo.dados = d;
     jogo.eu = { id: d.id, tipo: 'jogador', x: d.x, y: d.y, rx: d.x, ry: d.y, dir: 2, estado: 0, nome: d.nome, nivel: d.nivel,
       hpPct: 100, morto: d.morto, ap: SPRITES.aparenciaDe(d.raca, d.sexo, d.classe), atkAte: 0, danoAte: 0 };
-    jogo.ents.clear();
-    for (const n of mapa.npcs) jogo.ents.set(n.id, { id: n.id, tipo: 'npc', nome: n.nome, x: n.x, y: n.y, rx: n.x, ry: n.y, dir: n.dir,
-      estado: 0, hpPct: 100, ap: SPRITES.aparenciaNpc(n.chave), atkAte: 0, danoAte: 0 });
+    usarRegiao(d.regiao || 'talking_island');
     jogo.alvoId = null; jogo.atacando = false; jogo.destino = null; jogo.efeitos = []; jogo.ultEnvio = '';
     $('alvoJanela').classList.add('oculto');
     $('nomeEu').textContent = d.nome;
@@ -1775,7 +2447,29 @@ const REDE = (function () {
     if (!jogo.boasVindas) {
       jogo.boasVindas = true;
       addChat('sistema', null, 'Bem-vindo a Talking Island (mapa provisório). Fale com o Guia para ver os controles.');
+      addChat('sistema', null, 'O Guardião do Portal leva você para as outras 10 cidades.');
     }
+  }
+  function mostrarDialogo(m) {
+    $('dlgNome').textContent = m.nome; $('dlgTexto').textContent = m.texto;
+    const box = $('dlgDestinos'); box.innerHTML = '';
+    for (const d of m.destinos || []) {
+      const b = document.createElement('button');
+      b.innerHTML = esc(d.nome) + '<small>' + esc(d.tipo) + ' · território de ' + esc(d.territorio) + '</small>';
+      b.onclick = () => { $('dialogo').classList.add('oculto'); REDE.enviar({ t: 'teleportar', destino: d.id }); };
+      box.appendChild(b);
+    }
+    $('dialogo').classList.remove('oculto');
+  }
+  function chegarRegiao(m) {
+    if (!jogo.eu) return;
+    usarRegiao(m.regiao);
+    jogo.eu.x = jogo.eu.rx = m.x; jogo.eu.y = jogo.eu.ry = m.y;
+    jogo.alvoId = null; jogo.atacando = false; jogo.destino = null; jogo.efeitos = []; jogo.ultEnvio = '';
+    $('alvoJanela').classList.add('oculto');
+    if (jogo.dados) jogo.dados.regiao = m.regiao;
+    aviso('Você chegou: ' + nomeRegiao(m.regiao), 2600);
+    addChat('sistema', null, 'Você chegou: ' + nomeRegiao(m.regiao) + '.');
   }
   function sairDoJogoLocal() {
     estado.jogando = false; jogo.eu = null; jogo.ents.clear(); jogo.atacando = false;
@@ -1869,8 +2563,9 @@ const REDE = (function () {
     eu.morto = !!st.morto;
     $('painelMorte').classList.toggle('oculto', !st.morto);
     if (jogo.atacando && !st.alvo && agora - jogo.ataqueEm > 0.8) jogo.atacando = false;
-    $('infoRede').textContent = REDE.modo() === 'offline' ? 'Offline · só você no mundo' :
-      'Online' + (estado.ping != null ? ' · ' + estado.ping + ' ms' : '') + ' · ' + (1 + [...jogo.ents.values()].filter(e => e.tipo === 'jogador').length) + ' jogador(es) por perto';
+    const reg = NUCLEO.REGIOES[jogo.regiao];
+    $('infoRede').textContent = (reg ? (reg.tipo === 'Castelo' ? nomeRegiao(jogo.regiao) : reg.nome) + ' · ' : '') + (REDE.modo() === 'offline' ? 'Offline · só você no mundo' :
+      'Online' + (estado.ping != null ? ' · ' + estado.ping + ' ms' : '') + ' · ' + (1 + [...jogo.ents.values()].filter(e => e.tipo === 'jogador').length) + ' jogador(es) por perto');
   }
 
   // ---------- alvo e ações ----------
@@ -1912,7 +2607,7 @@ const REDE = (function () {
     let alvo = jogo.alvoId ? jogo.ents.get(jogo.alvoId) : null;
     if (!alvo || alvo.tipo !== 'monstro' || alvo.morto) {
       alvo = maisProximo();
-      if (!alvo) return aviso('Nenhum monstro por perto. Os Goblins ficam ao sul da vila.');
+      if (!alvo) return aviso(jogo.regiao === 'talking_island' ? 'Nenhum monstro por perto. Os Goblins ficam ao sul da vila.' : 'Nenhum monstro por perto. Toque num monstro para ir até ele.');
       selecionar(alvo);
     }
     iniciarAtaque(alvo);
@@ -2051,7 +2746,7 @@ const REDE = (function () {
       ['CP', st.cp + ' / ' + st.cpMax], ['P.Atk / P.Def', a.pAtk + ' / ' + a.pDef], ['M.Atk / M.Def', a.mAtk + ' / ' + a.mDef],
       ['Crítico', Math.round(a.critico * 1000) / 10 + '%'], ['Velocidade (correr)', a.vel],
       ['STR / DEX / CON', atr[0] + ' / ' + atr[1] + ' / ' + atr[2]], ['INT / WIT / MEN', atr[3] + ' / ' + atr[4] + ' / ' + atr[5]],
-      ['Poções', st.pocoes], ['Modo', REDE.modo() === 'offline' ? 'Offline' : 'Online'],
+      ['Poções', st.pocoes], ['Local', nomeRegiao(jogo.regiao)], ['Modo', REDE.modo() === 'offline' ? 'Offline' : 'Online'],
     ];
     $('ppNome').textContent = d.nome;
     $('ppConteudo').innerHTML = '<div class="gradeStats">' + linhas.map(l => '<div><span>' + esc(l[0]) + '</span><b>' + esc(l[1]) + '</b></div>').join('') + '</div>';
@@ -2121,8 +2816,38 @@ const REDE = (function () {
     requestAnimationFrame(laco);
   }
   requestAnimationFrame(laco);
+
+  // ---------- atualizador (igual ao do Distrito X: compara a versão com /god/api/version) ----------
+  let avisoAtualizacaoFechado = false;
+  async function verificarAtualizacao() {
+    if (!urlServidor || REDE.modo() === 'offline' && location.protocol.indexOf('http') !== 0 && !SERVIDOR_PADRAO) return;
+    try {
+      const r = await fetch(urlServidor + '/god/api/version', { cache: 'no-store' });
+      if (!r.ok) return;
+      const info = await r.json();
+      if (!info.ok || !info.version || info.version === VERSAO_CLIENTE || VERSAO_CLIENTE === '__VERSION__') return;
+      if (avisoAtualizacaoFechado && !info.mandatory) return;
+      const f = $('faixaAtualizar');
+      $('txtAtualizar').textContent = (info.mandatory ? 'Atualização obrigatória: ' : 'Nova versão disponível: ') + (info.releaseNotes || '');
+      f.classList.toggle('obrigatoria', !!info.mandatory);
+      $('btnDepois').classList.toggle('oculto', !!info.mandatory);
+      f.classList.remove('oculto');
+      jogo.atualizacao = info;
+    } catch (e) { /* sem rede: tenta de novo depois */ }
+  }
+  $('btnAtualizar').onclick = () => {
+    REDE.salvarLocal();
+    if (location.protocol.indexOf('http') === 0 && location.origin === urlServidor) { location.reload(); return; }
+    // cópia offline/APK: baixa o arquivo novo do servidor
+    const a = document.createElement('a');
+    a.href = urlServidor + ((jogo.atualizacao && jogo.atualizacao.updateUrl) || '/god/api/latest');
+    a.download = 'god2d.html'; document.body.appendChild(a); a.click(); a.remove();
+  };
+  $('btnDepois').onclick = () => { avisoAtualizacaoFechado = true; $('faixaAtualizar').classList.add('oculto'); };
+  setTimeout(verificarAtualizacao, 3000);
+  setInterval(verificarAtualizacao, 5 * 60 * 1000);
   iniciar();
-  window.__jogo = { estado, jogo }; // ajuda nos testes
+  window.__jogo = { estado, jogo, versao: VERSAO_CLIENTE }; // ajuda nos testes
 })();
 </script>
 </body>
