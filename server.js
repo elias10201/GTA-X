@@ -603,4 +603,79 @@ let restartTimer=null;
 function schedulePersistedRestart(){const schedule=readJson(RESTART_FILE,null);if(!schedule||!schedule.at)return;const delay=Math.max(0,schedule.at-Date.now());restartTimer=setTimeout(()=>{try{fs.unlinkSync(RESTART_FILE);}catch(_){}console.log('Reinício agendado solicitado pelo painel ADM.');process.exit(1);},delay);}
 schedulePersistedRestart();
 
+// ============================================================================
+// PROJETO GoD 2D — MMORPG top-down (bloco ADICIONADO; não altera o Distrito X)
+// Página do jogo: /god   ·   Conexão: Socket.IO no namespace /god
+// As regras vêm do arquivo god2d.html (trecho NUCLEO), na mesma pasta.
+// Contas do GoD 2D ficam separadas das contas do Distrito X.
+// ============================================================================
+(function iniciarProjetoGoD2D() {
+  const arquivoHtml = path.join(__dirname, 'god2d.html');
+  if (!fs.existsSync(arquivoHtml)) { console.log('Projeto GoD 2D: god2d.html não encontrado, jogo desativado.'); return; }
+  let NUCLEO_GOD;
+  try {
+    const html = fs.readFileSync(arquivoHtml, 'utf8');
+    const ini = html.indexOf('/*<NUCLEO>*/'), fim = html.indexOf('/*</NUCLEO>*/');
+    if (ini < 0 || fim < 0) throw new Error('marcadores /*<NUCLEO>*/ não encontrados');
+    NUCLEO_GOD = new Function(html.slice(ini, fim) + '\nreturn NUCLEO;')();
+  } catch (e) { console.error('Projeto GoD 2D: falha ao carregar as regras:', e.message); return; }
+
+  const arquivoDados = path.join(DATA_DIR, 'god2d-mundo.json');
+  let dadosSalvos = null;
+  try { dadosSalvos = JSON.parse(fs.readFileSync(arquivoDados, 'utf8')); } catch (_) { dadosSalvos = null; }
+  const nsp = io.of('/god'); // namespace próprio: não passa pelo login do Distrito X
+  const conexoesGod = new Map();
+  const mundoGod = NUCLEO_GOD.criarMundo({
+    enviar: (sid, msg) => { const s = conexoesGod.get(sid); if (s) s.emit('m', msg); },
+    fechar: sid => { const s = conexoesGod.get(sid); if (s) setTimeout(() => s.disconnect(true), 200); },
+    hash: {
+      gerar: senha => new Promise((ok, falha) => {
+        const sal = crypto.randomBytes(16).toString('hex');
+        crypto.scrypt(senha, sal, 32, (e, k) => e ? falha(e) : ok('scrypt$' + sal + '$' + k.toString('hex')));
+      }),
+      conferir: (senha, guardado) => new Promise(ok => {
+        const [tipo, sal, alvo] = String(guardado || '').split('$');
+        if (tipo !== 'scrypt' || !sal || !alvo) return ok(false);
+        crypto.scrypt(senha, sal, 32, (e, k) => { const b = Buffer.from(alvo, 'hex'); ok(!e && b.length === k.length && crypto.timingSafeEqual(k, b)); });
+      }),
+    },
+    token: () => crypto.randomBytes(18).toString('hex'),
+    agora: () => Date.now(),
+    aleatorio: Math.random,
+    dados: dadosSalvos,
+    offline: false,
+    log: e => console.error('Projeto GoD 2D:', e),
+  });
+  function salvarGod() {
+    try {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.writeFileSync(arquivoDados + '.tmp', JSON.stringify(mundoGod.exportar()));
+      fs.renameSync(arquivoDados + '.tmp', arquivoDados);
+    } catch (e) { console.error('Projeto GoD 2D: falha ao salvar:', e.message); }
+  }
+
+  app.get(['/god', '/god/'], (_req, res) => { res.set('Cache-Control', 'no-cache'); res.type('html').sendFile(arquivoHtml); });
+  app.get('/god/saude', (_req, res) => res.json({ ok: true, versao: NUCLEO_GOD.VERSAO, online: mundoGod.online(), conexoes: conexoesGod.size }));
+
+  nsp.on('connection', socket => {
+    conexoesGod.set(socket.id, socket);
+    mundoGod.conectar(socket.id);
+    let janela = 0, contagem = 0;
+    socket.on('m', msg => {
+      const agora = Date.now();
+      if (agora - janela > 1000) { janela = agora; contagem = 0; }
+      if (++contagem > 60 || !msg || typeof msg !== 'object') return; // limite de mensagens por segundo
+      mundoGod.receber(socket.id, msg);
+    });
+    socket.on('disconnect', () => { conexoesGod.delete(socket.id); mundoGod.desconectar(socket.id); });
+  });
+
+  let ultimoTick = Date.now();
+  setInterval(() => { const agora = Date.now(); mundoGod.tick(Math.min(0.25, (agora - ultimoTick) / 1000)); ultimoTick = agora; }, 50);
+  setInterval(() => { if (mundoGod.precisaSalvar()) salvarGod(); }, 30000);
+  // Ao desligar (deploy/reinício), salva o GoD 2D e também os dados do Distrito X antes de sair.
+  for (const sinal of ['SIGINT', 'SIGTERM']) process.once(sinal, () => { salvarGod(); try { saveData(); } catch (_) { /* nada */ } process.exit(0); });
+  console.log('Projeto GoD 2D v' + NUCLEO_GOD.VERSAO + ' ativo em /god (dados: ' + arquivoDados + ')');
+})();
+
 server.listen(PORT,()=>console.log(`Distrito X City Server online na porta ${PORT}. IDs, bots e API ADM ativos.`));
