@@ -288,12 +288,11 @@ const NUCLEO = (function () {
     schuttgart: { nome: 'Schuttgart', tipo: 'Cidade', territorio: 'Schuttgart', castelo: 'Castelo de Schuttgart', tam: 1, telhado: 2 },
   };
   const ORDEM_REGIOES = ['talking_island', 'gludio', 'dion', 'floran', 'giran', 'heine', 'oren', 'aden', 'goddard', 'rune', 'schuttgart'];
-  // Cada cidade com castelo ganha um mapa próprio do castelo (entra a pé pela saída norte da cidade).
-  const ORDEM_CASTELOS = ORDEM_REGIOES.filter(id => REGIOES[id].castelo).map(id => 'castelo_' + id);
-  for (const id of ORDEM_REGIOES) if (REGIOES[id].castelo) REGIOES['castelo_' + id] = {
-    nome: REGIOES[id].castelo.replace(/^Castelo de /, ''), tipo: 'Castelo', territorio: REGIOES[id].territorio, cidade: id, tam: REGIOES[id].tam };
-  const ORDEM_MAPAS = ORDEM_REGIOES.concat(ORDEM_CASTELOS);
-  const CASTELO_PORTAO_TX = 64, CASTELO_A = 118, CIDADE_VX = 48, CIDADE_OY = 28;
+  // Cidades com castelo: o castelo gigante fica no mesmo mapa, ao norte da cidade (anda-se a pé da praça até o portão).
+  const ORDEM_CASTELOS = [];
+  const ORDEM_MAPAS = ORDEM_REGIOES;
+  const CASTELO_PORTAO_TX = 64, CASTELO_A = 118, CASTELO_L = 128;
+  const GRANDE_L = 160, CASTELO_OX = 16, CIDADE_OX = 32;
   const RENASCER_MONSTRO = 15;                                        // s (provisório)
   const POCAO = { cura: 60, duracao: 5, recarga: 8, inicial: 5 };     // provisório
   const NPC_FALAS = {
@@ -329,7 +328,7 @@ const NUCLEO = (function () {
   function gerarMapa(id) {
     const k = REGIOES[id] ? id : 'talking_island';
     if (!cacheMapas[k]) {
-      cacheMapas[k] = k === 'talking_island' ? gerarTalkingIsland() : REGIOES[k].tipo === 'Castelo' ? gerarCastelo(REGIOES[k].cidade) : gerarCidade(k);
+      cacheMapas[k] = k === 'talking_island' ? gerarTalkingIsland() : gerarCidade(k);
       cacheMapas[k].id = k;
     }
     return cacheMapas[k];
@@ -439,21 +438,23 @@ const NUCLEO = (function () {
 
   function hashTexto(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function gerarCidade(id) {
-    const def = REGIOES[id], oy = def.castelo ? CIDADE_OY : 0, L = 96, A = 72 + oy, r = rng(hashTexto(id));
-    const chao = new Uint8Array(L * A), obj = new Uint8Array(L * A), bloq = new Uint8Array(L * A), reservado = new Uint8Array(L * A);
-    const idx = (x, y) => y * L + x, dentro = (x, y) => x >= 0 && y >= 0 && x < L && y < A;
+    const def0 = REGIOES[id], comCastelo = !!def0.castelo;
+    // mapa grande: castelo (128 x 118) em cima e cidade (96 x 72) embaixo
+    const LL = comCastelo ? GRANDE_L : 96, AA = comCastelo ? CASTELO_A + 72 : 72;
+    const ox = comCastelo ? CIDADE_OX : 0, oy = comCastelo ? CASTELO_A : 0;
+    const NN = LL * AA;
+    const chao = new Uint8Array(NN), obj = new Uint8Array(NN), bloq = new Uint8Array(NN), reservado = new Uint8Array(NN);
+    const alt = comCastelo ? new Uint8Array(NN) : null, parede = comCastelo ? new Uint8Array(NN) : null, enfeite = comCastelo ? new Uint8Array(NN) : null;
+    let castelo = null;
+    if (comCastelo) castelo = gerarCastelo(id, { L: LL, ox: CASTELO_OX, oy: 0, chao, obj, bloq, reservado, alt, parede, enfeite });
+    const def = def0, L = 96, A = 72, r = rng(hashTexto(id));
+    const idx = (x, y) => (y + oy) * LL + (x + ox), dentro = (x, y) => x >= 0 && y >= 0 && x < L && y < A;
     const objetos = [];
     const reservar = (x0, y0, w, h) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) if (dentro(x, y)) reservado[idx(x, y)] = 1; };
     const marcar = (x, y) => { for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) { const xx = x + dx, yy = y + dy; if (!dentro(xx, yy)) continue; const i = idx(xx, yy); if (chao[i] === CHAO.AGUA) chao[i] = CHAO.PONTE; else if (chao[i] === CHAO.GRAMA) chao[i] = CHAO.TERRA; } };
     const caminho = (x0, y0, x1, y1) => { let x = x0, y = y0; const sx = Math.sign(x1 - x0), sy = Math.sign(y1 - y0); while (x !== x1) { marcar(x, y); x += sx; } while (y !== y1) { marcar(x, y); y += sy; } marcar(x1, y1); };
     if (def.mar) for (let y = A - 11; y < A; y++) for (let x = 0; x < L; x++) if (y > A - 11 + Math.round(1.5 * Math.sin(x / 5))) chao[idx(x, y)] = CHAO.AGUA;
-    const vx = 48, vy = 34 + oy, pw = [8, 10, 12][def.tam], ph = [3, 4, 5][def.tam];
-    // construções com altura (muralha do castelo que aparece na cidade)
-    const alt = oy ? new Uint8Array(L * A) : null, parede = oy ? new Uint8Array(L * A) : null, enfeite = oy ? new Uint8Array(L * A) : null;
-    const ret = (xa, ya, w, h, f) => { for (let y = ya; y < ya + h; y++) for (let x = xa; x < xa + w; x++) if (dentro(x, y)) f(idx(x, y), x, y); };
-    const bloco = (xa, ya, w, h, a, k) => ret(xa, ya, w, h, i => { if (a >= alt[i]) { alt[i] = a; parede[i] = k; } bloq[i] = 1; reservado[i] = 1; chao[i] = CHAO.PEDRA; });
-    const telhado = (forma, xa, ya, w, h, a) => objetos.push({ tipo: 'telhado', forma, tx: xa, ty: ya, w, h, alt: a, estilo: id });
-    const torre = (xa, ya, s2, a) => { bloco(xa, ya, s2, s2, a, 2); telhado('cone', xa, ya, s2, s2, a); enfeite[idx(xa + (s2 >> 1), ya + s2 - 1)] = 4; };
+    const vx = 48, vy = 34, pw = [8, 10, 12][def.tam], ph = [3, 4, 5][def.tam];
     for (let y = vy - ph; y <= vy + ph; y++) for (let x = vx - pw; x <= vx + pw; x++) chao[idx(x, y)] = CHAO.PEDRA;
     reservar(vx - pw - 2, vy - ph - 6, pw * 2 + 5, ph * 2 + 13);
     const porLinha = Math.floor(pw * 2 / 6);
@@ -469,40 +470,11 @@ const NUCLEO = (function () {
     caminho(vx - pw - 1, vy, vx - pw - 1, vy + ph + 5); caminho(vx + pw - 1, vy, vx + pw - 1, vy + ph + 5);
     const saidas = [];
     if (def.castelo) {
-      // O castelo aparece no norte da cidade: fosso, ponte, muralha com torres, estandartes e a torre principal atrás.
-      // Entrando pelo portão você vai para o mapa gigante do castelo (já do lado de dentro da muralha).
-      const bx0 = 10, bx1 = L - 11, by0 = 6, by1 = 27;
-      ret(bx0 - 6, 0, bx1 - bx0 + 13, by1 + 4, (i, x, y) => { if (x < bx0 - 3 || x > bx1 + 3 || y > by1 + 1) chao[i] = CHAO.AGUA; });
-      ret(bx0 - 3, 0, bx1 - bx0 + 7, by1 + 2, i => { reservado[i] = 1; });
-      ret(bx0, by0, bx1 - bx0 + 1, by1 - by0 + 1, i => { bloq[i] = 1; chao[i] = CHAO.PEDRA; });
-      ret(vx - 12, by0 + 6, 26, by1 - by0 - 8, i => { chao[i] = CHAO.PEDRA; });
-      bloco(bx0, by0, bx1 - bx0 + 1, 2, 10, 1); bloco(bx0, by1 - 1, bx1 - bx0 + 1, 2, 10, 1);
-      bloco(bx0, by0, 2, by1 - by0 + 1, 10, 1); bloco(bx1 - 1, by0, 2, by1 - by0 + 1, 10, 1);
-      for (const tx of [bx0 - 1, bx1 - 4]) for (const ty of [by0 - 1, by1 - 4]) torre(tx, ty, 6, 14);
-      for (let tx = bx0 + 13; tx < bx1 - 8; tx += 13) if (Math.abs(tx - vx) > 7) { torre(tx - 2, by1 - 2, 4, 13); torre(tx - 2, by0 - 1, 4, 13); }
-      // torre principal e torres de dentro (aparecem por cima da muralha)
-      const kw = def.tam === 2 ? 20 : 16;
-      bloco(vx + 1 - kw / 2, by0 + 8, kw, 8, 18, 3); telhado('menagem', vx + 1 - kw / 2, by0 + 8, kw, 8, 18);
-      for (let x = vx + 2 - kw / 2; x < vx + kw / 2; x += 3) enfeite[idx(x, by0 + 15)] = 2;
-      torre(vx - 3 - kw / 2, by0 + 12, 4, 20); torre(vx + 1 + kw / 2, by0 + 12, 4, 20);
-      torre(bx0 + 8, by0 + 8, 4, 16); torre(bx1 - 11, by0 + 8, 4, 16);
-      // portão, ponte e estandartes
-      ret(vx - 1, by1 - 1, 4, 2, i => { alt[i] = 0; parede[i] = 0; enfeite[i] = 0; bloq[i] = 0; chao[i] = CHAO.PEDRA; });
-      objetos.push({ tipo: 'arco', tx: vx - 1, ty: by1 - 1, w: 4, h: 2, alt: 10, estilo: id });
-      torre(vx - 5, by1 - 2, 4, 15); torre(vx + 3, by1 - 2, 4, 15);
-      for (let x = bx0; x <= bx1; x++) if ((x - bx0) % 6 === 3 && parede[idx(x, by1)] === 1) enfeite[idx(x, by1)] = 1;
-      enfeite[idx(vx - 4, by1 + 1)] = 1; enfeite[idx(vx + 5, by1 + 1)] = 1;
-      ret(vx - 1, by1 + 1, 4, 1, i => { chao[i] = CHAO.PEDRA; });
-      ret(vx - 1, by1 + 2, 4, 2, i => { chao[i] = CHAO.PONTE; });
-      caminho(vx, vy - ph, vx, by1 + 4);
-      for (let y = by1 + 4; y < vy - ph; y++) for (let x = vx - 1; x <= vx + 2; x++) if (chao[idx(x, y)] === CHAO.GRAMA) chao[idx(x, y)] = CHAO.TERRA;
-      objetos.push({ tipo: 'placa', tx: vx + 3, ty: by1 + 5, w: 1, h: 1, nome: def.castelo });
-      bloq[idx(vx + 3, by1 + 5)] = 1;
+      // estrada da praça até a estrada do castelo (no alto do mapa da cidade)
+      caminho(vx, vy - ph, vx, 0);
+      for (let y = 0; y < 10; y++) for (let x = vx - 2; x <= vx + 1; x++) if (chao[idx(x, y)] === CHAO.GRAMA) chao[idx(x, y)] = CHAO.TERRA;
       objetos.push({ tipo: 'placa', tx: vx + 2, ty: vy - ph - 2, w: 1, h: 1, nome: '↑ ' + def.castelo });
-      bloq[idx(vx + 2, vy - ph - 2)] = 1; reservar(vx - 3, by1, 8, vy - ph - by1);
-      const y1c = 22 + (def.tam === 2 ? 62 : 56) - 1;
-      saidas.push({ tx0: vx - 1, ty0: by1 - 1, tx1: vx + 2, ty1: by1, destino: 'castelo_' + id,
-        x: CASTELO_PORTAO_TX * TILE, y: (y1c - 4) * TILE + TILE / 2 });
+      bloq[idx(vx + 2, vy - ph - 2)] = 1; reservar(vx - 3, 0, 8, vy - ph);
     }
     caminho(vx - pw, vy, 2, vy); caminho(vx + pw, vy, L - 3, vy);
     caminho(vx, vy + ph + 5, vx, def.mar ? A - 13 : A - 3);
@@ -510,7 +482,7 @@ const NUCLEO = (function () {
     for (let y = 0; y < A; y++) for (let x = 0; x < L; x++) {
       const i = idx(x, y);
       if (chao[i] !== CHAO.GRAMA || bloq[i]) continue;
-      if (x < 3 || y < 3 || x >= L - 3 || y >= A - 3) { obj[i] = OBJ.ARVORE; continue; }
+      if (x < 3 || (y < 3 && !comCastelo) || x >= L - 3 || y >= A - 3) { obj[i] = OBJ.ARVORE; continue; }
       if (reservado[i]) { if (r() < 0.04) obj[i] = OBJ.FLOR; continue; }
       let perto = false;
       for (let dy = -1; dy <= 1 && !perto; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (dentro(xx, yy) && chao[idx(xx, yy)] !== CHAO.GRAMA) { perto = true; break; } }
@@ -520,21 +492,40 @@ const NUCLEO = (function () {
       else if (v < 0.05) obj[i] = OBJ.FLOR;
       else if (v < 0.065) obj[i] = OBJ.MOITA;
     }
-    for (let i = 0; i < L * A; i++) { if (chao[i] === CHAO.AGUA) bloq[i] = 1; if (obj[i] === OBJ.ARVORE || obj[i] === OBJ.ROCHA || obj[i] === OBJ.CERCA) bloq[i] = 1; }
-    const centro = (tx, ty) => ({ x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2 });
+    // mata nas laterais que sobram do mapa grande
+    if (comCastelo) {
+      const rr = rng(hashTexto(id + 'mata'));
+      for (let y = 0; y < AA; y++) for (let x = 0; x < LL; x++) {
+        const coberto = (y < CASTELO_A && x >= CASTELO_OX && x < CASTELO_OX + CASTELO_L) || (y >= CASTELO_A && x >= ox && x < ox + L);
+        const i = y * LL + x;
+        if (coberto || chao[i] !== CHAO.GRAMA) continue;
+        const v = rr(), f = Math.sin(x * 0.2) * Math.cos(y * 0.15);
+        if (x < 3 || y < 3 || x >= LL - 3 || y >= AA - 3 || v < 0.35 + f * 0.25) obj[i] = OBJ.ARVORE;
+        else if (v < 0.4) obj[i] = OBJ.ROCHA; else if (v < 0.47) obj[i] = OBJ.FLOR;
+      }
+    }
+    for (let y = 0; y < A; y++) for (let x = 0; x < L; x++) { const i = idx(x, y); if (chao[i] === CHAO.AGUA) bloq[i] = 1; if (obj[i] === OBJ.ARVORE || obj[i] === OBJ.ROCHA || obj[i] === OBJ.CERCA) bloq[i] = 1; }
+    if (comCastelo) for (let i = 0; i < NN; i++) if (obj[i] === OBJ.ARVORE || obj[i] === OBJ.ROCHA) bloq[i] = 1;
+    const centro = (tx, ty) => ({ x: (tx + ox) * TILE + TILE / 2, y: (ty + oy) * TILE + TILE / 2 });
+    for (const o of objetos) { o.tx += ox; o.ty += oy; }
     const npcs = [Object.assign({ id: 'n_portal', chave: 'portal', nome: 'Guardião do Portal', dir: 2 }, centro(vx + 3, vy - 2))];
-    return { L, A, chao, obj, bloq, alt, parede, enfeite, objetos, spawns: [], npcs, saidas, estilo: id, inicio: centro(vx, vy + 1), vila: { tx: vx, ty: vy } };
+    const tudo = { L: LL, A: AA, chao, obj, bloq, alt, parede, enfeite, objetos, spawns: [], npcs, saidas, zonas: [], estilo: id,
+      inicio: centro(vx, vy + 1), vila: { tx: vx + ox, ty: vy + oy } };
+    if (castelo) {
+      tudo.objetos = castelo.objetos.concat(objetos); tudo.spawns = castelo.spawns; tudo.npcs = castelo.npcs.concat(npcs);
+      tudo.zonas = castelo.zonas;
+    }
+    return tudo;
   }
 
   // ---- castelo gigante explorável (layout PROVISÓRIO, desenho próprio) ----
   // alt = altura da construção em unidades de 8 px (0 = chão); parede = tipo (1 muralha, 2 torre, 3 menagem, 4 prédio)
   // enfeite = detalhe na face da frente (1 estandarte, 2 janela, 3/6 portão esq/dir, 4 seteira, 9 porta pequena)
-  function gerarCastelo(cid) {
+  function gerarCastelo(cid, alvo) {
     const def = REGIOES[cid], grande = def.tam === 2, r = rng(hashTexto('castelo_' + cid));
-    const L = 128, A = CASTELO_A, N = L * A;
-    const chao = new Uint8Array(N), obj = new Uint8Array(N), bloq = new Uint8Array(N), reservado = new Uint8Array(N);
-    const alt = new Uint8Array(N), parede = new Uint8Array(N), enfeite = new Uint8Array(N);
-    const idx = (x, y) => y * L + x, dentro = (x, y) => x >= 0 && y >= 0 && x < L && y < A;
+    const L = CASTELO_L, A = CASTELO_A, LL = alvo.L, ox = alvo.ox, oy = alvo.oy;
+    const { chao, obj, bloq, reservado, alt, parede, enfeite } = alvo;
+    const idx = (x, y) => (y + oy) * LL + (x + ox), dentro = (x, y) => x >= 0 && y >= 0 && x < L && y < A;
     const objetos = [], spawns = [];
     const W = grande ? 84 : 76, H = grande ? 62 : 56;
     const x0 = Math.floor((L - W) / 2), y0 = 22, x1 = x0 + W - 1, y1 = y0 + H - 1, gx = CASTELO_PORTAO_TX;
@@ -645,12 +636,13 @@ const NUCLEO = (function () {
     area('batedor', gx - 10, 8, 4, 4);
     area('goblin', x0 + 10, y1 - 7, 3, 4);
     area('goblin', x1 - 10, y1 - 7, 3, 4);
-    for (let i = 0; i < N; i++) { if (chao[i] === CHAO.AGUA) bloq[i] = 1; if (obj[i] === OBJ.ARVORE || obj[i] === OBJ.ROCHA || obj[i] === OBJ.CERCA) bloq[i] = 1; }
-    const centro = (tx, ty) => ({ x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2 });
+    ret(0, 0, L, A, i => { if (chao[i] === CHAO.AGUA) bloq[i] = 1; if (obj[i] === OBJ.ARVORE || obj[i] === OBJ.ROCHA || obj[i] === OBJ.CERCA) bloq[i] = 1; });
+    const centro = (tx, ty) => ({ x: (tx + ox) * TILE + TILE / 2, y: (ty + oy) * TILE + TILE / 2 });
     const npcs = [Object.assign({ id: 'n_guarda', chave: 'guarda', nome: 'Guarda do Castelo', dir: 2 }, centro(gx + 3, A - 9))];
-    const saidas = [{ tx0: gx - 2, ty0: A - 3, tx1: gx + 1, ty1: A - 1, destino: cid, x: CIDADE_VX * TILE + TILE, y: 36 * TILE + TILE / 2 }];
-    return { L, A, chao, obj, bloq, alt, parede, enfeite, objetos, spawns, npcs, saidas, estilo: cid, castelo: def.nome,
-      inicio: { x: gx * TILE, y: (A - 6) * TILE + TILE / 2 }, vila: { tx: gx, ty: A - 6 } };
+    for (const o of objetos) { o.tx += ox; o.ty += oy; }
+    for (const s of spawns) { s.tx += ox; s.ty += oy; }
+    const zonas = [{ nome: def.castelo, tx0: x0 - 7 + ox, ty0: oy, tx1: x1 + 7 + ox, ty1: y1 + 7 + oy }];
+    return { objetos, spawns, npcs, zonas };
   }
 
   function livre(mapa, px, py) {
@@ -852,7 +844,8 @@ const NUCLEO = (function () {
       const antigo = jogadores.get(p.id);
       if (antigo) { const o = sessoes.get(antigo.sid); if (o) sairDoMundo(o, false); }
       const a = atributos(p);
-      const reg = mapas[p.regiao] ? p.regiao : 'talking_island';
+      let reg = mapas[p.regiao] ? p.regiao : 'talking_island';
+      if (!mapas[p.regiao] && /^castelo_/.test(p.regiao || '') && mapas[p.regiao.slice(8)]) { reg = p.regiao.slice(8); p.x = mapas[reg].inicio.x; p.y = mapas[reg].inicio.y; }
       const j = { id: p.id, sid: s.sid, p, a, regiao: reg, x: p.x, y: p.y, dir: 2, estado: 'parado',
         hp: p.hp == null ? a.hpMax : Math.min(p.hp, a.hpMax), mp: p.mp == null ? a.mpMax : Math.min(p.mp, a.mpMax),
         cp: p.cp == null ? a.cpMax : Math.min(p.cp, a.cpMax), alvo: null, atacando: false, proxAtaque: 0, morto: false,
@@ -2228,7 +2221,7 @@ const REDE = (function () {
   const agoraS = () => performance.now() / 1000;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Versão deste arquivo (carimbada na montagem); o servidor compara com a dele em /god/api/version.
-  const VERSAO_CLIENTE='2b14b79f7931';
+  const VERSAO_CLIENTE='dff1fbe09d73';
   // Opcional: endereço do seu servidor (ex.: 'https://meujogo.onrender.com') para a cópia offline/APK
   // conectar online e procurar atualizações. Deixe vazio para usar só o endereço que abriu a página.
   const SERVIDOR_PADRAO = '';
@@ -2504,8 +2497,8 @@ const REDE = (function () {
     if (jogo.dados) jogo.dados.regiao = m.regiao;
     aviso('Você chegou: ' + nomeRegiao(m.regiao), 2600);
     addChat('sistema', null, 'Você chegou: ' + nomeRegiao(m.regiao) + '.');
-    const cast = NUCLEO.REGIOES['castelo_' + m.regiao];
-    if (cast) addChat('sistema', null, 'O Castelo de ' + cast.nome + ' fica ao norte da praça: siga a estrada de terra e entre pelo portão. Dica: faça pinça com 2 dedos para afastar a câmera.');
+    const cast = NUCLEO.REGIOES[m.regiao] && NUCLEO.REGIOES[m.regiao].castelo;
+    if (cast) addChat('sistema', null, 'O ' + cast + ' fica ao norte da cidade: siga a estrada de terra a partir da praça até o portão. Dica: faça pinça com 2 dedos para afastar a câmera.');
   }
   function sairDoJogoLocal() {
     estado.jogando = false; jogo.eu = null; jogo.ents.clear(); jogo.atacando = false;
@@ -2599,8 +2592,9 @@ const REDE = (function () {
     eu.morto = !!st.morto;
     $('painelMorte').classList.toggle('oculto', !st.morto);
     if (jogo.atacando && !st.alvo && agora - jogo.ataqueEm > 0.8) jogo.atacando = false;
-    const reg = NUCLEO.REGIOES[jogo.regiao];
-    $('infoRede').textContent = (reg ? (reg.tipo === 'Castelo' ? nomeRegiao(jogo.regiao) : reg.nome) + ' · ' : '') + (REDE.modo() === 'offline' ? 'Offline · só você no mundo' :
+    const reg = NUCLEO.REGIOES[jogo.regiao], eu0 = jogo.eu, tx0 = eu0 ? Math.floor(eu0.x / NUCLEO.TILE) : -1, ty0 = eu0 ? Math.floor(eu0.y / NUCLEO.TILE) : -1;
+    const zona = (mapa.zonas || []).find(z => tx0 >= z.tx0 && tx0 <= z.tx1 && ty0 >= z.ty0 && ty0 <= z.ty1);
+    $('infoRede').textContent = (zona ? zona.nome + ' · ' : reg ? reg.nome + ' · ' : '') + (REDE.modo() === 'offline' ? 'Offline · só você no mundo' :
       'Online' + (estado.ping != null ? ' · ' + estado.ping + ' ms' : '') + ' · ' + (1 + [...jogo.ents.values()].filter(e => e.tipo === 'jogador').length) + ' jogador(es) por perto');
   }
 
