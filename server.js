@@ -610,15 +610,23 @@ schedulePersistedRestart();
 // Contas do GoD 2D ficam separadas das contas do Distrito X.
 // ============================================================================
 (function iniciarProjetoGoD2D() {
-  const arquivoHtml = path.join(__dirname, 'god2d.html');
-  if (!fs.existsSync(arquivoHtml)) { console.log('Projeto GoD 2D: god2d.html não encontrado, jogo desativado.'); return; }
+  // Procura o arquivo do jogo (aceita god2d.html ou index.html, na pasta do servidor, em public/ ou www/)
+  const candidatosGod = ['god2d.html', 'index.html', 'Index.html', 'public/god2d.html', 'public/index.html', 'www/god2d.html', 'www/index.html']
+    .map(f => path.join(__dirname, f));
+  const arquivoHtml = candidatosGod.find(f => { try { return fs.existsSync(f) && fs.readFileSync(f, 'utf8').indexOf('/*<NUCLEO>*/') >= 0; } catch (_) { return false; } });
+  const desligarGod = motivo => {
+    console.log('Projeto GoD 2D desativado: ' + motivo);
+    app.get('/god/saude', (_req, res) => res.json({ ok: false, motivo }));
+  };
+  if (!arquivoHtml) return desligarGod('arquivo do jogo (god2d.html) não encontrado na pasta do servidor');
   let NUCLEO_GOD;
   try {
     const html = fs.readFileSync(arquivoHtml, 'utf8');
     const ini = html.indexOf('/*<NUCLEO>*/'), fim = html.indexOf('/*</NUCLEO>*/');
     if (ini < 0 || fim < 0) throw new Error('marcadores /*<NUCLEO>*/ não encontrados');
     NUCLEO_GOD = new Function(html.slice(ini, fim) + '\nreturn NUCLEO;')();
-  } catch (e) { console.error('Projeto GoD 2D: falha ao carregar as regras:', e.message); return; }
+  } catch (e) { return desligarGod('falha ao carregar as regras: ' + e.message); }
+  console.log('Projeto GoD 2D: regras carregadas de ' + path.relative(__dirname, arquivoHtml));
 
   const arquivoDados = path.join(DATA_DIR, 'god2d-mundo.json');
   let dadosSalvos = null;
@@ -655,6 +663,25 @@ schedulePersistedRestart();
   }
 
   app.get(['/god', '/god/'], (_req, res) => { res.set('Cache-Control', 'no-cache'); res.type('html').sendFile(arquivoHtml); });
+  // Atualizador do GoD 2D (mesmo esquema do Distrito X): o hash muda quando o god2d.html publicado muda.
+  // A versão embutida no cliente não entra no hash, para o atualizador não entrar em ciclo.
+  function infoAtualizacaoGod() {
+    const html = fs.readFileSync(arquivoHtml);
+    const normal = html.toString('utf8').replace(/const VERSAO_CLIENTE='[^']*';/, "const VERSAO_CLIENTE='__VERSION__';");
+    const hash = crypto.createHash('sha256').update(normal).digest('hex');
+    return { version: hash.slice(0, 12), checksum: hash, size: html.length, updateUrl: '/god/api/latest',
+      mandatory: String(process.env.GOD_UPDATE_REQUIRED || 'false').toLowerCase() === 'true',
+      releaseNotes: process.env.GOD_UPDATE_NOTES || 'Nova atualização do Projeto GoD 2D.' };
+  }
+  app.get('/god/api/version', (_req, res) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+    try { res.json({ ok: true, ...infoAtualizacaoGod() }); } catch (e) { res.status(404).json({ ok: false, error: 'god2d.html não encontrado no servidor.' }); }
+  });
+  app.get('/god/api/latest', (_req, res) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate'); res.set('Pragma', 'no-cache');
+    res.set('Content-Disposition', 'attachment; filename="god2d.html"');
+    res.type('html').sendFile(arquivoHtml);
+  });
   app.get('/god/saude', (_req, res) => res.json({ ok: true, versao: NUCLEO_GOD.VERSAO, online: mundoGod.online(), conexoes: conexoesGod.size }));
 
   nsp.on('connection', socket => {
