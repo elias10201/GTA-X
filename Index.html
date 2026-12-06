@@ -289,8 +289,15 @@ const NUCLEO = (function () {
   };
   const ORDEM_REGIOES = ['talking_island', 'gludio', 'dion', 'floran', 'giran', 'heine', 'oren', 'aden', 'goddard', 'rune', 'schuttgart'];
   // Cidades com castelo: o castelo gigante fica no mesmo mapa, ao norte da cidade (anda-se a pé da praça até o portão).
+  // Dentro da torre principal: salão do trono (térreo) e topo da torre (sobe pela escada).
   const ORDEM_CASTELOS = [];
-  const ORDEM_MAPAS = ORDEM_REGIOES;
+  const ORDEM_INTERIORES = [];
+  for (const id of ORDEM_REGIOES) if (REGIOES[id].castelo) {
+    REGIOES['salao_' + id] = { nome: REGIOES[id].castelo + ' · Salão do Trono', tipo: 'Interior', territorio: REGIOES[id].territorio, cidade: id, andar: 0 };
+    REGIOES['topo_' + id] = { nome: REGIOES[id].castelo + ' · Topo da Torre', tipo: 'Interior', territorio: REGIOES[id].territorio, cidade: id, andar: 1 };
+    ORDEM_INTERIORES.push('salao_' + id, 'topo_' + id);
+  }
+  const ORDEM_MAPAS = ORDEM_REGIOES.concat(ORDEM_INTERIORES);
   const CASTELO_PORTAO_TX = 64, CASTELO_A = 118, CASTELO_L = 128;
   const GRANDE_L = 160, CASTELO_OX = 16, CIDADE_OX = 32;
   const RENASCER_MONSTRO = 15;                                        // s (provisório)
@@ -321,14 +328,14 @@ const NUCLEO = (function () {
   }
 
   // ---- mapa da área inicial (layout provisório de Talking Island) ----
-  const CHAO = { GRAMA: 0, TERRA: 1, AGUA: 2, PONTE: 3, PEDRA: 4 };
+  const CHAO = { GRAMA: 0, TERRA: 1, AGUA: 2, PONTE: 3, PEDRA: 4, PISO: 5, TAPETE: 6, VAZIO: 7 };
   const OBJ = { NADA: 0, ARVORE: 1, ROCHA: 2, CERCA: 3, FLOR: 4, MOITA: 5 };
 
   const cacheMapas = {};
   function gerarMapa(id) {
     const k = REGIOES[id] ? id : 'talking_island';
     if (!cacheMapas[k]) {
-      cacheMapas[k] = k === 'talking_island' ? gerarTalkingIsland() : gerarCidade(k);
+      cacheMapas[k] = k === 'talking_island' ? gerarTalkingIsland() : REGIOES[k].tipo === 'Interior' ? gerarInterior(REGIOES[k].cidade, REGIOES[k].andar) : gerarCidade(k);
       cacheMapas[k].id = k;
     }
     return cacheMapas[k];
@@ -513,7 +520,7 @@ const NUCLEO = (function () {
       inicio: centro(vx, vy + 1), vila: { tx: vx + ox, ty: vy + oy } };
     if (castelo) {
       tudo.objetos = castelo.objetos.concat(objetos); tudo.spawns = castelo.spawns; tudo.npcs = castelo.npcs.concat(npcs);
-      tudo.zonas = castelo.zonas;
+      tudo.zonas = castelo.zonas; tudo.saidas = castelo.saidas.concat(saidas); tudo.portaMenagem = castelo.portaMenagem;
     }
     return tudo;
   }
@@ -587,6 +594,11 @@ const NUCLEO = (function () {
     bloco(kx, ky, kw, kh, 20, 3); telhado('menagem', kx, ky, kw, kh, 20);
     for (let x = kx + 1; x < kx + kw - 1; x += 3) enfeite[idx(x, ky + kh - 1)] = 2;
     enfeite[idx(gx - 1, ky + kh - 1)] = 3; enfeite[idx(gx, ky + kh - 1)] = 6;
+    // a porta da torre principal abre: entrar nela leva ao salão do trono
+    bloq[idx(gx - 1, ky + kh - 1)] = 0; bloq[idx(gx, ky + kh - 1)] = 0;
+    const saidas = [{ tx0: gx - 1 + ox, ty0: ky + kh - 1 + oy, tx1: gx + ox, ty1: ky + kh - 1 + oy, destino: 'salao_' + cid,
+      x: 20 * TILE, y: 28 * TILE + TILE / 2 }];
+    const portaMenagem = { x: (gx + ox) * TILE, y: (ky + kh + 1 + oy) * TILE + TILE / 2 };
     for (const x of [kx - 4, kx + kw]) torre(x, ky + kh - 5, 4, 24);
     pintar(kx - 4, ky + kh, kw + 8, 3, CHAO.PEDRA);
     pintar(gx - 2, ky + kh, 4, iy1 - ky - kh, CHAO.PEDRA);
@@ -642,7 +654,60 @@ const NUCLEO = (function () {
     for (const o of objetos) { o.tx += ox; o.ty += oy; }
     for (const s of spawns) { s.tx += ox; s.ty += oy; }
     const zonas = [{ nome: def.castelo, tx0: x0 - 7 + ox, ty0: oy, tx1: x1 + 7 + ox, ty1: y1 + 7 + oy }];
-    return { objetos, spawns, npcs, zonas };
+    return { objetos, spawns, npcs, zonas, saidas, portaMenagem };
+  }
+
+  // ---- interior da torre principal (layout PROVISÓRIO, desenho próprio) ----
+  function gerarInterior(cid, andar) {
+    const L = 40, A = andar ? 30 : 34, N = L * A;
+    const chao = new Uint8Array(N).fill(CHAO.VAZIO), obj = new Uint8Array(N), bloq = new Uint8Array(N).fill(1);
+    const alt = new Uint8Array(N), parede = new Uint8Array(N), enfeite = new Uint8Array(N);
+    const idx = (x, y) => y * L + x, dentro = (x, y) => x >= 0 && y >= 0 && x < L && y < A;
+    const ret = (xa, ya, w, h, f) => { for (let y = ya; y < ya + h; y++) for (let x = xa; x < xa + w; x++) if (dentro(x, y)) f(idx(x, y), x, y); };
+    const piso = (xa, ya, w, h, c) => ret(xa, ya, w, h, i => { chao[i] = c; bloq[i] = 0; });
+    const bloco = (xa, ya, w, h, a, k) => ret(xa, ya, w, h, i => { if (a >= alt[i]) { alt[i] = a; parede[i] = k; } bloq[i] = 1; chao[i] = CHAO.PEDRA; });
+    const objetos = [], saidas = [], npcs = [];
+    const cidade = gerarMapa(cid);
+    const cx = L / 2;
+    if (!andar) {
+      // salão do trono
+      piso(4, 4, L - 8, A - 7, CHAO.PISO);
+      bloco(2, 1, L - 4, 4, 14, 3);                 // parede do fundo (alta)
+      bloco(2, 1, 2, A - 2, 14, 3); bloco(L - 4, 1, 2, A - 2, 14, 3);
+      bloco(2, A - 3, L - 4, 2, 6, 3);              // parede da frente (baixa, para ver o salão)
+      for (let x = 5; x < L - 5; x += 4) enfeite[idx(x, 4)] = (x % 8 === 1) ? 2 : 1;
+      piso(cx - 2, 5, 4, A - 8, CHAO.TAPETE);
+      piso(cx - 4, 5, 8, 3, CHAO.TAPETE);
+      for (let y = 9; y < A - 6; y += 6) for (const x of [cx - 9, cx + 7]) { bloco(x, y, 2, 2, 14, 3); enfeite[idx(x, y + 1)] = 10; enfeite[idx(x + 1, y + 1)] = 0; }
+      objetos.push({ tipo: 'trono', tx: cx - 2, ty: 4, w: 4, h: 3, estilo: cid });
+      ret(cx - 2, 5, 4, 2, i => { bloq[i] = 1; });
+      // escadas nos cantos do fundo (sobem para o topo)
+      for (const x of [5, L - 9]) {
+        objetos.push({ tipo: 'escada', tx: x, ty: 5, w: 4, h: 3, estilo: cid });
+        saidas.push({ tx0: x, ty0: 5, tx1: x + 3, ty1: 5, destino: 'topo_' + cid, x: (x < cx ? 10 : 30) * TILE, y: 20 * TILE + TILE / 2 });
+      }
+      // porta de saída no meio da parede da frente
+      ret(cx - 1, A - 3, 2, 2, i => { alt[i] = 0; parede[i] = 0; bloq[i] = 0; chao[i] = CHAO.TAPETE; });
+      saidas.push({ tx0: cx - 1, ty0: A - 2, tx1: cx, ty1: A - 2, destino: cid, x: cidade.portaMenagem.x, y: cidade.portaMenagem.y });
+      npcs.push(Object.assign({ id: 'n_camareiro', chave: 'guarda', nome: 'Guarda Real', dir: 2 }, { x: (cx + 4) * TILE, y: 9 * TILE + 16 }));
+    } else {
+      // topo da torre: terraço com parapeito, torre central e torrinhas nos cantos
+      piso(3, 3, L - 6, A - 6, CHAO.PEDRA);
+      bloco(2, 2, L - 4, 1, 4, 1); bloco(2, A - 3, L - 4, 1, 4, 1); bloco(2, 2, 1, A - 4, 4, 1); bloco(L - 3, 2, 1, A - 4, 4, 1);
+      for (const [x, y] of [[2, 2], [L - 7, 2], [2, A - 7], [L - 7, A - 7]]) {
+        bloco(x, y, 5, 5, 12, 2); objetos.push({ tipo: 'telhado', forma: 'cone', tx: x, ty: y, w: 5, h: 5, alt: 12, estilo: cid });
+        enfeite[idx(x + 2, y + 4)] = 4;
+      }
+      bloco(cx - 4, 9, 8, 7, 18, 2); objetos.push({ tipo: 'telhado', forma: 'cone', tx: cx - 4, ty: 9, w: 8, h: 7, alt: 18, estilo: cid });
+      enfeite[idx(cx - 3, 15)] = 1; enfeite[idx(cx + 2, 15)] = 1; enfeite[idx(cx - 1, 15)] = 2;
+      for (const x of [8, L - 12]) {
+        objetos.push({ tipo: 'escada', tx: x, ty: A - 8, w: 4, h: 3, estilo: cid, desce: true });
+        saidas.push({ tx0: x, ty0: A - 6, tx1: x + 3, ty1: A - 6, destino: 'salao_' + cid, x: (x < cx ? 7 : L - 7) * TILE, y: 10 * TILE });
+      }
+    }
+    const inicio = andar ? { x: 10 * TILE, y: 20 * TILE + TILE / 2 } : { x: cx * TILE, y: (A - 5) * TILE + TILE / 2 };
+    return { L, A, chao, obj, bloq, alt, parede, enfeite, objetos, spawns: [], npcs, saidas, zonas: [], estilo: cid, interior: true, ceu: !!andar,
+      inicio, vila: { tx: Math.floor(inicio.x / TILE), ty: Math.floor(inicio.y / TILE) } };
   }
 
   function livre(mapa, px, py) {
@@ -1152,7 +1217,7 @@ const NUCLEO = (function () {
   }
 
   return {
-    VERSAO, TILE, RAIO, MAX_PERSONAGENS, NIVEL_MAX, RACAS, ORDEM_RACAS, CLASSES, XP, MONSTROS, POCAO, REGIOES, ORDEM_REGIOES, ORDEM_CASTELOS, ORDEM_MAPAS,
+    VERSAO, TILE, RAIO, MAX_PERSONAGENS, NIVEL_MAX, RACAS, ORDEM_RACAS, CLASSES, XP, MONSTROS, POCAO, REGIOES, ORDEM_REGIOES, ORDEM_CASTELOS, ORDEM_INTERIORES, ORDEM_MAPAS,
     CHAO, OBJ, gerarMapa, andavel, linhaLivre, moverColisao, atributos, direcao, criarMundo,
   };
 })();
@@ -1476,7 +1541,9 @@ const RENDER = (function () {
   function pintarTile(p, tx, ty, ox, oy) {
     const t = tipo(tx, ty);
     const R = (x, y, w, h, cor) => { p.fillStyle = cor; p.fillRect(ox + x, oy + y, w, h); };
-    if (t === C.GRAMA || t === -1) {
+    if (t === -1 && mapa.interior) {
+      R(0, 0, 16, 16, mapa.ceu ? '#3f6f3a' : '#0f0c12');
+    } else if (t === C.GRAMA || t === -1) {
       R(0, 0, 16, 16, pal.g);
       if (hr(tx, ty, 9) < 0.25) R(Math.floor(hr(tx, ty, 10) * 12), Math.floor(hr(tx, ty, 11) * 12), 4, 3, pal.gl);
       for (let k = 0; k < 2; k++) {
@@ -1505,6 +1572,25 @@ const RENDER = (function () {
       if (terra(tx, ty + 1)) { R(0, 15, 16, 1, '#5a3d22'); R(0, 13, 16, 2, '#8fd0ff'); }
       if (terra(tx - 1, ty)) { R(0, 0, 1, 16, '#5a3d22'); R(1, 0, 2, 16, '#8fd0ff'); }
       if (terra(tx + 1, ty)) { R(15, 0, 1, 16, '#5a3d22'); R(13, 0, 2, 16, '#8fd0ff'); }
+    } else if (t === C.PISO) {
+      const es = estiloAtual(), base = SPRITES.tom(es.pedra, 0.18), esc = SPRITES.tom(es.pedra, 0.05);
+      R(0, 0, 16, 16, ((tx + ty) & 1) ? base : esc);
+      R(0, 0, 16, 1, SPRITES.tom(es.pedra, -0.1)); R(0, 0, 1, 16, SPRITES.tom(es.pedra, -0.1));
+      if (hr(tx, ty, 3) < 0.4) R(3 + Math.floor(hr(tx, ty, 4) * 9), 3 + Math.floor(hr(tx, ty, 5) * 9), 2, 1, SPRITES.tom(es.pedra, 0.3));
+    } else if (t === C.TAPETE) {
+      const es = estiloAtual(), cor = es.bandeira, borda = es.emblema;
+      R(0, 0, 16, 16, cor);
+      const lado = (nx, ny) => tipo(nx, ny) !== C.TAPETE;
+      if (lado(tx - 1, ty)) { R(0, 0, 2, 16, borda); R(2, 0, 1, 16, SPRITES.tom(cor, -0.3)); }
+      if (lado(tx + 1, ty)) { R(14, 0, 2, 16, borda); R(13, 0, 1, 16, SPRITES.tom(cor, -0.3)); }
+      if (lado(tx, ty - 1)) R(0, 0, 16, 2, borda);
+      if (((tx * 7 + ty * 3) % 5) === 0) { R(6, 6, 4, 4, SPRITES.tom(cor, 0.2)); R(7, 7, 2, 2, borda); }
+    } else if (t === C.VAZIO) {
+      if (mapa.ceu) {
+        R(0, 0, 16, 16, '#3f6f3a');
+        if (hr(tx, ty, 7) < 0.3) R(Math.floor(hr(tx, ty, 8) * 12), Math.floor(hr(tx, ty, 9) * 12), 4, 4, '#2c5a2a');
+        if (hr(tx, ty, 11) < 0.05) R(Math.floor(hr(tx, ty, 12) * 12), Math.floor(hr(tx, ty, 13) * 12), 3, 2, '#8a7a5a');
+      } else R(0, 0, 16, 16, '#0f0c12');
     } else if (t === C.PONTE) {
       R(0, 0, 16, 16, '#a86c33');
       for (let x = 3; x < 16; x += 4) R(x, 0, 1, 16, '#7d4b21');
@@ -1686,6 +1772,10 @@ const RENDER = (function () {
         R(esq ? 15 : 0, y + 4, 1, dh - 4, '#1a0f06'); R(esq ? 13 : 1, y + Math.floor(dh / 2) + 2, 2, 2, '#d8b040');
         R(esq ? x0 - 1 : x0 + ww, y + 2, 1, dh - 2, tom(pedra, -0.35));
       } else if (en === 4) { R(7, Math.floor(h * 0.3), 2, 8, '#1d1a22'); R(6, Math.floor(h * 0.3) + 3, 4, 2, '#1d1a22'); }
+      else if (en === 10) { // tocha acesa
+        const y = Math.floor(h * 0.35);
+        R(6, y + 4, 4, 2, '#3a2a1a'); R(7, y + 6, 2, 6, '#5a3a20'); R(6, y, 4, 4, '#f0a020'); R(7, y - 2, 2, 3, '#ffd84a'); R(7, y + 1, 2, 2, '#fff2a8');
+      }
       else if (en === 9) { const dh = Math.min(16, h - 4); R(4, h - 2 - dh, 8, dh, '#6a4222'); R(5, h - 1 - dh, 6, 1, '#7d5230'); R(10, h - 2 - Math.floor(dh / 2), 1, 1, '#e3b341'); }
     });
     cacheConst.set(ch, c);
@@ -1888,6 +1978,40 @@ const RENDER = (function () {
     cacheConst.set(ch, c);
     return c;
   }
+  function spriteTrono(o) {
+    const ch = 'tr' + o.estilo; let c = cacheConst.get(ch); if (c) return c;
+    const es = ESTILO_CASTELO[o.estilo] || ESTILO_CASTELO.gludio, tom = SPRITES.tom, ouro = '#d8b040', ouroE = '#9a7a20';
+    c = canvasLogico(48, 64, R => {
+      R(2, 46, 44, 16, tom(es.pedra, 0.1)); R(2, 46, 44, 2, tom(es.pedra, 0.3)); R(2, 60, 44, 2, tom(es.pedra, -0.3));
+      R(6, 52, 36, 2, tom(es.pedra, -0.1));
+      R(12, 4, 24, 40, ouro); R(14, 6, 20, 34, es.bandeira); R(16, 8, 16, 30, tom(es.bandeira, 0.12));
+      R(21, 12, 6, 8, es.emblema); R(19, 15, 10, 2, es.emblema); R(22, 20, 4, 4, es.emblema);
+      R(10, 0, 4, 8, ouro); R(34, 0, 4, 8, ouro); R(22, 0, 4, 6, ouro); R(23, 0, 2, 2, '#ffe9a0');
+      R(8, 30, 6, 16, ouro); R(34, 30, 6, 16, ouro); R(8, 30, 6, 2, '#ffe9a0'); R(34, 30, 6, 2, '#ffe9a0');
+      R(12, 36, 24, 8, tom(es.bandeira, -0.1)); R(12, 36, 24, 2, tom(es.bandeira, 0.3));
+      R(12, 44, 4, 4, ouroE); R(32, 44, 4, 4, ouroE);
+    });
+    cacheConst.set(ch, c); return c;
+  }
+  function spriteEscada(o) {
+    const ch = 'es' + o.estilo + (o.desce ? 'd' : 's'); let c = cacheConst.get(ch); if (c) return c;
+    const es = ESTILO_CASTELO[o.estilo] || ESTILO_CASTELO.gludio, tom = SPRITES.tom, W = o.w * 16, H = o.h * 16;
+    c = canvasLogico(W, H, R => {
+      const n = 6;
+      // degraus: cada um com a quina clara e a frente escura; as laterais são muretas de pedra
+      for (let k = 0; k < n; k++) {
+        const y = Math.round(k * H / n), hh = Math.ceil(H / n), f = o.desce ? k / n : 1 - k / n;
+        R(4, y, W - 8, hh, tom(es.pedra, 0.2 * f - 0.05)); R(4, y, W - 8, 2, tom(es.pedra, 0.35)); R(4, y + hh - 2, W - 8, 2, tom(es.pedra, -0.3));
+      }
+      if (!o.desce) R(4, 0, W - 8, 4, '#1a1620');
+      else R(4, H - 4, W - 8, 4, '#1a1620');
+      R(0, 0, 4, H, tom(es.pedra, -0.1)); R(W - 4, 0, 4, H, tom(es.pedra, -0.25)); R(0, 0, 4, 2, tom(es.pedra, 0.3)); R(W - 4, 0, 4, 2, tom(es.pedra, 0.1));
+      const sx = W / 2, sy = H / 2, cor = '#ffe9a8';
+      if (o.desce) { R(sx - 1, sy - 6, 2, 8, cor); R(sx - 4, sy, 8, 2, cor); R(sx - 2, sy + 2, 4, 2, cor); }
+      else { R(sx - 1, sy - 2, 2, 8, cor); R(sx - 4, sy - 2, 8, 2, cor); R(sx - 2, sy - 4, 4, 2, cor); }
+    });
+    cacheConst.set(ch, c); return c;
+  }
   function spritePlaca() {
     if (spr.placa) return spr.placa;
     spr.placa = canvasLogico(20, 30, R => {
@@ -1910,6 +2034,8 @@ const RENDER = (function () {
       return { y: by + 0.6, img, x: bx + o.w * T / 2 - w / 2, top: by - aU + 6 - img.info.base * 2 };
     }
     if (o.tipo === 'arco') { const img = spriteArco(o); return { y: by + 0.4, img, x: bx - 2, top: o.ty * T - o.alt * U - 2 }; }
+    if (o.tipo === 'trono') { const img = spriteTrono(o); return { y: by - 4, img, x: bx + o.w * T / 2 - img.width, top: by - img.height * 2 + 4 }; }
+    if (o.tipo === 'escada') { const img = spriteEscada(o); return { y: o.ty * T + 2, img, x: bx - 2, top: by - img.height * 2 + 2, nome: o.desce ? 'Descer' : 'Subir ao topo', cx: bx + o.w * T / 2 }; }
     if (o.tipo === 'fonte') { const img = spriteFonte(); return { y: by - 8, img, x: bx - 2, top: by - img.height * 2 + 4 }; }
     if (o.tipo === 'estatua') { const img = spriteEstatua(o); return { y: by - 2, img, x: bx - 2, top: by - img.height * 2 + 4 }; }
     if (o.tipo === 'placa') { const img = spritePlaca(); return { y: by - 2, img, x: bx - 2, top: by - img.height * 2 + 4, nome: o.nome, cx: bx + 10 }; }
@@ -1962,7 +2088,7 @@ const RENDER = (function () {
   function criarMiniBase() {
     miniBase = SPRITES.novoCanvas(L, A);
     const p = miniBase.getContext('2d'), img = p.createImageData(L, A), d = img.data;
-    const cores = { 0: [70, 160, 50], 1: [205, 150, 85], 2: [46, 125, 221], 3: [139, 90, 43], 4: [180, 172, 158] };
+    const cores = { 0: [70, 160, 50], 1: [205, 150, 85], 2: [46, 125, 221], 3: [139, 90, 43], 4: [180, 172, 158], 5: [200, 192, 176], 6: [160, 40, 40], 7: mapa.ceu ? [60, 110, 56] : [15, 12, 18] };
     for (let i = 0; i < L * A; i++) {
       let c = cores[mapa.chao[i]] || cores[0];
       if (mapa.obj[i] === O.ARVORE) c = [31, 94, 26];
@@ -1985,7 +2111,8 @@ const RENDER = (function () {
     let x0 = Math.floor(eu.x / T - vw / 2), y0 = Math.floor(eu.y / T - vh / 2);
     x0 = Math.max(0, Math.min(L - vw, x0)); y0 = Math.max(0, Math.min(A - vh, y0));
     const k = mini.width / vw;
-    p.drawImage(miniBase, x0, y0, vw, vh, 0, 0, mini.width, mini.height);
+    p.fillStyle = mapa.interior ? (mapa.ceu ? '#3c6c38' : '#0f0c12') : '#1f5e1a'; p.fillRect(0, 0, mini.width, mini.height);
+    p.drawImage(miniBase, x0, y0, Math.min(vw, L - x0), Math.min(vh, A - y0), 0, 0, Math.min(vw, L - x0) * k, Math.min(vh, A - y0) * k);
     const ponto = (x, y, cor, t) => { p.fillStyle = cor; p.fillRect(Math.round((x / T - x0) * k - t / 2), Math.round((y / T - y0) * k - t / 2), t, t); };
     for (const e of cena.ents.values()) {
       if (e.morto) continue;
@@ -2012,7 +2139,7 @@ const RENDER = (function () {
     if (L * T < vw) camX = (L * T - vw) / 2;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.imageSmoothingEnabled = false;
-    g.fillStyle = pal.fundo; g.fillRect(0, 0, cv.width, cv.height);
+    g.fillStyle = mapa.interior ? (mapa.ceu ? '#3f6f3a' : '#0f0c12') : pal.fundo; g.fillRect(0, 0, cv.width, cv.height);
     // chão
     const P = CH * T;
     for (let cy = Math.floor(camY / P); cy <= Math.floor((camY + vh) / P); cy++)
@@ -2221,7 +2348,7 @@ const REDE = (function () {
   const agoraS = () => performance.now() / 1000;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Versão deste arquivo (carimbada na montagem); o servidor compara com a dele em /god/api/version.
-  const VERSAO_CLIENTE='dff1fbe09d73';
+  const VERSAO_CLIENTE='ce866a7f5fff';
   // Opcional: endereço do seu servidor (ex.: 'https://meujogo.onrender.com') para a cópia offline/APK
   // conectar online e procurar atualizações. Deixe vazio para usar só o endereço que abriu a página.
   const SERVIDOR_PADRAO = '';
@@ -2235,7 +2362,7 @@ const REDE = (function () {
     for (const n of mapa.npcs) jogo.ents.set(n.id, { id: n.id, tipo: 'npc', nome: n.nome, x: n.x, y: n.y, rx: n.x, ry: n.y, dir: n.dir,
       estado: 0, hpPct: 100, ap: SPRITES.aparenciaNpc(n.chave), atkAte: 0, danoAte: 0 });
   }
-  function nomeRegiao(id) { const r = NUCLEO.REGIOES[id]; return r ? r.tipo + ' de ' + r.nome : ''; }
+  function nomeRegiao(id) { const r = NUCLEO.REGIOES[id]; return r ? (r.tipo === 'Interior' ? r.nome : r.tipo + ' de ' + r.nome) : ''; }
 
   const estado = { usuario: null, token: null, personagens: [], selecionado: null, jogando: false, reentrar: null,
     criar: { raca: 'human', sexo: 'M', classe: 'human_fighter' }, previaAp: null, ping: null };
