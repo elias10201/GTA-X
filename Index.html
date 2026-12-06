@@ -103,6 +103,11 @@ table.atr th{color:#bfae92;font-weight:600}
 .destinos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-top:8px}
 .destinos button{padding:7px 4px;border-radius:6px;border:1px solid #6b5636;background:#1c1520;color:#f1e6cf;font-size:13px;font-weight:600;line-height:1.2}
 .destinos button small{display:block;font-size:10px;color:#bfae92;font-weight:400}
+#dialogo{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto}
+.grade{display:inline-block;background:#7a5a20;color:#ffe9a8;border-radius:3px;padding:0 4px;font-size:10px;font-weight:700;margin-left:3px}
+.secao{margin:10px 0 4px;font-size:13px;color:#ffd27a}
+.itemLinha{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px;margin:3px 0;background:rgba(255,255,255,.05);border-radius:6px;font-size:13px}
+.itemLinha .botao{padding:4px 10px;font-size:12px}
 .destinos button.confirmar{background:#5a3a10;border-color:#e8b84a;color:#ffe9a8}
 #faixaAtualizar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);background:#14301a;border:1px solid #7fd67a;border-radius:8px;padding:6px 10px;font-size:13px;z-index:45;display:flex;gap:8px;align-items:center;max-width:94vw}
 #faixaAtualizar.obrigatoria{background:#4a1410;border-color:#ff8a6a}
@@ -323,11 +328,26 @@ const NUCLEO = (function () {
   const GRANDE_L = 160, CASTELO_OX = 16, CIDADE_OX = 32;
   const RENASCER_MONSTRO = 15;                                        // s (provisório)
   const POCAO = { cura: 60, duracao: 5, recarga: 8, inicial: 5 };     // provisório
+  // ---- itens (conjunto Oath pedido pelo Elias: grade D, 3 tipos). Preços e bônus PROVISÓRIOS. ----
+  // estilo: heavy (guerreiros pesados, muita defesa), light (arqueiros, adagas, duais), robe (magos, bispos)
+  const ITENS = {
+    oath_heavy: { nome: 'Oath Heavy Armor', grade: 'D', tipo: 'armadura', estilo: 'heavy', preco: 3000, nivelMin: 20,
+      bonus: { pDef: 45, mDef: 0 }, info: 'Armadura pesada: muita P.Def. Para guerreiros fortes.' },
+    oath_light: { nome: 'Oath Light Armor', grade: 'D', tipo: 'armadura', estilo: 'light', preco: 2600, nivelMin: 20,
+      bonus: { pDef: 32, mDef: 0, critico: 0.02, vel: 4 }, info: 'Armadura leve: defesa média, + crítico e velocidade. Para arqueiros, adagas e duais.' },
+    oath_robe:  { nome: 'Oath Robe', grade: 'D', tipo: 'armadura', estilo: 'robe', preco: 2400, nivelMin: 20,
+      bonus: { pDef: 20, mDef: 12, mAtkPct: 0.10, mpPct: 0.15 }, info: 'Robe: pouca P.Def, + M.Def, M.Atk e MP. Para magos e bispos.' },
+    pocao_hp:   { nome: 'Poção de HP', tipo: 'pocao', preco: 40, info: 'Recupera HP aos poucos.' },
+  };
+  const LOJA = ['pocao_hp', 'oath_heavy', 'oath_light', 'oath_robe'];
+  const ADENA_MONSTRO = { goblin: [15, 30], batedor: [40, 80] };       // provisório
+  const INV_MAX = 40;
   const NPC_FALAS = {
     guia: 'Bem-vindo à Talking Island! Esta é a versão de teste do jogo. Ande com o joystick ou toque no chão. ' +
       'Toque num monstro, ou no botão da espada, para atacar. A poção recupera vida aos poucos e a vida também volta ' +
       'quando você para de lutar. Os Goblins ao sul só atacam se forem provocados.',
     sentinela: 'Cuidado a leste: os Goblins Batedores atacam quem chega perto. Se a vida ficar baixa, volte para a vila.',
+    loja: 'Bem-vindo à minha loja! Tudo é pago em adena, que você ganha caçando monstros.',
     mestre: 'Sou o Mestre de Classes. Quando você chegar ao nível certo, eu mostro as classes que você pode seguir. ' +
       '1ª troca: nível 20 · 2ª troca: nível 40 · 3ª troca: nível 76 · Awakening: nível 85.',
     guarda: 'Este é o castelo do território. Por enquanto você pode andar por fora, pelo fosso e pelo pátio de dentro. ' +
@@ -463,6 +483,7 @@ const NUCLEO = (function () {
       Object.assign({ id: 'n2', chave: 'sentinela', nome: 'Sentinela', dir: 4 }, centro(vx + 9, vy + 1)),
       Object.assign({ id: 'n3', chave: 'portal', nome: 'Guardião do Portal', dir: 2 }, centro(vx - 3, vy - 2)),
       Object.assign({ id: 'n4', chave: 'mestre', nome: 'Mestre de Classes', dir: 2 }, centro(vx - 7, vy - 2)),
+      Object.assign({ id: 'n5', chave: 'loja', nome: 'Comerciante', dir: 2 }, centro(vx + 6, vy - 2)),
     ];
     return { L, A, chao, obj, bloq, objetos, spawns, npcs, inicio: centro(vx, vy + 1), vila: { tx: vx, ty: vy } };
   }
@@ -540,7 +561,8 @@ const NUCLEO = (function () {
     const centro = (tx, ty) => ({ x: (tx + ox) * TILE + TILE / 2, y: (ty + oy) * TILE + TILE / 2 });
     for (const o of objetos) { o.tx += ox; o.ty += oy; }
     const npcs = [Object.assign({ id: 'n_portal', chave: 'portal', nome: 'Guardião do Portal', dir: 2 }, centro(vx + 3, vy - 2)),
-      Object.assign({ id: 'n_mestre', chave: 'mestre', nome: 'Mestre de Classes', dir: 2 }, centro(vx - 3, vy - 2))];
+      Object.assign({ id: 'n_mestre', chave: 'mestre', nome: 'Mestre de Classes', dir: 2 }, centro(vx - 3, vy - 2)),
+      Object.assign({ id: 'n_loja', chave: 'loja', nome: 'Comerciante', dir: 2 }, centro(vx + 6, vy - 2))];
     const tudo = { L: LL, A: AA, chao, obj, bloq, alt, parede, enfeite, objetos, spawns: [], npcs, saidas, zonas: [], estilo: id,
       inicio: centro(vx, vy + 1), vila: { tx: vx + ox, ty: vy + oy } };
     if (castelo) {
@@ -810,13 +832,15 @@ const NUCLEO = (function () {
     const hpMax = Math.round((40 + CON * 1.4) * (1 + (n - 1) * 0.12));
     const mpMax = Math.round((20 + MEN * 1.1) * (1 + (n - 1) * 0.10));
     const um = v => Math.round(v * 10) / 10;
+    const eq = p.equip && p.equip.armadura && ITENS[p.equip.armadura], bn = eq ? eq.bonus : {};
     return {
-      hpMax, mpMax, cpMax: Math.round(hpMax * (lutador ? 0.6 : 0.4)),
-      pAtk: um((3 + STR * 0.25) * mod), pDef: um((10 + CON * 0.3) * mod),
-      mAtk: um((3 + INT * 0.25) * mod), mDef: um((10 + MEN * 0.3) * mod),
-      critico: Math.min(0.25, 0.03 + DEX * 0.0012),
+      hpMax, mpMax: Math.round(mpMax * (1 + (bn.mpPct || 0))), cpMax: Math.round(hpMax * (lutador ? 0.6 : 0.4)),
+      pAtk: um((3 + STR * 0.25) * mod), pDef: um((10 + CON * 0.3) * mod + (bn.pDef || 0)),
+      mAtk: um((3 + INT * 0.25) * mod * (1 + (bn.mAtkPct || 0))), mDef: um((10 + MEN * 0.3) * mod + (bn.mDef || 0)),
+      critico: Math.min(0.25, 0.03 + DEX * 0.0012 + (bn.critico || 0)),
       intervalo: lutador ? 1.0 : 1.25,
-      vel: Math.round(120 * RACAS[c.raca].vel), velAndar: Math.round(70 * RACAS[c.raca].vel),
+      vel: Math.round(120 * RACAS[c.raca].vel + (bn.vel || 0)), velAndar: Math.round(70 * RACAS[c.raca].vel),
+      roupa: eq ? eq.estilo : null,
       alcance: 40,
       // místicos atacam de longe com magia básica, gastando MP (alcance, custo e dano PROVISÓRIOS até a etapa de skills)
       magia: !lutador, alcanceMagia: lutador ? 0 : 6 * TILE, custoMp: lutador ? 0 : Math.max(3, Math.round(3 + n * 0.6)),
@@ -965,12 +989,13 @@ const NUCLEO = (function () {
       const p = j.p, a = j.a;
       return { id: j.id, nome: p.nome, raca: p.raca, sexo: p.sexo, classe: p.classe, nivel: p.nivel, xp: p.xp,
         xpBase: XP[p.nivel], xpProx: XP[Math.min(NIVEL_MAX, p.nivel + 1)], hp: Math.round(j.hp), mp: Math.round(j.mp), regiao: j.regiao,
-        cp: Math.round(j.cp), pocoes: p.pocoes, morto: j.morto, x: j.x, y: j.y, a, atr: CLASSES[p.classe].atr };
+        cp: Math.round(j.cp), pocoes: p.pocoes, morto: j.morto, x: j.x, y: j.y, a, atr: CLASSES[p.classe].atr,
+        adena: p.adena || 0, inv: p.inv || [], equip: p.equip || {} };
     }
     function euCompacto(j) {
       const p = j.p, a = j.a;
       return { hp: Math.round(j.hp), hpMax: a.hpMax, mp: Math.round(j.mp), mpMax: a.mpMax, cp: Math.round(j.cp), cpMax: a.cpMax,
-        nivel: p.nivel, xp: p.xp, xpBase: XP[p.nivel], xpProx: XP[Math.min(NIVEL_MAX, p.nivel + 1)], pocoes: p.pocoes,
+        nivel: p.nivel, xp: p.xp, xpBase: XP[p.nivel], xpProx: XP[Math.min(NIVEL_MAX, p.nivel + 1)], pocoes: p.pocoes, adena: p.adena || 0,
         espera: Math.max(0, Math.round((j.pocaoPronta - tempo) * 10) / 10), morto: j.morto ? 1 : 0,
         alvo: j.atacando ? j.alvo : null };
     }
@@ -1094,6 +1119,8 @@ const NUCLEO = (function () {
       const resp = { t: 'dialogo', id: npc.id, nome: npc.nome, texto: NPC_FALAS[npc.chave] };
       if (npc.chave === 'portal') resp.destinos = ORDEM_REGIOES.filter(id => id !== j.regiao)
         .map(id => ({ id, nome: REGIOES[id].nome, tipo: REGIOES[id].tipo, territorio: REGIOES[id].territorio }));
+      if (npc.chave === 'loja') resp.loja = LOJA.map(id => ({ id, nome: ITENS[id].nome, grade: ITENS[id].grade || '', preco: ITENS[id].preco,
+        info: ITENS[id].info, nivelMin: ITENS[id].nivelMin || 0 }));
       if (npc.chave === 'mestre') {
         const atual = CLASSES[j.p.classe], prox = proximasClasses(j.p.classe);
         if (!prox.length) resp.texto = 'Você já é ' + atual.nome + '. As próximas trocas (nível 40, 76 e Awakening no 85) entram logo nesta etapa.';
@@ -1108,6 +1135,46 @@ const NUCLEO = (function () {
         }
       }
       enviar(j.sid, resp);
+    }
+    function comprar(j, msg) {
+      const id = String(msg.item || ''), it = ITENS[id], p = j.p;
+      if (j.morto) return;
+      const loja = mapas[j.regiao].npcs.find(n => n.chave === 'loja');
+      if (!loja || dist(j, loja) > 3.5 * TILE) return erro(j.sid, 'Fale com o Comerciante para comprar.');
+      if (!it || LOJA.indexOf(id) < 0) return erro(j.sid, 'Esse item não está à venda.');
+      if ((p.adena || 0) < it.preco) return erro(j.sid, 'Adena insuficiente: custa ' + it.preco + ', você tem ' + (p.adena || 0) + '.');
+      p.inv = p.inv || [];
+      if (it.tipo !== 'pocao' && p.inv.length >= INV_MAX) return erro(j.sid, 'Inventário cheio.');
+      p.adena -= it.preco;
+      if (it.tipo === 'pocao') p.pocoes += 1; else p.inv.push(id);
+      salvarJogador(j);
+      enviar(j.sid, { t: 'eu', eu: dadosEu(j) });
+      enviar(j.sid, { t: 'chat', canal: 'sistema', texto: 'Você comprou ' + it.nome + ' por ' + it.preco + ' adena.' });
+    }
+    function equipar(j, msg) {
+      const p = j.p, k = msg.indice | 0, id = (p.inv || [])[k], it = ITENS[id];
+      if (j.morto) return;
+      if (!it || it.tipo !== 'armadura') return erro(j.sid, 'Item inválido.');
+      if (p.nivel < (it.nivelMin || 0)) return erro(j.sid, it.nome + ' é grade ' + it.grade + ': precisa do nível ' + it.nivelMin + ' para usar.');
+      p.equip = p.equip || {};
+      const antigo = p.equip.armadura;
+      p.inv.splice(k, 1);
+      if (antigo) p.inv.push(antigo);
+      p.equip.armadura = id;
+      j.a = atributos(p); j.hp = Math.min(j.hp, j.a.hpMax); j.mp = Math.min(j.mp, j.a.mpMax);
+      salvarJogador(j);
+      enviar(j.sid, { t: 'eu', eu: dadosEu(j) });
+      enviar(j.sid, { t: 'chat', canal: 'sistema', texto: 'Você vestiu ' + it.nome + '.' });
+    }
+    function desequipar(j) {
+      const p = j.p;
+      if (!p.equip || !p.equip.armadura) return;
+      p.inv = p.inv || [];
+      if (p.inv.length >= INV_MAX) return erro(j.sid, 'Inventário cheio.');
+      p.inv.push(p.equip.armadura); p.equip.armadura = null;
+      j.a = atributos(p); j.mp = Math.min(j.mp, j.a.mpMax);
+      salvarJogador(j);
+      enviar(j.sid, { t: 'eu', eu: dadosEu(j) });
     }
     function trocarClasse(j, msg) {
       const nova = String(msg.classe || ''), c = CLASSES[nova];
@@ -1206,6 +1273,8 @@ const NUCLEO = (function () {
         j.atacando = false;
         evArea(m, { k: 'm', id: m.id });
         ganharXp(j, d.xp[m.nivel] || 0);
+        const fx = ADENA_MONSTRO[m.tipo];
+        if (fx) { const v = Math.round(fx[0] + rnd() * (fx[1] - fx[0])); j.p.adena = (j.p.adena || 0) + v; evSo(j, { k: 'a', v, id: m.id }); sujo = true; }
       }
     }
     function tickMonstro(m, dt) {
@@ -1268,7 +1337,7 @@ const NUCLEO = (function () {
         const perto = o => o.regiao === j.regiao && Math.abs(o.x - j.x) < VISAO && Math.abs(o.y - j.y) < VISAO;
         const js = [], ms = [], es = [];
         for (const o of lista) if (perto(o)) js.push([o.id, Math.round(o.x), Math.round(o.y), o.dir, EST[o.estado] || 0,
-          Math.round(o.hp / o.a.hpMax * 100), o.morto ? 1 : 0, o.p.nome, o.p.raca, o.p.sexo, o.p.classe, o.p.nivel]);
+          Math.round(o.hp / o.a.hpMax * 100), o.morto ? 1 : 0, o.p.nome, o.p.raca, o.p.sexo, o.p.classe, o.p.nivel, o.a.roupa || '']);
         for (const m of monstros.values()) if ((!m.morto || tempo - m.morteEm < 2.5) && perto(m)) ms.push([m.id, m.tipo,
           Math.round(m.x), Math.round(m.y), m.dir, EST[m.estado] || 0, Math.round(m.hp / m.hpMax * 100), m.morto ? 1 : 0, m.nivel]);
         for (const e of eventos) if (e.so ? e.so === j.id : perto(e)) es.push(e.ev);
@@ -1307,6 +1376,9 @@ const NUCLEO = (function () {
           case 'reviver': return reviver(j);
           case 'chat': return chat(s, j, msg);
           case 'trocarClasse': return trocarClasse(j, msg);
+          case 'comprar': return comprar(j, msg);
+          case 'equipar': return equipar(j, msg);
+          case 'desequipar': return desequipar(j);
           case 'falar': return falar(j, msg);
           case 'teleportar': return teleportar(j, msg);
         }
@@ -1328,7 +1400,7 @@ const NUCLEO = (function () {
   }
 
   return {
-    VERSAO, TILE, RAIO, MAX_PERSONAGENS, NIVEL_MAX, RACAS, ORDEM_RACAS, CLASSES, TROCA_1, NIVEL_TROCA, proximasClasses, XP, MONSTROS, POCAO, REGIOES, ORDEM_REGIOES, ORDEM_CASTELOS, ORDEM_INTERIORES, ORDEM_MAPAS,
+    VERSAO, TILE, RAIO, MAX_PERSONAGENS, NIVEL_MAX, RACAS, ORDEM_RACAS, CLASSES, ITENS, LOJA, TROCA_1, NIVEL_TROCA, proximasClasses, XP, MONSTROS, POCAO, REGIOES, ORDEM_REGIOES, ORDEM_CASTELOS, ORDEM_INTERIORES, ORDEM_MAPAS,
     CHAO, OBJ, gerarMapa, andavel, linhaLivre, visaoLivre, moverColisao, atributos, direcao, criarMundo,
   };
 })();
@@ -1365,14 +1437,21 @@ const SPRITES = (function () {
       default: return M ? ['espetado', 'curto'] : ['liso', 'medio'];
     }
   }
-  function aparenciaDe(raca, sexo, classe) {
-    const c = NUCLEO.CLASSES[classe] || {}, mistico = c.base === 'mystic';
-    const [topo, comp] = estilo(raca, sexo);
+  // roupa equipada: heavy (aço com detalhes azuis e elmo), light (couro escuro), robe (manto azul-escuro) — conjunto Oath
+  const ROUPA_EQUIP = {
+    heavy: { roupa: '#7c879c', calca: '#4c5363', bota: '#2f333d', manto: false, armadura: true, elmo: true },
+    light: { roupa: '#5e3b24', calca: '#3d2818', bota: '#2a1a10', manto: false, armadura: false },
+    robe:  { roupa: '#2f418f', calca: '#24306b', bota: '#3b2c22', manto: true, armadura: false },
+  };
+  function aparenciaDe(raca, sexo, classe, roupaEquip) {
+    const c = NUCLEO.CLASSES[classe] || {}, mistico = c.base === 'mystic', re = ROUPA_EQUIP[roupaEquip];
+    let [topo, comp] = estilo(raca, sexo);
+    if (re && re.elmo) { topo = 'elmo'; comp = 'nenhum'; }
     return {
-      chave: raca + '_' + sexo + '_' + classe, pele: PELE[raca] || PELE.human,
+      chave: raca + '_' + sexo + '_' + classe + '_' + (roupaEquip || ''), pele: PELE[raca] || PELE.human,
       cabelo: (CABELO[raca] || CABELO.human)[sexo === 'F' ? 1 : 0],
-      roupa: mistico ? MANTO[raca] : ROUPA[raca], calca: '#3b2c22', bota: '#4a2f1b',
-      manto: mistico, armadura: !mistico, nu: false,
+      roupa: re ? re.roupa : mistico ? MANTO[raca] : ROUPA[raca], calca: re ? re.calca : '#3b2c22', bota: re ? re.bota : '#4a2f1b',
+      manto: re ? re.manto : mistico, armadura: re ? re.armadura : !mistico, nu: false,
       arma: mistico ? 'cajado' : (raca === 'dwarf' ? 'martelo' : 'espada'),
       orelha: raca === 'elf' || raca === 'dark_elf' ? 'elfo' : 'normal', presas: raca === 'orc', asa: raca === 'kamael',
       baixo: raca === 'dwarf' ? 3 : 0, largo: raca === 'orc' || raca === 'dwarf', barba: raca === 'dwarf' && sexo !== 'F',
@@ -2515,7 +2594,7 @@ const REDE = (function () {
   const agoraS = () => performance.now() / 1000;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Versão deste arquivo (carimbada na montagem); o servidor compara com a dele em /god/api/version.
-  const VERSAO_CLIENTE='4f4c4fab0596';
+  const VERSAO_CLIENTE='f2bccdad2223';
   // Opcional: endereço do seu servidor (ex.: 'https://meujogo.onrender.com') para a cópia offline/APK
   // conectar online e procurar atualizações. Deixe vazio para usar só o endereço que abriu a página.
   const SERVIDOR_PADRAO = '';
@@ -2611,7 +2690,11 @@ const REDE = (function () {
         break;
       case 'criado': estado.selecionado = m.id; mostrarSelecao(); status('statusSelecao', 'Personagem criado! Toque em Jogar.'); break;
       case 'entrou': iniciarJogo(m.eu); break;
-      case 'eu': jogo.dados = m.eu; break;
+      case 'eu':
+        jogo.dados = m.eu;
+        if (jogo.eu) jogo.eu.ap = SPRITES.aparenciaDe(m.eu.raca, m.eu.sexo, m.eu.classe, m.eu.a && m.eu.a.roupa);
+        if (!$('painelPersonagem').classList.contains('oculto')) abrirPainel();
+        break;
       case 's': aplicarEstado(m); break;
       case 'corrigir':
         if (jogo.eu) { jogo.eu.x = jogo.eu.rx = m.x; jogo.eu.y = jogo.eu.ry = m.y; jogo.destino = null; }
@@ -2775,7 +2858,7 @@ const REDE = (function () {
     estado.jogando = true; estado.reentrar = d.id;
     jogo.dados = d;
     jogo.eu = { id: d.id, tipo: 'jogador', x: d.x, y: d.y, rx: d.x, ry: d.y, dir: 2, estado: 0, nome: d.nome, nivel: d.nivel,
-      hpPct: 100, morto: d.morto, ap: SPRITES.aparenciaDe(d.raca, d.sexo, d.classe), atkAte: 0, danoAte: 0 };
+      hpPct: 100, morto: d.morto, ap: SPRITES.aparenciaDe(d.raca, d.sexo, d.classe, d.a && d.a.roupa), atkAte: 0, danoAte: 0 };
     usarRegiao(d.regiao || 'talking_island');
     jogo.alvoId = null; jogo.atacando = false; jogo.destino = null; jogo.efeitos = []; jogo.ultEnvio = '';
     $('alvoJanela').classList.add('oculto');
@@ -2796,6 +2879,13 @@ const REDE = (function () {
       const b = document.createElement('button');
       b.innerHTML = esc(d.nome) + '<small>' + esc(d.tipo) + ' · território de ' + esc(d.territorio) + '</small>';
       b.onclick = () => { $('dialogo').classList.add('oculto'); REDE.enviar({ t: 'teleportar', destino: d.id }); };
+      box.appendChild(b);
+    }
+    for (const it of m.loja || []) {
+      const b = document.createElement('button');
+      b.innerHTML = esc(it.nome) + (it.grade ? ' <span class="grade">' + esc(it.grade) + '</span>' : '') + ' · ' + it.preco + ' adena' +
+        '<small>' + esc(it.info) + (it.nivelMin ? ' Usa a partir do nível ' + it.nivelMin + '.' : '') + '</small>';
+      b.onclick = () => REDE.enviar({ t: 'comprar', item: it.id });
       box.appendChild(b);
     }
     for (const c of m.classes || []) {
@@ -2839,13 +2929,13 @@ const REDE = (function () {
     if (!jogo.eu) return;
     const vistos = new Set(), agora = agoraS();
     for (const a of s.j) {
-      const [id, x, y, d, e, hp, morto, nome, raca, sexo, classe, nivel] = a;
+      const [id, x, y, d, e, hp, morto, nome, raca, sexo, classe, nivel, roupa] = a;
       if (id === jogo.eu.id) { jogo.eu.hpPct = hp; continue; }
       vistos.add(id);
       let ent = jogo.ents.get(id);
       if (!ent) { ent = { id, tipo: 'jogador', rx: x, ry: y, atkAte: 0, danoAte: 0 }; jogo.ents.set(id, ent); }
-      if (ent.classe !== classe || ent.raca !== raca || ent.sexo !== sexo) {
-        ent.ap = SPRITES.aparenciaDe(raca, sexo, classe); ent.raca = raca; ent.sexo = sexo; ent.classe = classe;
+      if (ent.classe !== classe || ent.raca !== raca || ent.sexo !== sexo || ent.roupa !== (roupa || '')) {
+        ent.ap = SPRITES.aparenciaDe(raca, sexo, classe, roupa); ent.raca = raca; ent.sexo = sexo; ent.classe = classe; ent.roupa = roupa || '';
       }
       ent.x = x; ent.y = y; ent.dir = d; ent.estado = e; ent.hpPct = hp; ent.morto = !!morto; ent.nome = nome; ent.nivel = nivel;
     }
@@ -2895,6 +2985,12 @@ const REDE = (function () {
         if (e) { e.morto = true; e.morteEm = agora; }
         if (ev.id === jogo.alvoId) { jogo.atacando = false; const id = ev.id; setTimeout(() => { if (jogo.alvoId === id) limparAlvo(); }, 900); }
         if (ev.id === jogo.eu.id) jogo.atacando = false;
+        break;
+      }
+      case 'a': {
+        const m = jogo.ents.get(ev.id) || jogo.eu;
+        efeito(m.rx, m.ry - 18, '+' + ev.v + ' adena', '#ffd84a', 12, 1.4);
+        if (jogo.efeitos.length) jogo.efeitos[jogo.efeitos.length - 1].t0 += 0.3;
         break;
       }
       case 'n': {
@@ -3122,6 +3218,11 @@ const REDE = (function () {
   $('alvoFechar').onclick = limparAlvo;
   $('btnMenu').onclick = abrirPainel;
   $('btnFecharPP').onclick = () => $('painelPersonagem').classList.add('oculto');
+  $('ppConteudo').addEventListener('click', e => {
+    const b = e.target.closest('button[data-acao]'); if (!b) return;
+    if (b.dataset.acao === 'vestir') REDE.enviar({ t: 'equipar', indice: +b.dataset.k });
+    else if (b.dataset.acao === 'tirar') REDE.enviar({ t: 'desequipar' });
+  });
   $('btnFecharDlg').onclick = () => $('dialogo').classList.add('oculto');
   $('btnReviver').onclick = () => REDE.enviar({ t: 'reviver' });
   $('btnTelaCheia').onclick = () => {
@@ -3143,10 +3244,19 @@ const REDE = (function () {
       ['CP', st.cp + ' / ' + st.cpMax], ['P.Atk / P.Def', a.pAtk + ' / ' + a.pDef], ['M.Atk / M.Def', a.mAtk + ' / ' + a.mDef],
       ['Crítico', Math.round(a.critico * 1000) / 10 + '%'], ['Velocidade (correr)', a.vel],
       ['STR / DEX / CON', atr[0] + ' / ' + atr[1] + ' / ' + atr[2]], ['INT / WIT / MEN', atr[3] + ' / ' + atr[4] + ' / ' + atr[5]],
-      ['Poções', st.pocoes], ['Local', nomeRegiao(jogo.regiao)], ['Modo', REDE.modo() === 'offline' ? 'Offline' : 'Online'],
+      ['Poções', st.pocoes], ['Adena', d.adena || 0], ['Local', nomeRegiao(jogo.regiao)], ['Modo', REDE.modo() === 'offline' ? 'Offline' : 'Online'],
     ];
     $('ppNome').textContent = d.nome;
-    $('ppConteudo').innerHTML = '<div class="gradeStats">' + linhas.map(l => '<div><span>' + esc(l[0]) + '</span><b>' + esc(l[1]) + '</b></div>').join('') + '</div>';
+    const IT = NUCLEO.ITENS, eqId = d.equip && d.equip.armadura;
+    let inv = '<h4 class="secao">Equipado</h4>' + (eqId
+      ? '<div class="itemLinha"><b>' + esc(IT[eqId].nome) + ' <span class="grade">' + esc(IT[eqId].grade) + '</span></b><button class="botao sec" data-acao="tirar">Tirar</button></div>'
+      : '<p class="nota">Nenhuma roupa equipada.</p>');
+    inv += '<h4 class="secao">Inventário (' + (d.inv || []).length + '/40)</h4>';
+    inv += (d.inv || []).length ? (d.inv || []).map((id, k) => '<div class="itemLinha"><b>' + esc(IT[id] ? IT[id].nome : id) +
+      (IT[id] && IT[id].grade ? ' <span class="grade">' + esc(IT[id].grade) + '</span>' : '') + '</b>' +
+      (IT[id] && IT[id].tipo === 'armadura' ? '<button class="botao sec" data-acao="vestir" data-k="' + k + '">Vestir</button>' : '') + '</div>').join('')
+      : '<p class="nota">Vazio. Compre itens com o Comerciante.</p>';
+    $('ppConteudo').innerHTML = '<div class="gradeStats">' + linhas.map(l => '<div><span>' + esc(l[0]) + '</span><b>' + esc(l[1]) + '</b></div>').join('') + '</div>' + inv;
     $('painelPersonagem').classList.remove('oculto');
   }
 
