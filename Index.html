@@ -103,6 +103,7 @@ table.atr th{color:#bfae92;font-weight:600}
 .destinos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-top:8px}
 .destinos button{padding:7px 4px;border-radius:6px;border:1px solid #6b5636;background:#1c1520;color:#f1e6cf;font-size:13px;font-weight:600;line-height:1.2}
 .destinos button small{display:block;font-size:10px;color:#bfae92;font-weight:400}
+.destinos button.confirmar{background:#5a3a10;border-color:#e8b84a;color:#ffe9a8}
 #faixaAtualizar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);background:#14301a;border:1px solid #7fd67a;border-radius:8px;padding:6px 10px;font-size:13px;z-index:45;display:flex;gap:8px;align-items:center;max-width:94vw}
 #faixaAtualizar.obrigatoria{background:#4a1410;border-color:#ff8a6a}
 .gradeStats{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
@@ -262,6 +263,26 @@ const NUCLEO = (function () {
     kamael_male_soldier:   { nome: 'Kamael Soldier', raca: 'kamael', base: 'fighter', sexo: 'M', atr: [41, 33, 31, 29, 11, 25] },
     kamael_female_soldier: { nome: 'Kamael Soldier', raca: 'kamael', base: 'fighter', sexo: 'F', atr: [39, 35, 30, 28, 11, 27] },
   };
+  // 1ª troca de classe (nível 20): árvore real de cada raça. Os atributos base continuam os da raça/tipo (lutador ou místico).
+  // [id, nome, classe de origem]
+  const TROCA_1 = [
+    ['warrior', 'Warrior', 'human_fighter'], ['human_knight', 'Human Knight', 'human_fighter'], ['rogue', 'Rogue', 'human_fighter'],
+    ['wizard', 'Human Wizard', 'human_mystic'], ['cleric', 'Cleric', 'human_mystic'],
+    ['elven_knight', 'Elven Knight', 'elven_fighter'], ['elven_scout', 'Elven Scout', 'elven_fighter'],
+    ['elven_wizard', 'Elven Wizard', 'elven_mystic'], ['elven_oracle', 'Elven Oracle', 'elven_mystic'],
+    ['palus_knight', 'Palus Knight', 'dark_fighter'], ['assassin', 'Assassin', 'dark_fighter'],
+    ['dark_wizard', 'Dark Wizard', 'dark_mystic'], ['shillien_oracle', 'Shillien Oracle', 'dark_mystic'],
+    ['orc_raider', 'Orc Raider', 'orc_fighter'], ['orc_monk', 'Orc Monk', 'orc_fighter'],
+    ['orc_shaman', 'Orc Shaman', 'orc_mystic'],
+    ['scavenger', 'Scavenger', 'dwarven_fighter'], ['artisan', 'Artisan', 'dwarven_fighter'],
+    ['trooper', 'Trooper', 'kamael_male_soldier'], ['warder', 'Warder', 'kamael_female_soldier'],
+  ];
+  const NIVEL_TROCA = [20, 40, 76, 85];
+  for (const [id, nome, pai] of TROCA_1) {
+    const p = CLASSES[pai];
+    CLASSES[id] = { nome, raca: p.raca, base: p.base, sexo: p.sexo, atr: p.atr, pai, profissao: 1, nivelTroca: NIVEL_TROCA[0] };
+  }
+  const proximasClasses = classe => Object.keys(CLASSES).filter(k => CLASSES[k].pai === classe);
   // XP total para chegar a cada nível (tabela clássica, a conferir). Índice = nível.
   const XP = [0, 0, 68, 364, 1169, 2885, 6039, 11288, 19424, 31379, 48230, 71203, 101678,
     141194, 191455, 254331, 331868, 426289, 540001, 675597, 835863];
@@ -307,6 +328,8 @@ const NUCLEO = (function () {
       'Toque num monstro, ou no botão da espada, para atacar. A poção recupera vida aos poucos e a vida também volta ' +
       'quando você para de lutar. Os Goblins ao sul só atacam se forem provocados.',
     sentinela: 'Cuidado a leste: os Goblins Batedores atacam quem chega perto. Se a vida ficar baixa, volte para a vila.',
+    mestre: 'Sou o Mestre de Classes. Quando você chegar ao nível certo, eu mostro as classes que você pode seguir. ' +
+      '1ª troca: nível 20 · 2ª troca: nível 40 · 3ª troca: nível 76 · Awakening: nível 85.',
     guarda: 'Este é o castelo do território. Por enquanto você pode andar por fora, pelo fosso e pelo pátio de dentro. ' +
       'Os monstros daqui são de TESTE (os de verdade entram na etapa de monstros). Para voltar à cidade, siga a estrada para o sul.',
     portal: 'Para onde você quer ir? O teleporte é gratuito nesta versão de teste (o preço em adena entra junto com os itens).',
@@ -439,6 +462,7 @@ const NUCLEO = (function () {
       Object.assign({ id: 'n1', chave: 'guia', nome: 'Guia', dir: 2 }, centro(vx + 2, vy - 2)),
       Object.assign({ id: 'n2', chave: 'sentinela', nome: 'Sentinela', dir: 4 }, centro(vx + 9, vy + 1)),
       Object.assign({ id: 'n3', chave: 'portal', nome: 'Guardião do Portal', dir: 2 }, centro(vx - 3, vy - 2)),
+      Object.assign({ id: 'n4', chave: 'mestre', nome: 'Mestre de Classes', dir: 2 }, centro(vx - 7, vy - 2)),
     ];
     return { L, A, chao, obj, bloq, objetos, spawns, npcs, inicio: centro(vx, vy + 1), vila: { tx: vx, ty: vy } };
   }
@@ -515,7 +539,8 @@ const NUCLEO = (function () {
     if (comCastelo) for (let i = 0; i < NN; i++) if (obj[i] === OBJ.ARVORE || obj[i] === OBJ.ROCHA) bloq[i] = 1;
     const centro = (tx, ty) => ({ x: (tx + ox) * TILE + TILE / 2, y: (ty + oy) * TILE + TILE / 2 });
     for (const o of objetos) { o.tx += ox; o.ty += oy; }
-    const npcs = [Object.assign({ id: 'n_portal', chave: 'portal', nome: 'Guardião do Portal', dir: 2 }, centro(vx + 3, vy - 2))];
+    const npcs = [Object.assign({ id: 'n_portal', chave: 'portal', nome: 'Guardião do Portal', dir: 2 }, centro(vx + 3, vy - 2)),
+      Object.assign({ id: 'n_mestre', chave: 'mestre', nome: 'Mestre de Classes', dir: 2 }, centro(vx - 3, vy - 2))];
     const tudo = { L: LL, A: AA, chao, obj, bloq, alt, parede, enfeite, objetos, spawns: [], npcs, saidas, zonas: [], estilo: id,
       inicio: centro(vx, vy + 1), vila: { tx: vx + ox, ty: vy + oy } };
     if (castelo) {
@@ -1069,7 +1094,35 @@ const NUCLEO = (function () {
       const resp = { t: 'dialogo', id: npc.id, nome: npc.nome, texto: NPC_FALAS[npc.chave] };
       if (npc.chave === 'portal') resp.destinos = ORDEM_REGIOES.filter(id => id !== j.regiao)
         .map(id => ({ id, nome: REGIOES[id].nome, tipo: REGIOES[id].tipo, territorio: REGIOES[id].territorio }));
+      if (npc.chave === 'mestre') {
+        const atual = CLASSES[j.p.classe], prox = proximasClasses(j.p.classe);
+        if (!prox.length) resp.texto = 'Você já é ' + atual.nome + '. As próximas trocas (nível 40, 76 e Awakening no 85) entram logo nesta etapa.';
+        else {
+          const nivel = CLASSES[prox[0]].nivelTroca;
+          if (j.p.nivel < nivel) resp.texto = 'Você é ' + atual.nome + ' (nível ' + j.p.nivel + '). Volte no nível ' + nivel + ' para escolher entre: ' +
+            prox.map(k => CLASSES[k].nome).join(', ') + '.';
+          else {
+            resp.texto = 'Você chegou ao nível ' + nivel + '. Escolha com cuidado: a classe define o seu caminho daqui para frente.';
+            resp.classes = prox.map(k => ({ id: k, nome: CLASSES[k].nome, tipo: CLASSES[k].base === 'mystic' ? 'Místico' : 'Lutador' }));
+          }
+        }
+      }
       enviar(j.sid, resp);
+    }
+    function trocarClasse(j, msg) {
+      const nova = String(msg.classe || ''), c = CLASSES[nova];
+      if (j.morto) return;
+      const mestre = mapas[j.regiao].npcs.find(n => n.chave === 'mestre');
+      if (!mestre || dist(j, mestre) > 3.5 * TILE) return erro(j.sid, 'Fale com o Mestre de Classes para trocar de classe.');
+      if (!c || c.pai !== j.p.classe) return erro(j.sid, 'Essa classe não é uma opção para você.');
+      if (j.p.nivel < c.nivelTroca) return erro(j.sid, 'Você precisa estar no nível ' + c.nivelTroca + '.');
+      j.p.classe = nova;
+      j.a = atributos(j.p);
+      salvarJogador(j);
+      enviar(j.sid, { t: 'eu', eu: dadosEu(j) });
+      enviar(j.sid, { t: 'chat', canal: 'sistema', texto: 'Parabéns! Agora você é ' + c.nome + '.' });
+      evArea(j, { k: 'n', id: j.id, v: j.p.nivel, cl: c.nome });
+      sujo = true;
     }
     function teleportar(j, msg) {
       const destino = String(msg.destino || '');
@@ -1253,6 +1306,7 @@ const NUCLEO = (function () {
           case 'pocao': return usarPocao(j);
           case 'reviver': return reviver(j);
           case 'chat': return chat(s, j, msg);
+          case 'trocarClasse': return trocarClasse(j, msg);
           case 'falar': return falar(j, msg);
           case 'teleportar': return teleportar(j, msg);
         }
@@ -1274,7 +1328,7 @@ const NUCLEO = (function () {
   }
 
   return {
-    VERSAO, TILE, RAIO, MAX_PERSONAGENS, NIVEL_MAX, RACAS, ORDEM_RACAS, CLASSES, XP, MONSTROS, POCAO, REGIOES, ORDEM_REGIOES, ORDEM_CASTELOS, ORDEM_INTERIORES, ORDEM_MAPAS,
+    VERSAO, TILE, RAIO, MAX_PERSONAGENS, NIVEL_MAX, RACAS, ORDEM_RACAS, CLASSES, TROCA_1, NIVEL_TROCA, proximasClasses, XP, MONSTROS, POCAO, REGIOES, ORDEM_REGIOES, ORDEM_CASTELOS, ORDEM_INTERIORES, ORDEM_MAPAS,
     CHAO, OBJ, gerarMapa, andavel, linhaLivre, visaoLivre, moverColisao, atributos, direcao, criarMundo,
   };
 })();
@@ -1338,6 +1392,9 @@ const SPRITES = (function () {
     if (chave === 'sentinela' || chave === 'guarda') return { chave: 'npc_sentinela', pele: '#f2c48f', cabelo: '#8d8f99', roupa: '#8d8f99', calca: '#3b3b48',
       bota: '#2b2b33', manto: false, armadura: true, nu: false, arma: 'lanca', orelha: 'normal', presas: false, asa: false, baixo: 0,
       largo: false, barba: false, olho: '#1d1d2b', topo: 'elmo', comp: 'nenhum' };
+    if (chave === 'mestre') return { chave: 'npc_mestre', pele: '#e8b88a', cabelo: '#e8e8ee', roupa: '#b8862b', calca: '#3b2c22',
+      bota: '#3b2c22', manto: true, armadura: false, nu: false, arma: 'cajado', orelha: 'normal', presas: false, asa: false, baixo: 0,
+      largo: false, barba: true, olho: '#1d1d2b', topo: 'liso', comp: 'medio' };
     return { chave: 'npc_guia', pele: '#f2c48f', cabelo: '#6b3a1c', roupa: '#2f6fd1', calca: '#29406b', bota: '#4a2f1b', manto: false,
       armadura: false, nu: false, arma: 'nenhuma', orelha: 'normal', presas: false, asa: false, baixo: 0, largo: false, barba: false,
       olho: '#1d1d2b', topo: 'liso', comp: 'curto' };
@@ -2458,7 +2515,7 @@ const REDE = (function () {
   const agoraS = () => performance.now() / 1000;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Versão deste arquivo (carimbada na montagem); o servidor compara com a dele em /god/api/version.
-  const VERSAO_CLIENTE='939c826c8b33';
+  const VERSAO_CLIENTE='4f4c4fab0596';
   // Opcional: endereço do seu servidor (ex.: 'https://meujogo.onrender.com') para a cópia offline/APK
   // conectar online e procurar atualizações. Deixe vazio para usar só o endereço que abriu a página.
   const SERVIDOR_PADRAO = '';
@@ -2741,6 +2798,22 @@ const REDE = (function () {
       b.onclick = () => { $('dialogo').classList.add('oculto'); REDE.enviar({ t: 'teleportar', destino: d.id }); };
       box.appendChild(b);
     }
+    for (const c of m.classes || []) {
+      const b = document.createElement('button');
+      b.innerHTML = esc(c.nome) + '<small>' + esc(c.tipo) + ' · 1ª troca de classe</small>';
+      b.dataset.classe = c.id;
+      b.onclick = () => {
+        // dois toques: o primeiro pede confirmação (a escolha não pode ser desfeita)
+        if (!b.classList.contains('confirmar')) {
+          for (const o of box.querySelectorAll('button.confirmar')) { o.classList.remove('confirmar'); o.innerHTML = o.dataset.html; }
+          b.dataset.html = b.innerHTML; b.classList.add('confirmar');
+          b.innerHTML = 'Toque de novo para virar ' + esc(c.nome) + '<small>essa escolha não pode ser desfeita</small>';
+          return;
+        }
+        $('dialogo').classList.add('oculto'); REDE.enviar({ t: 'trocarClasse', classe: c.id });
+      };
+      box.appendChild(b);
+    }
     $('dialogo').classList.remove('oculto');
   }
   function chegarRegiao(m) {
@@ -2826,8 +2899,8 @@ const REDE = (function () {
       }
       case 'n': {
         const e = ent(ev.id);
-        if (e) efeito(e.rx, e.ry - 14, 'NÍVEL ' + ev.v + '!', '#ffe27a', 16, 1.8);
-        if (ev.id === jogo.eu.id) addChat('sistema', null, 'Você chegou ao nível ' + ev.v + '!');
+        if (e) efeito(e.rx, e.ry - 14, ev.cl ? ev.cl.toUpperCase() + '!' : 'NÍVEL ' + ev.v + '!', '#ffe27a', 16, 1.8);
+        if (ev.id === jogo.eu.id && !ev.cl) addChat('sistema', null, 'Você chegou ao nível ' + ev.v + '!');
         else if (e) addChat('sistema', null, e.nome + ' chegou ao nível ' + ev.v + '.');
         break;
       }
