@@ -466,6 +466,8 @@ const NUCLEO = (function () {
       caminho(vx, vy - ph, vx, 0);
       for (let y = 0; y < 9; y++) for (let x = vx - 2; x <= vx + 3; x++) if (chao[idx(x, y)] === CHAO.GRAMA) chao[idx(x, y)] = CHAO.TERRA;
       objetos.push({ tipo: 'placa', tx: vx + 3, ty: 5, w: 1, h: 1, nome: '↑ ' + def.castelo });
+      objetos.push({ tipo: 'placa', tx: vx + 2, ty: vy - ph - 2, w: 1, h: 1, nome: '↑ ' + def.castelo });
+      bloq[idx(vx + 2, vy - ph - 2)] = 1;
       bloq[idx(vx + 3, 5)] = 1; reservar(vx - 3, 0, 8, vy - ph);
       saidas.push({ tx0: vx - 2, ty0: 0, tx1: vx + 3, ty1: 2, destino: 'castelo_' + id,
         x: CASTELO_PORTAO_TX * TILE, y: (CASTELO_A - 6) * TILE + TILE / 2 });
@@ -2194,7 +2196,7 @@ const REDE = (function () {
   const agoraS = () => performance.now() / 1000;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Versão deste arquivo (carimbada na montagem); o servidor compara com a dele em /god/api/version.
-  const VERSAO_CLIENTE='349be8f47a47';
+  const VERSAO_CLIENTE='2d079d1994f0';
   // Opcional: endereço do seu servidor (ex.: 'https://meujogo.onrender.com') para a cópia offline/APK
   // conectar online e procurar atualizações. Deixe vazio para usar só o endereço que abriu a página.
   const SERVIDOR_PADRAO = '';
@@ -2470,6 +2472,8 @@ const REDE = (function () {
     if (jogo.dados) jogo.dados.regiao = m.regiao;
     aviso('Você chegou: ' + nomeRegiao(m.regiao), 2600);
     addChat('sistema', null, 'Você chegou: ' + nomeRegiao(m.regiao) + '.');
+    const cast = NUCLEO.REGIOES['castelo_' + m.regiao];
+    if (cast) addChat('sistema', null, 'O Castelo de ' + cast.nome + ' fica ao norte: siga a estrada de terra para cima até o fim do mapa.');
   }
   function sairDoJogoLocal() {
     estado.jogando = false; jogo.eu = null; jogo.ents.clear(); jogo.atacando = false;
