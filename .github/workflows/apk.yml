@@ -1,5 +1,4 @@
-
-name: Gerar APK Android
+name: Gerar APK L2X
 
 on:
   workflow_dispatch:
@@ -26,9 +25,9 @@ jobs:
       - name: Instalar Cordova
         run: npm install -g cordova@12
 
-      - name: Preparar arquivos do Distrito X City
+      - name: Preparar arquivos do L2X
         run: |
-          mkdir -p "$RUNNER_TEMP/gtax-www"
+          mkdir -p "$RUNNER_TEMP/l2x-www"
 
           rsync -a \
             --exclude='.git/' \
@@ -37,73 +36,69 @@ jobs:
             --exclude='app/' \
             --exclude='platforms/' \
             --exclude='plugins/' \
-            ./ "$RUNNER_TEMP/gtax-www/"
+            ./ "$RUNNER_TEMP/l2x-www/"
 
-      - name: Configurar HTML principal e URL padrão do servidor
+      - name: Configurar HTML principal do L2X
         run: |
-          cd "$RUNNER_TEMP/gtax-www"
+          cd "$RUNNER_TEMP/l2x-www"
 
           python3 - <<'PY'
           from pathlib import Path
+          import re
           import shutil
           import sys
 
-          preferidos = [
-              "Index.html",
-              "index.html",
-              "GTA-X-RGB-Chat-Aeroporto-BANCOS-CORRIGIDOS.html",
-              "GTA-X-RGB-Chat-Aeroporto.html",
-              "GTA-X-Neon-RGB-Leve-1.html",
-              "GTA-X-Neon-RGB-Leve.html",
-              "GTA.X2D.html"
-          ]
-
-          origem = None
-          for nome in preferidos:
-              arquivo = Path(nome)
-              if arquivo.is_file():
-                  origem = arquivo
-                  break
+          # O L2X deve usar este arquivo. Não escolher Index.html antigo do Distrito X.
+          candidatos = [Path("god2d.html"), Path("God2D.html")]
+          origem = next((p for p in candidatos if p.is_file()), None)
 
           if origem is None:
-              arquivos = sorted(p for p in Path(".").glob("*.html") if p.is_file())
-              if arquivos:
-                  origem = arquivos[0]
-
-          if origem is None:
-              print("ERRO: Nenhum HTML encontrado!")
+              print("ERRO: god2d.html não foi encontrado no repositório!")
+              print("Envie o HTML do L2X com o nome exato: god2d.html")
               sys.exit(1)
 
           destino = Path("index.html")
-          if origem.resolve() != destino.resolve():
-              shutil.copy2(origem, destino)
+          shutil.copy2(origem, destino)
 
           html = destino.read_text(encoding="utf-8", errors="ignore")
           default_url = "https://reinos-de-aco-server.onrender.com"
-          html = html.replace("https://seu-servidor.onrender.com", default_url)
-          if "DEFAULT_SERVER_1" not in html:
-              html = html.replace(
-                  "(localStorage.getItem('gtax_server_1') || localStorage.getItem('gtax_mp_url') || '').trim()",
-                  f"(localStorage.getItem('gtax_server_1') || localStorage.getItem('gtax_mp_url') || '{default_url}').trim()"
-              )
-          destino.write_text(html, encoding="utf-8")
 
-          print(f"HTML principal configurado: {origem} -> index.html")
+          # Garante que o APK saiba qual servidor online deve usar.
+          html = re.sub(
+              r"const\s+SERVIDOR_PADRAO\s*=\s*(['\"]).*?\1\s*;",
+              "const SERVIDOR_PADRAO = '" + default_url + "';",
+              html,
+              count=1,
+          )
+
+          # Mantém o nome do jogo como L2X na tela e no título do WebView.
+          html = html.replace("<title>Projeto GoD 2D — versão de teste</title>", "<title>L2X — versão de teste</title>")
+          html = html.replace("<h1>Projeto GoD 2D</h1>", "<h1>L2X</h1>")
+
+          if "reinos-de-aco-server.onrender.com" not in html:
+              print("ERRO: não foi possível configurar o endereço do servidor no HTML.")
+              sys.exit(1)
+
+          destino.write_text(html, encoding="utf-8")
+          print(f"HTML do L2X configurado: {origem} -> index.html")
           PY
 
-      - name: Criar projeto Android
+          test -s index.html
+          grep -n "SERVIDOR_PADRAO" index.html || true
+          grep -n "<h1>L2X</h1>" index.html || true
+
+      - name: Criar projeto Android do L2X
         run: |
-          cordova create app com.elias.gtax "Distrito X City"
+          cordova create app com.elias.l2x "L2X"
 
           rm -rf app/www/*
-          cp -a "$RUNNER_TEMP/gtax-www/." app/www/
+          cp -a "$RUNNER_TEMP/l2x-www/." app/www/
 
           test -s app/www/index.html
-
           echo "Arquivos copiados para o Cordova:"
           find app/www -maxdepth 2 -type f | sort
 
-      - name: Configurar permissões de rede e ícone Distrito X City
+      - name: Configurar rede, WebView e ícone do L2X
         run: |
           mkdir -p app/res
 
@@ -113,30 +108,41 @@ jobs:
 
           config = Path("app/config.xml")
           content = config.read_text(encoding="utf-8")
+          content = content.replace('android-packageName="com.elias.gtax"', 'android-packageName="com.elias.l2x"')
+          content = content.replace('id="com.elias.gtax"', 'id="com.elias.l2x"')
+          content = content.replace('<name>Distrito X City</name>', '<name>L2X</name>')
 
           extras = [
               '    <access origin="*" />',
               '    <allow-navigation href="*" />',
               '    <allow-intent href="http://*/*" />',
-              '    <allow-intent href="https://*/*" />'
+              '    <allow-intent href="https://*/*" />',
+              '    <preference name="DisallowOverscroll" value="true" />',
+              '    <preference name="AndroidInsecureFileModeEnabled" value="true" />',
+              '    <preference name="AllowInlineMediaPlayback" value="true" />'
           ]
           for line in extras:
-              tag = line.strip().split()[0]
-              if tag not in content:
-                  content = content.replace("</widget>", f"{line}\n</widget>")
+              if line.strip() not in content:
+                  content = content.replace('</widget>', line + '\n</widget>')
 
-          candidates = [Path("icon.png"), Path("icone.png")]
+          # O Cordova Android já inclui INTERNET, mas esta declaração explícita
+          # garante a permissão no manifesto final.
+          permission = '    <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" xmlns:android="http://schemas.android.com/apk/res/android">\n        <uses-permission android:name="android.permission.INTERNET" />\n    </edit-config>'
+          if 'android.permission.INTERNET' not in content:
+              content = content.replace('</widget>', permission + '\n</widget>')
+
+          candidates = [Path("icon.png"), Path("icone.png"), Path("l2x.png")]
           icon = next((p for p in candidates if p.is_file()), None)
           if icon:
               shutil.copy2(icon, "app/res/icon.png")
               if 'src="res/icon.png"' not in content:
-                  content = content.replace("</widget>", '    <icon src="res/icon.png" />\n</widget>')
-              print("Ícone Distrito X City configurado!")
+                  content = content.replace('</widget>', '    <icon src="res/icon.png" />\n</widget>')
+              print("Ícone do L2X configurado!")
           else:
-              print("Aviso: ícone não encontrado.")
+              print("Aviso: ícone não encontrado; será usado o ícone padrão.")
 
           config.write_text(content, encoding="utf-8")
-          print("Permissões de rede configuradas no config.xml")
+          print("Configuração do L2X concluída.")
           PY
 
       - name: Instalar plataforma Android
@@ -144,14 +150,14 @@ jobs:
           cd app
           cordova platform add android@13.0.0
 
-      - name: Compilar APK
+      - name: Compilar APK do L2X
         run: |
           cd app
           cordova build android --debug
 
-      - name: Disponibilizar APK
+      - name: Disponibilizar APK do L2X
         uses: actions/upload-artifact@v4
         with:
-          name: DISTRITO-X-CITY-2.0-APK
+          name: L2X-APK
           path: app/platforms/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
