@@ -136,12 +136,6 @@ jobs:
               if line.strip() not in content:
                   content = content.replace('</widget>', line + '\n</widget>')
 
-          # O Cordova Android já inclui INTERNET, mas esta declaração explícita
-          # garante a permissão no manifesto final.
-          permission = '    <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" xmlns:android="http://schemas.android.com/apk/res/android">\n        <uses-permission android:name="android.permission.INTERNET" />\n    </edit-config>'
-          if 'android.permission.INTERNET' not in content:
-              content = content.replace('</widget>', permission + '\n</widget>')
-
           candidates = [Path("icon.png"), Path("icone.png"), Path("l2x.png")]
           icon = next((p for p in candidates if p.is_file()), None)
           if icon:
