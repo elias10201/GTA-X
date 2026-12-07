@@ -234,7 +234,7 @@ const NUCLEO = (function () {
   const TILE = 32;
   const RAIO = 9;                 // raio de colisão das entidades (px)
   const MAX_PERSONAGENS = 7;
-  const NIVEL_MAX = 20;           // teto desta versão de teste
+  const NIVEL_MAX = 85;           // Awakening no 85 (o GoD vai até o 99; níveis 86–99 entram depois)
   const VISAO = 26 * TILE;        // área de interesse enviada a cada jogador
 
   // ---- Catálogo GoD Lindvior (raças e classes iniciais) ----
@@ -282,15 +282,60 @@ const NUCLEO = (function () {
     ['scavenger', 'Scavenger', 'dwarven_fighter'], ['artisan', 'Artisan', 'dwarven_fighter'],
     ['trooper', 'Trooper', 'kamael_male_soldier'], ['warder', 'Warder', 'kamael_female_soldier'],
   ];
+  // 2ª troca (nível 40)
+  const TROCA_2 = [
+    ['gladiator', 'Gladiator', 'warrior'], ['warlord', 'Warlord', 'warrior'], ['paladin', 'Paladin', 'human_knight'], ['dark_avenger', 'Dark Avenger', 'human_knight'],
+    ['treasure_hunter', 'Treasure Hunter', 'rogue'], ['hawkeye', 'Hawkeye', 'rogue'],
+    ['sorcerer', 'Sorcerer', 'wizard'], ['necromancer', 'Necromancer', 'wizard'], ['warlock', 'Warlock', 'wizard'], ['bishop', 'Bishop', 'cleric'], ['prophet', 'Prophet', 'cleric'],
+    ['temple_knight', 'Temple Knight', 'elven_knight'], ['swordsinger', 'Swordsinger', 'elven_knight'], ['plainswalker', 'Plainswalker', 'elven_scout'], ['silver_ranger', 'Silver Ranger', 'elven_scout'],
+    ['spellsinger', 'Spellsinger', 'elven_wizard'], ['elemental_summoner', 'Elemental Summoner', 'elven_wizard'], ['elven_elder', 'Elven Elder', 'elven_oracle'],
+    ['shillien_knight', 'Shillien Knight', 'palus_knight'], ['bladedancer', 'Bladedancer', 'palus_knight'], ['abyss_walker', 'Abyss Walker', 'assassin'], ['phantom_ranger', 'Phantom Ranger', 'assassin'],
+    ['spellhowler', 'Spellhowler', 'dark_wizard'], ['phantom_summoner', 'Phantom Summoner', 'dark_wizard'], ['shillien_elder', 'Shillien Elder', 'shillien_oracle'],
+    ['destroyer', 'Destroyer', 'orc_raider'], ['tyrant', 'Tyrant', 'orc_monk'], ['overlord', 'Overlord', 'orc_shaman'], ['warcryer', 'Warcryer', 'orc_shaman'],
+    ['bounty_hunter', 'Bounty Hunter', 'scavenger'], ['warsmith', 'Warsmith', 'artisan'],
+    ['berserker', 'Berserker', 'trooper'], ['soul_breaker_m', 'Soul Breaker', 'trooper'], ['soul_breaker_f', 'Soul Breaker', 'warder'], ['arbalester', 'Arbalester', 'warder'],
+  ];
+  // 3ª troca (nível 76)
+  const TROCA_3 = [
+    ['duelist', 'Duelist', 'gladiator'], ['dreadnought', 'Dreadnought', 'warlord'], ['phoenix_knight', 'Phoenix Knight', 'paladin'], ['hell_knight', 'Hell Knight', 'dark_avenger'],
+    ['adventurer', 'Adventurer', 'treasure_hunter'], ['sagittarius', 'Sagittarius', 'hawkeye'], ['archmage', 'Archmage', 'sorcerer'], ['soultaker', 'Soultaker', 'necromancer'],
+    ['arcana_lord', 'Arcana Lord', 'warlock'], ['cardinal', 'Cardinal', 'bishop'], ['hierophant', 'Hierophant', 'prophet'],
+    ['evas_templar', "Eva's Templar", 'temple_knight'], ['sword_muse', 'Sword Muse', 'swordsinger'], ['wind_rider', 'Wind Rider', 'plainswalker'],
+    ['moonlight_sentinel', 'Moonlight Sentinel', 'silver_ranger'], ['mystic_muse', 'Mystic Muse', 'spellsinger'], ['elemental_master', 'Elemental Master', 'elemental_summoner'],
+    ['evas_saint', "Eva's Saint", 'elven_elder'], ['shillien_templar', 'Shillien Templar', 'shillien_knight'], ['spectral_dancer', 'Spectral Dancer', 'bladedancer'],
+    ['ghost_hunter', 'Ghost Hunter', 'abyss_walker'], ['ghost_sentinel', 'Ghost Sentinel', 'phantom_ranger'], ['storm_screamer', 'Storm Screamer', 'spellhowler'],
+    ['spectral_master', 'Spectral Master', 'phantom_summoner'], ['shillien_saint', 'Shillien Saint', 'shillien_elder'], ['titan', 'Titan', 'destroyer'],
+    ['grand_khavatari', 'Grand Khavatari', 'tyrant'], ['dominator', 'Dominator', 'overlord'], ['doomcryer', 'Doomcryer', 'warcryer'],
+    ['fortune_seeker', 'Fortune Seeker', 'bounty_hunter'], ['maestro', 'Maestro', 'warsmith'], ['doombringer', 'Doombringer', 'berserker'],
+    ['soul_hound_m', 'Soul Hound', 'soul_breaker_m'], ['soul_hound_f', 'Soul Hound', 'soul_breaker_f'], ['trickster', 'Trickster', 'arbalester'],
+  ];
+  // Awakening (nível 85): 8 grupos, 34 classes despertadas (Soul Hound masculino e feminino viram a mesma: Feoh Soulhound)
+  const GRUPOS_AWAKENING = {
+    Sigel: ['phoenix_knight', 'hell_knight', 'evas_templar', 'shillien_templar'],
+    Tyrr: ['duelist', 'dreadnought', 'titan', 'grand_khavatari', 'maestro', 'doombringer'],
+    Othell: ['adventurer', 'wind_rider', 'ghost_hunter', 'fortune_seeker'],
+    Yul: ['sagittarius', 'moonlight_sentinel', 'ghost_sentinel', 'trickster'],
+    Feoh: ['archmage', 'soultaker', 'mystic_muse', 'storm_screamer', 'soul_hound_m', 'soul_hound_f'],
+    Iss: ['hierophant', 'sword_muse', 'spectral_dancer', 'dominator', 'doomcryer'],
+    Wynn: ['arcana_lord', 'elemental_master', 'spectral_master'],
+    Aeore: ['cardinal', 'evas_saint', 'shillien_saint'],
+  };
   const NIVEL_TROCA = [20, 40, 76, 85];
-  for (const [id, nome, pai] of TROCA_1) {
+  const ETAPA_TROCA = ['1ª troca de classe', '2ª troca de classe', '3ª troca de classe', 'Awakening'];
+  const novaClasse = (id, nome, pai, n, extra) => {
     const p = CLASSES[pai];
-    CLASSES[id] = { nome, raca: p.raca, base: p.base, sexo: p.sexo, atr: p.atr, pai, profissao: 1, nivelTroca: NIVEL_TROCA[0] };
+    CLASSES[id] = Object.assign({ nome, raca: p.raca, base: p.base, sexo: p.sexo, atr: p.atr, pai, profissao: n, nivelTroca: NIVEL_TROCA[n - 1] }, extra || {});
+  };
+  for (const [id, nome, pai] of TROCA_1) novaClasse(id, nome, pai, 1);
+  for (const [id, nome, pai] of TROCA_2) novaClasse(id, nome, pai, 2);
+  for (const [id, nome, pai] of TROCA_3) novaClasse(id, nome, pai, 3);
+  for (const g in GRUPOS_AWAKENING) for (const pai of GRUPOS_AWAKENING[g]) {
+    const nome = g + ' ' + (pai.indexOf('soul_hound') === 0 ? 'Soulhound' : CLASSES[pai].nome);
+    novaClasse('aw_' + pai, nome, pai, 4, { grupo: g });
   }
   const proximasClasses = classe => Object.keys(CLASSES).filter(k => CLASSES[k].pai === classe);
-  // XP total para chegar a cada nível (tabela clássica, a conferir). Índice = nível.
-  const XP = [0, 0, 68, 364, 1169, 2885, 6039, 11288, 19424, 31379, 48230, 71203, 101678,
-    141194, 191455, 254331, 331868, 426289, 540001, 675597, 835863];
+  // XP total para chegar a cada nível (tabela oficial a partir do Awakening/GoD, níveis 1–85). Índice = nível.
+  const XP = [0, 0, 68, 363, 1168, 2884, 6038, 11287, 19423, 31378, 48229, 71202, 101677, 141193, 191454, 254330, 331867, 426288, 540000, 675596, 835862, 920357, 1015431, 1123336, 1246808, 1389235, 1554904, 1749413, 1980499, 2260321, 2634751, 2844287, 3093068, 3389496, 3744042, 4169902, 4683988, 5308556, 6074376, 7029248, 8342182, 8718976, 9289560, 9991807, 10856075, 11920512, 13233701, 14858961, 16882633, 19436426, 22977080, 24605660, 26635948, 29161263, 32298229, 36193556, 41033917, 47093035, 54711546, 64407353, 77947292, 85775204, 95595386, 107869713, 123174171, 142229446, 165944812, 195677269, 233072222, 280603594, 335732975, 383597045, 442752112, 516018015, 606913902, 719832095, 860289228, 1035327669, 1259458516, 1534688053, 1909610088, 2342785974, 2861857696, 3478378664, 4211039578, 5078544041];
   // Monstros PROVISÓRIOS — os monstros reais da área inicial de GoD entram após a pesquisa.
   const MONSTROS = {
     goblin:  { nome: 'Goblin', niveis: [1, 2], hp: 55, pAtk: 7, pDef: 18, xp: { 1: 26, 2: 40 },
@@ -1123,14 +1168,15 @@ const NUCLEO = (function () {
         info: ITENS[id].info, nivelMin: ITENS[id].nivelMin || 0 }));
       if (npc.chave === 'mestre') {
         const atual = CLASSES[j.p.classe], prox = proximasClasses(j.p.classe);
-        if (!prox.length) resp.texto = 'Você já é ' + atual.nome + '. As próximas trocas (nível 40, 76 e Awakening no 85) entram logo nesta etapa.';
+        if (!prox.length) resp.texto = 'Você já é ' + atual.nome + '. ' + (atual.profissao === 4 ? 'Você já despertou: não há mais trocas de classe.' : 'Não há outra classe neste caminho por enquanto.');
         else {
           const nivel = CLASSES[prox[0]].nivelTroca;
           if (j.p.nivel < nivel) resp.texto = 'Você é ' + atual.nome + ' (nível ' + j.p.nivel + '). Volte no nível ' + nivel + ' para escolher entre: ' +
             prox.map(k => CLASSES[k].nome).join(', ') + '.';
           else {
-            resp.texto = 'Você chegou ao nível ' + nivel + '. Escolha com cuidado: a classe define o seu caminho daqui para frente.';
-            resp.classes = prox.map(k => ({ id: k, nome: CLASSES[k].nome, tipo: CLASSES[k].base === 'mystic' ? 'Místico' : 'Lutador' }));
+            const etapa = ETAPA_TROCA[CLASSES[prox[0]].profissao - 1];
+            resp.texto = 'Você chegou ao nível ' + nivel + ' (' + etapa + '). ' + (prox.length > 1 ? 'Escolha com cuidado: a classe define o seu caminho daqui para frente.' : 'Este é o próximo passo do seu caminho.');
+            resp.classes = prox.map(k => ({ id: k, nome: CLASSES[k].nome, tipo: CLASSES[k].base === 'mystic' ? 'Místico' : 'Lutador', etapa }));
           }
         }
       }
@@ -1187,7 +1233,7 @@ const NUCLEO = (function () {
       j.a = atributos(j.p);
       salvarJogador(j);
       enviar(j.sid, { t: 'eu', eu: dadosEu(j) });
-      enviar(j.sid, { t: 'chat', canal: 'sistema', texto: 'Parabéns! Agora você é ' + c.nome + '.' });
+      enviar(j.sid, { t: 'chat', canal: 'sistema', texto: (c.profissao === 4 ? 'Você despertou! Agora você é ' : 'Parabéns! Agora você é ') + c.nome + '.' });
       evArea(j, { k: 'n', id: j.id, v: j.p.nivel, cl: c.nome });
       sujo = true;
     }
@@ -1400,7 +1446,7 @@ const NUCLEO = (function () {
   }
 
   return {
-    VERSAO, TILE, RAIO, MAX_PERSONAGENS, NIVEL_MAX, RACAS, ORDEM_RACAS, CLASSES, ITENS, LOJA, TROCA_1, NIVEL_TROCA, proximasClasses, XP, MONSTROS, POCAO, REGIOES, ORDEM_REGIOES, ORDEM_CASTELOS, ORDEM_INTERIORES, ORDEM_MAPAS,
+    VERSAO, TILE, RAIO, MAX_PERSONAGENS, NIVEL_MAX, XP, RACAS, ORDEM_RACAS, CLASSES, ITENS, LOJA, TROCA_1, TROCA_2, TROCA_3, GRUPOS_AWAKENING, NIVEL_TROCA, proximasClasses, MONSTROS, POCAO, REGIOES, ORDEM_REGIOES, ORDEM_CASTELOS, ORDEM_INTERIORES, ORDEM_MAPAS,
     CHAO, OBJ, gerarMapa, andavel, linhaLivre, visaoLivre, moverColisao, atributos, direcao, criarMundo,
   };
 })();
@@ -2594,7 +2640,7 @@ const REDE = (function () {
   const agoraS = () => performance.now() / 1000;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Versão deste arquivo (carimbada na montagem); o servidor compara com a dele em /god/api/version.
-  const VERSAO_CLIENTE='f2bccdad2223';
+  const VERSAO_CLIENTE='2a6401a7a67c';
   // Opcional: endereço do seu servidor (ex.: 'https://meujogo.onrender.com') para a cópia offline/APK
   // conectar online e procurar atualizações. Deixe vazio para usar só o endereço que abriu a página.
   const SERVIDOR_PADRAO = '';
@@ -2890,7 +2936,7 @@ const REDE = (function () {
     }
     for (const c of m.classes || []) {
       const b = document.createElement('button');
-      b.innerHTML = esc(c.nome) + '<small>' + esc(c.tipo) + ' · 1ª troca de classe</small>';
+      b.innerHTML = esc(c.nome) + '<small>' + esc(c.tipo) + ' · ' + esc(c.etapa || 'troca de classe') + '</small>';
       b.dataset.classe = c.id;
       b.onclick = () => {
         // dois toques: o primeiro pede confirmação (a escolha não pode ser desfeita)
