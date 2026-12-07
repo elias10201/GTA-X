@@ -84,6 +84,13 @@ table.atr th{color:#bfae92;font-weight:600}
 #btnChat{left:calc(max(14px,env(safe-area-inset-left)) + clamp(112px,31vh,150px) + 14px);bottom:18px}
 #btnAtaque{right:max(14px,env(safe-area-inset-right));bottom:16px;width:clamp(78px,23vh,104px);height:clamp(78px,23vh,104px)}
 #btnAtaque svg{width:64%;height:64%}
+#barraSkills{position:absolute;right:calc(max(14px,env(safe-area-inset-right)) + clamp(78px,23vh,104px) + 14px);bottom:16px;display:flex;gap:8px;align-items:flex-end}
+#barraSkills button{position:relative;width:clamp(46px,14vh,58px);height:clamp(46px,14vh,58px);border-radius:12px;border:3px solid #0b0b0b;background:radial-gradient(circle at 40% 35%,#3d4a6a,#1a2030);color:#fff;font-size:10px;font-weight:700;line-height:1.05;padding:2px;box-shadow:0 3px 8px rgba(0,0,0,.55);touch-action:none;overflow:hidden}
+#barraSkills button.fisico{background:radial-gradient(circle at 40% 35%,#7a4a2a,#2a1408)}
+#barraSkills button.cura{background:radial-gradient(circle at 40% 35%,#2f7a4a,#0e2a18)}
+#barraSkills button i{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.65);height:0}
+#barraSkills button small{position:absolute;right:3px;top:2px;font-size:9px;color:#9fd0ff}
+#missaoHud{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(100px + 52px);max-width:200px;background:rgba(0,0,0,.55);border:1px solid #6a5a30;border-radius:6px;padding:3px 7px;font-size:11px;color:#ffe9a8}
 #btnPocao{right:calc(max(14px,env(safe-area-inset-right)) + 12px);bottom:calc(16px + clamp(78px,23vh,104px) + 10px);width:clamp(50px,15vh,64px);height:clamp(50px,15vh,64px)}
 #btnPocao svg{width:62%;height:62%}
 #qtdPocao{position:absolute;right:-4px;bottom:-4px;background:#000;color:#fff;border-radius:50%;width:22px;height:22px;font-size:13px;line-height:22px;text-align:center;border:2px solid #fff}
@@ -103,6 +110,36 @@ table.atr th{color:#bfae92;font-weight:600}
 .destinos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-top:8px}
 .destinos button{padding:7px 4px;border-radius:6px;border:1px solid #6b5636;background:#1c1520;color:#f1e6cf;font-size:13px;font-weight:600;line-height:1.2}
 .destinos button small{display:block;font-size:10px;color:#bfae92;font-weight:400}
+#janelaLoja{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(96vw,780px);height:min(94vh,94dvh,420px);z-index:40;display:flex;flex-direction:column;
+  background:linear-gradient(#1c1812,#100d09);border:2px solid #8a6a2a;border-radius:8px;box-shadow:0 0 0 1px #000,0 10px 30px rgba(0,0,0,.7);color:#e8dcc0;font-size:13px}
+#janelaLoja.oculto{display:none}
+.ljTopo{display:flex;align-items:center;gap:10px;padding:6px 10px;background:linear-gradient(#3a2c14,#221a0c);border-bottom:1px solid #8a6a2a;border-radius:6px 6px 0 0}
+.ljTopo b{font-family:Georgia,serif;font-size:16px;color:#ffd98a;flex:1}
+#ljAdena{color:#ffd84a;font-weight:700}
+#ljFechar{background:#4a1a12;border:1px solid #a0503a;color:#ffd0c0;border-radius:4px;width:30px;height:26px;font-size:15px}
+.ljAbas{display:flex;gap:4px;padding:5px 8px 0}
+.ljAbas button{background:#2a2216;border:1px solid #5a4a2a;border-bottom:none;color:#bfae8a;padding:4px 12px;border-radius:5px 5px 0 0;font-size:12px}
+.ljAbas button.ativa{background:#3e3220;color:#ffe2a0;border-color:#a8843a}
+.ljCorpo{flex:1;display:flex;gap:6px;padding:0 8px 8px;min-height:0}
+.ljLista{flex:0 0 46%;overflow-y:auto;background:#0e0b08;border:1px solid #5a4a2a;border-radius:0 4px 4px 4px}
+.ljItem{display:flex;align-items:center;gap:8px;padding:4px 6px;border-bottom:1px solid #2a2216;cursor:pointer}
+.ljItem.sel{background:linear-gradient(90deg,#4a3818,#2a2010);outline:1px solid #c8a050}
+.ljItem canvas{width:40px;height:40px;background:radial-gradient(#3a3020,#1a140c);border:1px solid #6a5630;border-radius:4px;image-rendering:pixelated;flex:0 0 auto}
+.ljItem .nm{flex:1;line-height:1.2}
+.ljItem .nm small{display:block;color:#9a8a6a;font-size:10px}
+.ljItem .pr{color:#ffd84a;font-weight:700;font-size:12px;text-align:right;white-space:nowrap}
+.ljItem .pr.falta{color:#c06a5a}
+.ljDetalhe{flex:1;overflow-y:auto;background:#14100b;border:1px solid #5a4a2a;border-radius:4px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.ljPrev{display:flex;gap:10px;align-items:center}
+.ljPrev canvas{width:96px;height:120px;background:radial-gradient(circle at 50% 70%,#3e3424,#120e09);border:1px solid #8a6a2a;border-radius:6px;image-rendering:pixelated;flex:0 0 auto}
+.ljPrev h4{margin:0;font-family:Georgia,serif;font-size:16px;color:#ffe2a0}
+.ljPrev p{margin:3px 0 0;color:#a89878;font-size:11px}
+.ljStats{display:grid;grid-template-columns:1fr auto;gap:2px 10px;background:#0e0b08;border:1px solid #3a3020;border-radius:4px;padding:5px 8px}
+.ljStats span{color:#a89878}.ljStats b{color:#9fe08a;text-align:right}
+.ljPreco{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+.ljPreco b{color:#ffd84a;font-size:15px}
+.ljComprar{background:linear-gradient(#b8862b,#7a5418);border:1px solid #ffd98a;color:#fff6dc;font-weight:700;border-radius:5px;padding:7px 18px;font-size:14px}
+.ljComprar:disabled{filter:grayscale(1);opacity:.6}
 #dialogo{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto}
 .grade{display:inline-block;background:#7a5a20;color:#ffe9a8;border-radius:3px;padding:0 4px;font-size:10px;font-weight:700;margin-left:3px}
 .secao{margin:10px 0 4px;font-size:13px;color:#ffd27a}
@@ -145,6 +182,8 @@ table.atr th{color:#bfae92;font-weight:600}
     <svg viewBox="0 0 100 100" aria-hidden="true"><g fill="rgba(255,255,255,.75)"><path d="M50 7 L58 19 L42 19Z"/><path d="M50 93 L58 81 L42 81Z"/><path d="M7 50 L19 42 L19 58Z"/><path d="M93 50 L81 42 L81 58Z"/></g></svg>
     <div id="joyPino"></div>
   </div>
+  <div id="barraSkills"></div>
+  <div id="missaoHud" class="oculto"></div>
   <button id="btnPocao" class="redondo" aria-label="Usar poção">
     <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="12" y="3" width="8" height="5" rx="1" fill="#b07a45" stroke="#2a1a0c"/><path d="M13 8h6v5c4 1.5 7 5 7 9a10 10 0 0 1-20 0c0-4 3-7.5 7-9z" fill="#e3252b" stroke="#2a0c0c" stroke-width="1.5"/><path d="M10 18c1-2 3-3.5 5-4" stroke="#ff9a9a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
     <b id="qtdPocao">5</b><i id="esperaPocao"></i>
@@ -212,6 +251,14 @@ table.atr th{color:#bfae92;font-weight:600}
   <div id="ppConteudo"></div>
   <p class="nota">Atributos base: valores clássicos a conferir. Fórmulas de combate: provisórias até a Etapa 3.</p>
   <div class="linha"><button id="btnTelaCheia" class="botao sec">Tela cheia</button><button id="btnTrocar" class="botao sec">Trocar personagem</button><button id="btnFecharPP" class="botao">Fechar</button></div>
+</div>
+<div id="janelaLoja" class="oculto">
+  <div class="ljTopo"><b id="ljTitulo">Loja</b><span id="ljAdena"></span><button id="ljFechar" aria-label="Fechar">✕</button></div>
+  <div class="ljAbas" id="ljAbas"></div>
+  <div class="ljCorpo">
+    <div class="ljLista" id="ljLista"></div>
+    <div class="ljDetalhe" id="ljDetalhe"></div>
+  </div>
 </div>
 <div id="dialogo" class="janela oculto"><h3 id="dlgNome"></h3><p id="dlgTexto"></p><div id="dlgDestinos" class="destinos"></div><div class="linha"><button id="btnFecharDlg" class="botao">Fechar</button></div></div>
 <div id="painelMorte" class="janela oculto"><h3>Você morreu</h3><p>Os monstros perderam o interesse em você. Volte para a vila para se recuperar.</p><div class="linha"><button id="btnReviver" class="botao">Voltar para a vila</button></div></div>
@@ -343,6 +390,28 @@ const NUCLEO = (function () {
     batedor: { nome: 'Goblin Batedor', niveis: [3, 4, 5], hp: 90, pAtk: 11, pDef: 22, xp: { 3: 85, 4: 120, 5: 160 },
                vel: 88, alcance: 34, intervalo: 1.3, agressivo: true, visao: 4 * TILE, raio: 9 },
   };
+  // Monstros dos níveis 4–20 (desenho e nomes nossos; números PROVISÓRIOS até a etapa de monstros reais)
+  const xpNivel = n => Math.round(26 * Math.pow(n, 2.15));
+  const novoMonstro = (id, nome, niveis, base, extra) => {
+    const xp = {}; for (const n of niveis) xp[n] = xpNivel(n);
+    MONSTROS[id] = Object.assign({ nome, niveis, xp, vel: 80, alcance: 34, intervalo: 1.35, agressivo: false, visao: 0, raio: 10 }, base, extra || {});
+  };
+  novoMonstro('kobold', 'Kobold Escavador', [4, 5, 6], { hp: 120, pAtk: 13, pDef: 26 });
+  novoMonstro('esqueleto', 'Esqueleto Guerreiro', [8, 9, 10, 11], { hp: 190, pAtk: 20, pDef: 36 }, { agressivo: true, visao: 4 * TILE });
+  novoMonstro('orc', 'Orc Saqueador', [12, 13, 14, 15], { hp: 300, pAtk: 30, pDef: 52 }, { agressivo: true, visao: 4 * TILE, vel: 90 });
+  novoMonstro('golem', 'Golem de Pedra', [16, 17, 18, 19, 20], { hp: 520, pAtk: 42, pDef: 80 }, { vel: 55, intervalo: 1.8, raio: 13 });
+  // materiais que caem (usados na troca por roupas e armas)
+  const MATERIAIS = {
+    retalho: { nome: 'Retalho de Couro', de: ['goblin', 'batedor', 'kobold'] },
+    osso:    { nome: 'Osso Antigo', de: ['esqueleto'] },
+    ferro:   { nome: 'Fragmento de Ferro', de: ['orc'] },
+    pedra:   { nome: 'Núcleo de Pedra', de: ['golem'] },
+  };
+  const CHANCE_MATERIAL = 0.4;
+  const NOME_AREA = { goblin: 'Campo dos Goblins', batedor: 'Acampamento Goblin', kobold: 'Toca dos Kobolds', esqueleto: 'Ruínas Antigas',
+    orc: 'Acampamento Orc', golem: 'Pedreira dos Golems' };
+  // monstros das áreas em volta de cada castelo (por enquanto Gludio e Dion têm os novos; os outros seguem com os de teste)
+  const CACA_CASTELO = { gludio: ['orc', 'golem'], dion: ['esqueleto', 'orc'] };
   // Cidades da versão Lindvior: nova Talking Island, Floran e as cidades dos 9 territórios com castelo.
   // Os layouts são PROVISÓRIOS (desenho próprio); a geografia real ainda será pesquisada.
   const REGIOES = {
@@ -383,8 +452,54 @@ const NUCLEO = (function () {
     oath_robe:  { nome: 'Oath Robe', grade: 'D', tipo: 'armadura', estilo: 'robe', preco: 2400, nivelMin: 20,
       bonus: { pDef: 20, mDef: 12, mAtkPct: 0.10, mpPct: 0.15 }, info: 'Robe: pouca P.Def, + M.Def, M.Atk e MP. Para magos e bispos.' },
     pocao_hp:   { nome: 'Poção de HP', tipo: 'pocao', preco: 40, info: 'Recupera HP aos poucos.' },
+    // armas grade D (modelos nossos, um por raça + adaga e cajado para todos). Bônus e preços PROVISÓRIOS.
+    oath_greatsword: { nome: 'Oath Greatsword', grade: 'D', tipo: 'arma', modelo: 'espadao', raca: 'Human', preco: 2800, nivelMin: 20,
+      bonus: { pAtk: 38 }, info: 'Espada larga humana, golpes fortes.' },
+    oath_bow:        { nome: 'Oath Elven Bow', grade: 'D', tipo: 'arma', modelo: 'arco', raca: 'Elf', preco: 2800, nivelMin: 20,
+      bonus: { pAtk: 34, arco: 7 * TILE, intervaloMul: 1.25 }, info: 'Arco élfico: ataca de longe (flechas).' },
+    oath_twinblades: { nome: 'Oath Twin Blades', grade: 'D', tipo: 'arma', modelo: 'duais', raca: 'Dark Elf', preco: 2800, nivelMin: 20,
+      bonus: { pAtk: 30, intervaloMul: 0.8 }, info: 'Lâminas curvas duplas: ataques rápidos.' },
+    oath_waraxe:     { nome: 'Oath War Axe', grade: 'D', tipo: 'arma', modelo: 'machado', raca: 'Orc', preco: 2800, nivelMin: 20,
+      bonus: { pAtk: 37, critico: 0.02 }, info: 'Machado de guerra orc.' },
+    oath_fists:      { nome: 'Oath Iron Fists', grade: 'D', tipo: 'arma', modelo: 'punhos', raca: 'Orc', preco: 2600, nivelMin: 20,
+      bonus: { pAtk: 29, intervaloMul: 0.82 }, info: 'Punhos de ferro orc: socos rápidos.' },
+    oath_hammer:     { nome: 'Oath Rune Hammer', grade: 'D', tipo: 'arma', modelo: 'martelo', raca: 'Dwarf', preco: 2800, nivelMin: 20,
+      bonus: { pAtk: 37, pDef: 6 }, info: 'Martelo rúnico anão, pesado e firme.' },
+    oath_rapier:     { nome: 'Oath Rapier', grade: 'D', tipo: 'arma', modelo: 'rapieira', raca: 'Kamael', preco: 2800, nivelMin: 20,
+      bonus: { pAtk: 31, critico: 0.04 }, info: 'Espada fina kamael, precisa.' },
+    oath_dagger:     { nome: 'Oath Dagger', grade: 'D', tipo: 'arma', modelo: 'adaga', raca: 'Todas', preco: 2400, nivelMin: 20,
+      bonus: { pAtk: 26, critico: 0.08, intervaloMul: 0.85 }, info: 'Adaga: muito crítico. Para Rogue, Assassin e afins.' },
+    oath_staff:      { nome: 'Oath Staff', grade: 'D', tipo: 'arma', modelo: 'cajado_d', raca: 'Todas', preco: 2600, nivelMin: 20,
+      bonus: { pAtk: 10, mAtk: 30 }, info: 'Cajado: + M.Atk para magos, bispos e xamãs.' },
   };
-  const LOJA = ['pocao_hp', 'oath_heavy', 'oath_light', 'oath_robe'];
+  const LOJA = ['pocao_hp', 'oath_heavy', 'oath_light', 'oath_robe', 'oath_greatsword', 'oath_bow', 'oath_twinblades', 'oath_waraxe',
+    'oath_fists', 'oath_hammer', 'oath_rapier', 'oath_dagger', 'oath_staff'];
+  // troca de materiais por equipamento (alternativa à adena)
+  const TROCAS = [
+    { item: 'oath_heavy', pede: { ferro: 30, pedra: 20 } }, { item: 'oath_light', pede: { retalho: 30, osso: 20 } },
+    { item: 'oath_robe', pede: { osso: 30, retalho: 20 } }, { item: 'oath_greatsword', pede: { ferro: 25, osso: 15 } },
+    { item: 'oath_bow', pede: { retalho: 25, osso: 15 } }, { item: 'oath_staff', pede: { osso: 25, pedra: 10 } },
+  ];
+  // buffs do Assistente de Novatos (até o nível 39). Efeitos APROXIMADOS; valores exatos na etapa de skills.
+  const BUFFS = {
+    wind_walk:  { nome: 'Wind Walk', vel: 20 }, shield: { nome: 'Shield', pDefPct: 0.08 }, might: { nome: 'Might', pAtkPct: 0.08 },
+    empower:    { nome: 'Empower', mAtkPct: 0.25 }, bless_body: { nome: 'Bless the Body', hpPct: 0.1 },
+  };
+  const DURACAO_BUFF = 20 * 60, NIVEL_MAX_NOVATO = 39;
+  // skills iniciais (nomes do Lineage 2; números APROXIMADOS até a etapa de skills)
+  const SKILLS = {
+    power_strike: { nome: 'Power Strike', tipo: 'fisico', mp: 8, recarga: 8, mult: 1.7, extra: 12, alcance: 0, para: 'lutador' },
+    wind_strike:  { nome: 'Wind Strike', tipo: 'magia', mp: 10, recarga: 5, mult: 2.4, extra: 10, para: 'mistico' },
+    self_heal:    { nome: 'Self Heal', tipo: 'cura', mp: 15, recarga: 12, cura: 0.25, para: 'mistico' },
+  };
+  // missões do começo (Guia da Talking Island). Recompensas PROVISÓRIAS.
+  const MISSOES = [
+    { id: 'm1', nome: 'Primeira Caçada', texto: 'Derrote 5 Goblins ao sul da vila.', tipo: 'matar', alvo: 'goblin', qtd: 5, adena: 300, xp: 400, pocoes: 3 },
+    { id: 'm2', nome: 'Couro para o Ferreiro', texto: 'Traga 5 Retalhos de Couro (caem dos Goblins e Kobolds).', tipo: 'trazer', alvo: 'retalho', qtd: 5, adena: 500, xp: 1500 },
+    { id: 'm3', nome: 'Ameaça Kobold', texto: 'Derrote 8 Kobolds Escavadores na Toca dos Kobolds (oeste, depois do rio).', tipo: 'matar', alvo: 'kobold', qtd: 8, adena: 1000, xp: 6000, nivel: 4 },
+    { id: 'm4', nome: 'Ruínas Antigas', texto: 'Derrote 10 Esqueletos Guerreiros nas Ruínas Antigas (sudoeste).', tipo: 'matar', alvo: 'esqueleto', qtd: 10, adena: 2500, xp: 30000, pocoes: 5, nivel: 8 },
+    { id: 'm5', nome: 'Rumo a Gludio', texto: 'Derrote 10 Orcs Saqueadores perto do Castelo de Gludio.', tipo: 'matar', alvo: 'orc', qtd: 10, adena: 6000, xp: 120000, nivel: 12 },
+  ];
   const ADENA_MONSTRO = { goblin: [15, 30], batedor: [40, 80] };       // provisório
   const INV_MAX = 40;
   const NPC_FALAS = {
@@ -392,6 +507,8 @@ const NUCLEO = (function () {
       'Toque num monstro, ou no botão da espada, para atacar. A poção recupera vida aos poucos e a vida também volta ' +
       'quando você para de lutar. Os Goblins ao sul só atacam se forem provocados.',
     sentinela: 'Cuidado a leste: os Goblins Batedores atacam quem chega perto. Se a vida ficar baixa, volte para a vila.',
+    troca: 'Troco materiais que caem dos monstros por equipamentos. Quanto mais longe você caçar, melhores os materiais.',
+    novato: 'Sou o Assistente de Novatos. Até o nível 39 eu reforço você para a caçada.',
     loja: 'Bem-vindo à minha loja! Tudo é pago em adena, que você ganha caçando monstros.',
     mestre: 'Sou o Mestre de Classes. Quando você chegar ao nível certo, eu mostro as classes que você pode seguir. ' +
       '1ª troca: nível 20 · 2ª troca: nível 40 · 3ª troca: nível 76 · Awakening: nível 85.',
@@ -494,6 +611,8 @@ const NUCLEO = (function () {
     const spawns = [
       { tipo: 'goblin', tx: vx - 3, ty: vy + 27, raio: 6, qtd: 7 },
       { tipo: 'batedor', tx: vx + 36, ty: vy - 15, raio: 6, qtd: 6 },
+      { tipo: 'kobold', tx: 11, ty: 22, raio: 5, qtd: 7 },
+      { tipo: 'esqueleto', tx: 34, ty: 74, raio: 6, qtd: 7 },
     ];
     for (const s of spawns) reservar(s.tx - 7, s.ty - 7, 15, 15);
 
@@ -529,8 +648,11 @@ const NUCLEO = (function () {
       Object.assign({ id: 'n3', chave: 'portal', nome: 'Guardião do Portal', dir: 2 }, centro(vx - 3, vy - 2)),
       Object.assign({ id: 'n4', chave: 'mestre', nome: 'Mestre de Classes', dir: 2 }, centro(vx - 7, vy - 2)),
       Object.assign({ id: 'n5', chave: 'loja', nome: 'Comerciante', dir: 2 }, centro(vx + 6, vy - 2)),
+      Object.assign({ id: 'n6', chave: 'novato', nome: 'Assistente de Novatos', dir: 2 }, centro(vx - 4, vy + 4)),
+      Object.assign({ id: 'n7', chave: 'troca', nome: 'Mercador de Troca', dir: 2 }, centro(vx + 4, vy + 4)),
     ];
-    return { L, A, chao, obj, bloq, objetos, spawns, npcs, inicio: centro(vx, vy + 1), vila: { tx: vx, ty: vy } };
+    const zonas = spawns.map(s => ({ nome: NOME_AREA[s.tipo], tx0: s.tx - s.raio - 3, ty0: s.ty - s.raio - 3, tx1: s.tx + s.raio + 3, ty1: s.ty + s.raio + 3 }));
+    return { L, A, chao, obj, bloq, objetos, spawns, npcs, zonas, inicio: centro(vx, vy + 1), vila: { tx: vx, ty: vy } };
   }
 
   function hashTexto(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -607,7 +729,9 @@ const NUCLEO = (function () {
     for (const o of objetos) { o.tx += ox; o.ty += oy; }
     const npcs = [Object.assign({ id: 'n_portal', chave: 'portal', nome: 'Guardião do Portal', dir: 2 }, centro(vx + 3, vy - 2)),
       Object.assign({ id: 'n_mestre', chave: 'mestre', nome: 'Mestre de Classes', dir: 2 }, centro(vx - 3, vy - 2)),
-      Object.assign({ id: 'n_loja', chave: 'loja', nome: 'Comerciante', dir: 2 }, centro(vx + 6, vy - 2))];
+      Object.assign({ id: 'n_loja', chave: 'loja', nome: 'Comerciante', dir: 2 }, centro(vx + 6, vy - 2)),
+      Object.assign({ id: 'n_novato', chave: 'novato', nome: 'Assistente de Novatos', dir: 2 }, centro(vx - 5, vy + 2)),
+      Object.assign({ id: 'n_troca', chave: 'troca', nome: 'Mercador de Troca', dir: 2 }, centro(vx + 5, vy + 2))];
     const tudo = { L: LL, A: AA, chao, obj, bloq, alt, parede, enfeite, objetos, spawns: [], npcs, saidas, zonas: [], estilo: id,
       inicio: centro(vx, vy + 1), vila: { tx: vx + ox, ty: vy + oy } };
     if (castelo) {
@@ -764,8 +888,11 @@ const NUCLEO = (function () {
       else if (v < 0.075) obj[i] = OBJ.MOITA;
     }
     // áreas de caça (monstros PROVISÓRIOS até a etapa de monstros reais)
-    const area = (tipo, tx, ty, raio, qtd) => {
+    const tier = CACA_CASTELO[cid], zonasCaca = [];
+    const area = (tipo0, tx, ty, raio, qtd) => {
+      const tipo = tier ? (tipo0 === 'goblin' ? tier[0] : tier[1]) : tipo0;
       spawns.push({ tipo, tx, ty, raio, qtd });
+      zonasCaca.push({ nome: NOME_AREA[tipo], tx0: tx - raio - 3 + ox, ty0: ty - raio - 3 + oy, tx1: tx + raio + 3 + ox, ty1: ty + raio + 3 + oy });
       ret(tx - raio - 1, ty - raio - 1, raio * 2 + 3, raio * 2 + 3, i => { if (obj[i] === OBJ.ARVORE || obj[i] === OBJ.ROCHA) obj[i] = OBJ.FLOR; });
     };
     area('goblin', 9, y0 + 34, 4, 5);
@@ -780,7 +907,7 @@ const NUCLEO = (function () {
     const npcs = [Object.assign({ id: 'n_guarda', chave: 'guarda', nome: 'Guarda do Castelo', dir: 2 }, centro(gx + 3, A - 9))];
     for (const o of objetos) { o.tx += ox; o.ty += oy; }
     for (const s of spawns) { s.tx += ox; s.ty += oy; }
-    const zonas = [{ nome: def.castelo, tx0: x0 - 7 + ox, ty0: oy, tx1: x1 + 7 + ox, ty1: y1 + 7 + oy }];
+    const zonas = zonasCaca.concat([{ nome: def.castelo, tx0: x0 - 7 + ox, ty0: oy, tx1: x1 + 7 + ox, ty1: y1 + 7 + oy }]);
     return { objetos, spawns, npcs, zonas, saidas, portaMenagem };
   }
 
@@ -877,13 +1004,16 @@ const NUCLEO = (function () {
     const hpMax = Math.round((40 + CON * 1.4) * (1 + (n - 1) * 0.12));
     const mpMax = Math.round((20 + MEN * 1.1) * (1 + (n - 1) * 0.10));
     const um = v => Math.round(v * 10) / 10;
-    const eq = p.equip && p.equip.armadura && ITENS[p.equip.armadura], bn = eq ? eq.bonus : {};
+    const eq = p.equip && p.equip.armadura && ITENS[p.equip.armadura], bnA = eq ? eq.bonus : {};
+    const ar = p.equip && p.equip.arma && ITENS[p.equip.arma], bnW = ar ? ar.bonus : {};
+    const bn = {}; for (const o of [bnA, bnW]) for (const k in o) bn[k] = (bn[k] || 0) + o[k];
     return {
       hpMax, mpMax: Math.round(mpMax * (1 + (bn.mpPct || 0))), cpMax: Math.round(hpMax * (lutador ? 0.6 : 0.4)),
-      pAtk: um((3 + STR * 0.25) * mod), pDef: um((10 + CON * 0.3) * mod + (bn.pDef || 0)),
-      mAtk: um((3 + INT * 0.25) * mod * (1 + (bn.mAtkPct || 0))), mDef: um((10 + MEN * 0.3) * mod + (bn.mDef || 0)),
+      pAtk: um((3 + STR * 0.25) * mod + (bn.pAtk || 0)), pDef: um((10 + CON * 0.3) * mod + (bn.pDef || 0)),
+      mAtk: um(((3 + INT * 0.25) * mod + (bn.mAtk || 0)) * (1 + (bn.mAtkPct || 0))), mDef: um((10 + MEN * 0.3) * mod + (bn.mDef || 0)),
       critico: Math.min(0.25, 0.03 + DEX * 0.0012 + (bn.critico || 0)),
-      intervalo: lutador ? 1.0 : 1.25,
+      intervalo: Math.round((lutador ? 1.0 : 1.25) * (ar && ar.bonus.intervaloMul ? ar.bonus.intervaloMul : 1) * 100) / 100,
+      arco: bn.arco || 0, armaModelo: ar ? ar.modelo : null,
       vel: Math.round(120 * RACAS[c.raca].vel + (bn.vel || 0)), velAndar: Math.round(70 * RACAS[c.raca].vel),
       roupa: eq ? eq.estilo : null,
       alcance: 40,
@@ -1035,7 +1165,10 @@ const NUCLEO = (function () {
       return { id: j.id, nome: p.nome, raca: p.raca, sexo: p.sexo, classe: p.classe, nivel: p.nivel, xp: p.xp,
         xpBase: XP[p.nivel], xpProx: XP[Math.min(NIVEL_MAX, p.nivel + 1)], hp: Math.round(j.hp), mp: Math.round(j.mp), regiao: j.regiao,
         cp: Math.round(j.cp), pocoes: p.pocoes, morto: j.morto, x: j.x, y: j.y, a, atr: CLASSES[p.classe].atr,
-        adena: p.adena || 0, inv: p.inv || [], equip: p.equip || {} };
+        adena: p.adena || 0, inv: p.inv || [], equip: p.equip || {}, mat: p.mat || {},
+        buffs: Object.keys(j.buffs || {}).map(id => ({ id, nome: BUFFS[id].nome, resta: Math.max(0, Math.round(j.buffs[id] - tempo)) })),
+        skills: Object.keys(SKILLS).filter(k => (SKILLS[k].para === 'mistico') === (CLASSES[p.classe].base === 'mystic')).map(k => ({ id: k, nome: SKILLS[k].nome, mp: SKILLS[k].mp, recarga: SKILLS[k].recarga })),
+        missao: (() => { const m = missaoAtual(p), q = m && p.quests[m.id]; return m && q ? { nome: m.nome, texto: m.texto, n: m.tipo === 'trazer' ? Math.min((p.mat || {})[m.alvo] || 0, m.qtd) : q.n, qtd: m.qtd } : null; })() };
     }
     function euCompacto(j) {
       const p = j.p, a = j.a;
@@ -1057,7 +1190,7 @@ const NUCLEO = (function () {
       const j = { id: p.id, sid: s.sid, p, a, regiao: reg, x: p.x, y: p.y, dir: 2, estado: 'parado',
         hp: p.hp == null ? a.hpMax : Math.min(p.hp, a.hpMax), mp: p.mp == null ? a.mpMax : Math.min(p.mp, a.mpMax),
         cp: p.cp == null ? a.cpMax : Math.min(p.cp, a.cpMax), alvo: null, atacando: false, proxAtaque: 0, morto: false,
-        orcamento: a.vel, combateEm: -99, movEm: -99, curaAte: 0, curaPorSeg: 0, pocaoPronta: 0 };
+        orcamento: a.vel, combateEm: -99, movEm: -99, curaAte: 0, curaPorSeg: 0, pocaoPronta: 0, buffs: {}, recargas: {} };
       if (j.hp <= 0) j.hp = Math.round(a.hpMax * 0.5);
       if (!andavel(mapas[reg], j.x, j.y, RAIO)) { j.x = mapas[reg].inicio.x; j.y = mapas[reg].inicio.y; }
       jogadores.set(p.id, j);
@@ -1157,6 +1290,21 @@ const NUCLEO = (function () {
       }
       for (const o of jogadores.values()) enviar(o.sid, { t: 'chat', canal: 'global', de: j.p.nome, id: j.id, texto });
     }
+    // atributos + buffs ativos
+    function recalcular(j) {
+      const a = atributos(j.p);
+      for (const id in j.buffs) {
+        if (j.buffs[id] <= tempo) { delete j.buffs[id]; continue; }
+        const b = BUFFS[id];
+        if (b.vel) a.vel += b.vel;
+        if (b.pDefPct) a.pDef = Math.round(a.pDef * (1 + b.pDefPct) * 10) / 10;
+        if (b.pAtkPct) a.pAtk = Math.round(a.pAtk * (1 + b.pAtkPct) * 10) / 10;
+        if (b.mAtkPct) a.mAtk = Math.round(a.mAtk * (1 + b.mAtkPct) * 10) / 10;
+        if (b.hpPct) a.hpMax = Math.round(a.hpMax * (1 + b.hpPct));
+      }
+      j.a = a; j.hp = Math.min(j.hp, a.hpMax); j.mp = Math.min(j.mp, a.mpMax);
+    }
+    const missaoAtual = p => { p.quests = p.quests || {}; return MISSOES.find(m => !p.quests[m.id] || p.quests[m.id].e !== 'feita'); };
     function falar(j, msg) {
       const npc = mapas[j.regiao].npcs.find(n => n.id === msg.id);
       if (!npc) return;
@@ -1164,6 +1312,29 @@ const NUCLEO = (function () {
       const resp = { t: 'dialogo', id: npc.id, nome: npc.nome, texto: NPC_FALAS[npc.chave] };
       if (npc.chave === 'portal') resp.destinos = ORDEM_REGIOES.filter(id => id !== j.regiao)
         .map(id => ({ id, nome: REGIOES[id].nome, tipo: REGIOES[id].tipo, territorio: REGIOES[id].territorio }));
+      if (npc.chave === 'troca') {
+        const mat = j.p.mat || {};
+        resp.trocas = TROCAS.map((t, k) => ({ k, nome: ITENS[t.item].nome, grade: ITENS[t.item].grade,
+          pede: Object.keys(t.pede).map(m => MATERIAIS[m].nome + ' ' + Math.min(mat[m] || 0, t.pede[m]) + '/' + t.pede[m]).join(' · '),
+          pode: Object.keys(t.pede).every(m => (mat[m] || 0) >= t.pede[m]) }));
+      }
+      if (npc.chave === 'novato') {
+        if (j.p.nivel > NIVEL_MAX_NOVATO) resp.texto = 'Você já passou do nível ' + NIVEL_MAX_NOVATO + '. Agora é com você, aventureiro!';
+        else resp.acoes = [{ acao: 'buffs', rotulo: 'Receber buffs (20 min)', info: Object.values(BUFFS).map(b => b.nome).join(', ') }];
+      }
+      if (npc.chave === 'guia') {
+        const m = missaoAtual(j.p);
+        if (m) {
+          const q = j.p.quests[m.id], prog = q ? q.n : 0;
+          const atual = m.tipo === 'trazer' ? Math.min((j.p.mat || {})[m.alvo] || 0, m.qtd) : prog;
+          const premio = m.adena + ' adena, ' + m.xp + ' XP' + (m.pocoes ? ', ' + m.pocoes + ' poções' : '');
+          if (!q) {
+            if (j.p.nivel < (m.nivel || 1)) resp.texto = 'Próxima missão: "' + m.nome + '" a partir do nível ' + m.nivel + '. Continue treinando!';
+            else { resp.texto = 'Missão: ' + m.nome + '. ' + m.texto + ' Recompensa: ' + premio + '.'; resp.acoes = [{ acao: 'aceitar', id: m.id, rotulo: 'Aceitar missão', info: m.nome }]; }
+          } else if (atual >= m.qtd) { resp.texto = 'Muito bem! Você completou "' + m.nome + '".'; resp.acoes = [{ acao: 'entregar', id: m.id, rotulo: 'Entregar missão', info: premio }]; }
+          else resp.texto = 'Missão "' + m.nome + '": ' + m.texto + ' Progresso: ' + atual + '/' + m.qtd + '.';
+        } else resp.texto = 'Você completou todas as missões do começo! Fale com o Mestre de Classes no nível 20.';
+      }
       if (npc.chave === 'loja') resp.loja = LOJA.map(id => ({ id, nome: ITENS[id].nome, grade: ITENS[id].grade || '', preco: ITENS[id].preco,
         info: ITENS[id].info, nivelMin: ITENS[id].nivelMin || 0 }));
       if (npc.chave === 'mestre') {
@@ -1181,6 +1352,70 @@ const NUCLEO = (function () {
         }
       }
       enviar(j.sid, resp);
+    }
+    function acaoNpc(j, msg) {
+      const npc = mapas[j.regiao].npcs.find(n => msg.nid ? n.id === msg.nid : n.chave === msg.npc);
+      if (!npc || dist(j, npc) > 3.5 * TILE) return erro(j.sid, 'Chegue mais perto do NPC.');
+      const p = j.p; msg.npc = npc.chave;
+      if (msg.npc === 'novato' && msg.acao === 'buffs') {
+        if (p.nivel > NIVEL_MAX_NOVATO) return erro(j.sid, 'Só até o nível ' + NIVEL_MAX_NOVATO + '.');
+        for (const id in BUFFS) { if (id === 'empower' && CLASSES[p.classe].base !== 'mystic') continue; if (id === 'might' && CLASSES[p.classe].base === 'mystic') continue; j.buffs[id] = tempo + DURACAO_BUFF; }
+        recalcular(j);
+        evArea(j, { k: 'b', id: j.id });
+      } else if (msg.npc === 'troca' && msg.acao === 'trocar') {
+        const t = TROCAS[msg.k | 0]; if (!t) return;
+        p.mat = p.mat || {}; p.inv = p.inv || [];
+        if (!Object.keys(t.pede).every(m => (p.mat[m] || 0) >= t.pede[m])) return erro(j.sid, 'Faltam materiais.');
+        if (p.inv.length >= INV_MAX) return erro(j.sid, 'Inventário cheio.');
+        for (const m in t.pede) p.mat[m] -= t.pede[m];
+        p.inv.push(t.item);
+        enviar(j.sid, { t: 'chat', canal: 'sistema', texto: 'Troca feita: você recebeu ' + ITENS[t.item].nome + '.' });
+      } else if (msg.npc === 'guia' && (msg.acao === 'aceitar' || msg.acao === 'entregar')) {
+        const m = missaoAtual(p); if (!m || m.id !== msg.id) return;
+        if (msg.acao === 'aceitar') {
+          if (p.quests[m.id] || p.nivel < (m.nivel || 1)) return;
+          p.quests[m.id] = { e: 'ativa', n: 0 };
+          enviar(j.sid, { t: 'chat', canal: 'sistema', texto: 'Missão aceita: ' + m.nome + '. ' + m.texto });
+        } else {
+          const q = p.quests[m.id]; if (!q) return;
+          if (m.tipo === 'trazer') { p.mat = p.mat || {}; if ((p.mat[m.alvo] || 0) < m.qtd) return erro(j.sid, 'Ainda faltam itens.'); p.mat[m.alvo] -= m.qtd; }
+          else if (q.n < m.qtd) return erro(j.sid, 'A missão ainda não terminou.');
+          q.e = 'feita';
+          p.adena = (p.adena || 0) + m.adena; if (m.pocoes) p.pocoes += m.pocoes;
+          ganharXp(j, m.xp);
+          enviar(j.sid, { t: 'chat', canal: 'sistema', texto: 'Missão completa: ' + m.nome + '! +' + m.adena + ' adena, +' + m.xp + ' XP' + (m.pocoes ? ', +' + m.pocoes + ' poções' : '') + '.' });
+        }
+      } else return;
+      salvarJogador(j);
+      enviar(j.sid, { t: 'eu', eu: dadosEu(j) });
+      falar(j, { id: npc.id });
+    }
+    function usarSkill(j, msg) {
+      const sk = SKILLS[msg.id], a = j.a, p = j.p;
+      if (!sk || j.morto) return;
+      const mistico = CLASSES[p.classe].base === 'mystic';
+      if ((sk.para === 'mistico') !== mistico) return erro(j.sid, 'Sua classe não usa essa skill.');
+      if ((j.recargas[msg.id] || 0) > tempo) return;
+      if (j.mp < sk.mp) return erro(j.sid, 'MP insuficiente.');
+      if (sk.tipo === 'cura') {
+        j.mp -= sk.mp; j.recargas[msg.id] = tempo + sk.recarga;
+        const v = Math.round(a.hpMax * sk.cura); j.hp = Math.min(a.hpMax, j.hp + v);
+        evArea(j, { k: 'c', id: j.id, v, sk: msg.id });
+        return;
+      }
+      const m = monstros.get(msg.alvo || j.alvo);
+      if (!m || m.morto || m.regiao !== j.regiao) return erro(j.sid, 'Escolha um alvo (toque num monstro).');
+      const d = MONSTROS[m.tipo], dd = dist(j, m);
+      const alcance = sk.tipo === 'magia' ? a.alcanceMagia || 6 * TILE : (a.arco || a.alcance);
+      if (dd > alcance + d.raio + 14 || (sk.tipo === 'magia' || a.arco) && !visaoLivre(mapas[j.regiao], j.x, j.y, m.x, m.y)) return erro(j.sid, 'Alvo longe demais.');
+      j.mp -= sk.mp; j.recargas[msg.id] = tempo + sk.recarga; j.combateEm = tempo; j.alvo = m.id;
+      const forca = (sk.tipo === 'magia' ? a.mAtk : a.pAtk) * sk.mult + sk.extra * (1 + p.nivel * 0.1);
+      const defesa = (sk.tipo === 'magia' ? (d.mDef || d.pDef * 0.9) : d.pDef) * escalaMonstro(m);
+      const crit = rnd() < a.critico * 0.5, dano = calcDano(forca, defesa, crit);
+      m.hp -= dano;
+      if (!m.alvo) { m.alvo = j.id; m.voltando = false; }
+      evArea(m, { k: 'd', a: j.id, b: m.id, v: dano, c: crit ? 1 : 0, mg: sk.tipo === 'magia' ? 1 : a.arco ? 2 : 0, sk: msg.id });
+      if (m.hp <= 0) matarMonstro(j, m, d);
     }
     function comprar(j, msg) {
       const id = String(msg.item || ''), it = ITENS[id], p = j.p;
@@ -1200,25 +1435,25 @@ const NUCLEO = (function () {
     function equipar(j, msg) {
       const p = j.p, k = msg.indice | 0, id = (p.inv || [])[k], it = ITENS[id];
       if (j.morto) return;
-      if (!it || it.tipo !== 'armadura') return erro(j.sid, 'Item inválido.');
+      if (!it || (it.tipo !== 'armadura' && it.tipo !== 'arma')) return erro(j.sid, 'Item inválido.');
       if (p.nivel < (it.nivelMin || 0)) return erro(j.sid, it.nome + ' é grade ' + it.grade + ': precisa do nível ' + it.nivelMin + ' para usar.');
       p.equip = p.equip || {};
-      const antigo = p.equip.armadura;
+      const slot = it.tipo, antigo = p.equip[slot];
       p.inv.splice(k, 1);
       if (antigo) p.inv.push(antigo);
-      p.equip.armadura = id;
-      j.a = atributos(p); j.hp = Math.min(j.hp, j.a.hpMax); j.mp = Math.min(j.mp, j.a.mpMax);
+      p.equip[slot] = id;
+      recalcular(j);
       salvarJogador(j);
       enviar(j.sid, { t: 'eu', eu: dadosEu(j) });
       enviar(j.sid, { t: 'chat', canal: 'sistema', texto: 'Você vestiu ' + it.nome + '.' });
     }
-    function desequipar(j) {
-      const p = j.p;
-      if (!p.equip || !p.equip.armadura) return;
+    function desequipar(j, msg) {
+      const p = j.p, slot = msg && msg.slot === 'arma' ? 'arma' : 'armadura';
+      if (!p.equip || !p.equip[slot]) return;
       p.inv = p.inv || [];
       if (p.inv.length >= INV_MAX) return erro(j.sid, 'Inventário cheio.');
-      p.inv.push(p.equip.armadura); p.equip.armadura = null;
-      j.a = atributos(p); j.mp = Math.min(j.mp, j.a.mpMax);
+      p.inv.push(p.equip[slot]); p.equip[slot] = null;
+      recalcular(j);
       salvarJogador(j);
       enviar(j.sid, { t: 'eu', eu: dadosEu(j) });
     }
@@ -1230,7 +1465,7 @@ const NUCLEO = (function () {
       if (!c || c.pai !== j.p.classe) return erro(j.sid, 'Essa classe não é uma opção para você.');
       if (j.p.nivel < c.nivelTroca) return erro(j.sid, 'Você precisa estar no nível ' + c.nivelTroca + '.');
       j.p.classe = nova;
-      j.a = atributos(j.p);
+      recalcular(j);
       salvarJogador(j);
       enviar(j.sid, { t: 'eu', eu: dadosEu(j) });
       enviar(j.sid, { t: 'chat', canal: 'sistema', texto: (c.profissao === 4 ? 'Você despertou! Agora você é ' : 'Parabéns! Agora você é ') + c.nome + '.' });
@@ -1254,6 +1489,13 @@ const NUCLEO = (function () {
     }
     function morrerJogador(j) {
       j.hp = 0; j.morto = true; j.atacando = false; j.alvo = null; j.curaAte = 0;
+      // perda de XP ao morrer para monstros (a partir do nível 10; % APROXIMADA): não desce de nível
+      const p = j.p;
+      if (p.nivel >= 10 && p.nivel < NIVEL_MAX) {
+        const perda = Math.round((XP[p.nivel + 1] - XP[p.nivel]) * 0.04);
+        p.xp = Math.max(XP[p.nivel], p.xp - perda);
+        enviar(j.sid, { t: 'chat', canal: 'sistema', texto: 'Você morreu e perdeu ' + perda + ' de XP.' });
+      }
       for (const m of monstros.values()) if (m.alvo === j.id) { m.alvo = null; m.voltando = true; }
       evArea(j, { k: 'm', id: j.id });
       sujo = true;
@@ -1265,7 +1507,7 @@ const NUCLEO = (function () {
       evSo(j, { k: 'x', v: qtd });
       while (p.nivel < NIVEL_MAX && p.xp >= XP[p.nivel + 1]) {
         p.nivel++;
-        j.a = atributos(p);
+        recalcular(j);
         j.hp = j.a.hpMax; j.mp = j.a.mpMax; j.cp = j.a.cpMax;
         evArea(j, { k: 'n', id: j.id, v: p.nivel });
         enviar(j.sid, { t: 'eu', eu: dadosEu(j) });
@@ -1283,6 +1525,7 @@ const NUCLEO = (function () {
       return Math.hypot(tx - e.x, ty - e.y);
     }
     function tickJogador(j, dt) {
+      for (const id in j.buffs) if (j.buffs[id] <= tempo) { recalcular(j); enviar(j.sid, { t: 'eu', eu: dadosEu(j) }); enviar(j.sid, { t: 'chat', canal: 'sistema', texto: 'O efeito de ' + BUFFS[id].nome + ' acabou.' }); break; }
       j.orcamento = Math.min(j.orcamento + j.a.vel * dt * 1.1, j.a.vel);
       if (j.morto) return;
       const a = j.a;
@@ -1300,8 +1543,9 @@ const NUCLEO = (function () {
       if (tempo < j.proxAtaque) return;
       const dd = dist(j, m);
       // magia: de longe, gasta MP, precisa de linha de visão. Sem MP o místico bate com o cajado (de perto).
-      const usaMagia = a.magia && j.mp >= a.custoMp && dd <= a.alcanceMagia + d.raio + 14 && visaoLivre(mapas[j.regiao], j.x, j.y, m.x, m.y);
-      if (!usaMagia && dd > a.alcance + d.raio + 14) {
+      const usaMagia = a.magia && !a.arco && j.mp >= a.custoMp && dd <= a.alcanceMagia + d.raio + 14 && visaoLivre(mapas[j.regiao], j.x, j.y, m.x, m.y);
+      const usaArco = a.arco && dd <= a.arco + d.raio + 14 && visaoLivre(mapas[j.regiao], j.x, j.y, m.x, m.y);
+      if (!usaMagia && !usaArco && dd > a.alcance + d.raio + 14) {
         if (a.magia && j.mp < a.custoMp && tempo - (j.avisoMp || -99) > 6) { j.avisoMp = tempo; erro(j.sid, 'MP insuficiente para magia: atacando com o cajado de perto.'); }
         return;
       }
@@ -1313,15 +1557,26 @@ const NUCLEO = (function () {
       else dano = calcDano(a.pAtk, d.pDef * escalaMonstro(m), crit);
       m.hp -= dano;
       if (!m.alvo) { m.alvo = j.id; m.voltando = false; }
-      evArea(m, usaMagia ? { k: 'd', a: j.id, b: m.id, v: dano, c: crit ? 1 : 0, mg: 1 } : { k: 'd', a: j.id, b: m.id, v: dano, c: crit ? 1 : 0 });
-      if (m.hp <= 0) {
-        m.hp = 0; m.morto = true; m.morteEm = tempo; m.renasce = tempo + RENASCER_MONSTRO; m.alvo = null;
-        j.atacando = false;
-        evArea(m, { k: 'm', id: m.id });
-        ganharXp(j, d.xp[m.nivel] || 0);
-        const fx = ADENA_MONSTRO[m.tipo];
-        if (fx) { const v = Math.round(fx[0] + rnd() * (fx[1] - fx[0])); j.p.adena = (j.p.adena || 0) + v; evSo(j, { k: 'a', v, id: m.id }); sujo = true; }
+      evArea(m, { k: 'd', a: j.id, b: m.id, v: dano, c: crit ? 1 : 0, mg: usaMagia ? 1 : usaArco ? 2 : 0 });
+      if (m.hp <= 0) matarMonstro(j, m, d);
+    }
+    function matarMonstro(j, m, d) {
+      m.hp = 0; m.morto = true; m.morteEm = tempo; m.renasce = tempo + RENASCER_MONSTRO; m.alvo = null;
+      j.atacando = false;
+      evArea(m, { k: 'm', id: m.id });
+      ganharXp(j, d.xp[m.nivel] || 0);
+      const p = j.p, fx = ADENA_MONSTRO[m.tipo] || [Math.round(m.nivel * 9), Math.round(m.nivel * 16)];
+      const v = Math.round(fx[0] + rnd() * (fx[1] - fx[0])); p.adena = (p.adena || 0) + v; evSo(j, { k: 'a', v, id: m.id });
+      for (const mid in MATERIAIS) if (MATERIAIS[mid].de.indexOf(m.tipo) >= 0 && rnd() < CHANCE_MATERIAL) {
+        p.mat = p.mat || {}; p.mat[mid] = (p.mat[mid] || 0) + 1; evSo(j, { k: 'i', nome: MATERIAIS[mid].nome, id: m.id });
       }
+      p.quests = p.quests || {};
+      for (const mi of MISSOES) { const q = p.quests[mi.id];
+        if (q && q.e === 'ativa' && mi.tipo === 'matar' && mi.alvo === m.tipo && q.n < mi.qtd) {
+          q.n++; enviar(j.sid, { t: 'chat', canal: 'sistema', texto: mi.nome + ': ' + q.n + '/' + mi.qtd + (q.n >= mi.qtd ? ' — volte ao Guia para entregar!' : '') });
+          enviar(j.sid, { t: 'eu', eu: dadosEu(j) });
+        } }
+      sujo = true;
     }
     function tickMonstro(m, dt) {
       const d = MONSTROS[m.tipo];
@@ -1383,7 +1638,7 @@ const NUCLEO = (function () {
         const perto = o => o.regiao === j.regiao && Math.abs(o.x - j.x) < VISAO && Math.abs(o.y - j.y) < VISAO;
         const js = [], ms = [], es = [];
         for (const o of lista) if (perto(o)) js.push([o.id, Math.round(o.x), Math.round(o.y), o.dir, EST[o.estado] || 0,
-          Math.round(o.hp / o.a.hpMax * 100), o.morto ? 1 : 0, o.p.nome, o.p.raca, o.p.sexo, o.p.classe, o.p.nivel, o.a.roupa || '']);
+          Math.round(o.hp / o.a.hpMax * 100), o.morto ? 1 : 0, o.p.nome, o.p.raca, o.p.sexo, o.p.classe, o.p.nivel, o.a.roupa || '', o.a.armaModelo || '']);
         for (const m of monstros.values()) if ((!m.morto || tempo - m.morteEm < 2.5) && perto(m)) ms.push([m.id, m.tipo,
           Math.round(m.x), Math.round(m.y), m.dir, EST[m.estado] || 0, Math.round(m.hp / m.hpMax * 100), m.morto ? 1 : 0, m.nivel]);
         for (const e of eventos) if (e.so ? e.so === j.id : perto(e)) es.push(e.ev);
@@ -1424,7 +1679,9 @@ const NUCLEO = (function () {
           case 'trocarClasse': return trocarClasse(j, msg);
           case 'comprar': return comprar(j, msg);
           case 'equipar': return equipar(j, msg);
-          case 'desequipar': return desequipar(j);
+          case 'desequipar': return desequipar(j, msg);
+          case 'npc': return acaoNpc(j, msg);
+          case 'skill': return usarSkill(j, msg);
           case 'falar': return falar(j, msg);
           case 'teleportar': return teleportar(j, msg);
         }
@@ -1446,7 +1703,7 @@ const NUCLEO = (function () {
   }
 
   return {
-    VERSAO, TILE, RAIO, MAX_PERSONAGENS, NIVEL_MAX, XP, RACAS, ORDEM_RACAS, CLASSES, ITENS, LOJA, TROCA_1, TROCA_2, TROCA_3, GRUPOS_AWAKENING, NIVEL_TROCA, proximasClasses, MONSTROS, POCAO, REGIOES, ORDEM_REGIOES, ORDEM_CASTELOS, ORDEM_INTERIORES, ORDEM_MAPAS,
+    VERSAO, TILE, RAIO, MAX_PERSONAGENS, NIVEL_MAX, XP, RACAS, ORDEM_RACAS, CLASSES, ITENS, LOJA, MATERIAIS, SKILLS, BUFFS, MISSOES, TROCAS, TROCA_1, TROCA_2, TROCA_3, GRUPOS_AWAKENING, NIVEL_TROCA, proximasClasses, MONSTROS, POCAO, REGIOES, ORDEM_REGIOES, ORDEM_CASTELOS, ORDEM_INTERIORES, ORDEM_MAPAS,
     CHAO, OBJ, gerarMapa, andavel, linhaLivre, visaoLivre, moverColisao, atributos, direcao, criarMundo,
   };
 })();
@@ -1489,22 +1746,31 @@ const SPRITES = (function () {
     light: { roupa: '#5e3b24', calca: '#3d2818', bota: '#2a1a10', manto: false, armadura: false },
     robe:  { roupa: '#2f418f', calca: '#24306b', bota: '#3b2c22', manto: true, armadura: false },
   };
-  function aparenciaDe(raca, sexo, classe, roupaEquip) {
+  function aparenciaDe(raca, sexo, classe, roupaEquip, armaModelo) {
     const c = NUCLEO.CLASSES[classe] || {}, mistico = c.base === 'mystic', re = ROUPA_EQUIP[roupaEquip];
     let [topo, comp] = estilo(raca, sexo);
     if (re && re.elmo) { topo = 'elmo'; comp = 'nenhum'; }
     return {
-      chave: raca + '_' + sexo + '_' + classe + '_' + (roupaEquip || ''), pele: PELE[raca] || PELE.human,
+      chave: raca + '_' + sexo + '_' + classe + '_' + (roupaEquip || '') + '_' + (armaModelo || ''), pele: PELE[raca] || PELE.human,
       cabelo: (CABELO[raca] || CABELO.human)[sexo === 'F' ? 1 : 0],
       roupa: re ? re.roupa : mistico ? MANTO[raca] : ROUPA[raca], calca: re ? re.calca : '#3b2c22', bota: re ? re.bota : '#4a2f1b',
       manto: re ? re.manto : mistico, armadura: re ? re.armadura : !mistico, nu: false,
-      arma: mistico ? 'cajado' : (raca === 'dwarf' ? 'martelo' : 'espada'),
+      arma: armaModelo || (mistico ? 'cajado' : (raca === 'dwarf' ? 'martelo' : 'espada')),
       orelha: raca === 'elf' || raca === 'dark_elf' ? 'elfo' : 'normal', presas: raca === 'orc', asa: raca === 'kamael',
       baixo: raca === 'dwarf' ? 3 : 0, largo: raca === 'orc' || raca === 'dwarf', barba: raca === 'dwarf' && sexo !== 'F',
       olho: raca === 'dark_elf' ? '#7a1430' : '#1d1d2b', topo, comp,
     };
   }
   function aparenciaMonstro(tipo) {
+    const B = { presas: false, asa: false, manto: false, armadura: false, barba: false, comp: 'nenhum', largo: false, baixo: 0, orelha: 'normal' };
+    if (tipo === 'kobold') return Object.assign({}, B, { chave: 'mon_kobold', pele: '#a07850', cabelo: '#5a3a20', roupa: '#5a4030', calca: '#a07850',
+      bota: '#6a4a30', nu: true, arma: 'martelo', orelha: 'goblin', baixo: 3, olho: '#ffdf3a', topo: 'careca' });
+    if (tipo === 'esqueleto') return Object.assign({}, B, { chave: 'mon_esqueleto', pele: '#e8e4d8', cabelo: '#e8e4d8', roupa: '#c9c2b0', calca: '#b8b09c',
+      bota: '#8a8270', nu: false, armadura: true, arma: 'espada', olho: '#ff3a3a', topo: 'careca' });
+    if (tipo === 'orc') return Object.assign({}, B, { chave: 'mon_orc', pele: '#5c8a3a', cabelo: '#1e1e1e', roupa: '#6a3a20', calca: '#3a2a1a',
+      bota: '#2a1a10', nu: false, arma: 'machado', presas: true, largo: true, olho: '#ffdf3a', topo: 'espetado' });
+    if (tipo === 'golem') return Object.assign({}, B, { chave: 'mon_golem', pele: '#8a8478', cabelo: '#8a8478', roupa: '#7a746a', calca: '#6f6a60',
+      bota: '#5a564e', nu: true, arma: 'punhos', largo: true, olho: '#7fe0ff', topo: 'careca', escala: 1.35 });
     const bat = tipo === 'batedor', pele = bat ? '#4e8f35' : '#62b545';
     return { chave: 'mon_' + tipo, pele, cabelo: bat ? '#6a3523' : '#000', roupa: bat ? '#6a3523' : '#7a5230', calca: pele, bota: tom(pele, -0.2),
       manto: false, armadura: false, nu: true, arma: 'adaga', orelha: 'goblin', presas: false, asa: false, baixo: 3, largo: false,
@@ -1517,6 +1783,12 @@ const SPRITES = (function () {
     if (chave === 'sentinela' || chave === 'guarda') return { chave: 'npc_sentinela', pele: '#f2c48f', cabelo: '#8d8f99', roupa: '#8d8f99', calca: '#3b3b48',
       bota: '#2b2b33', manto: false, armadura: true, nu: false, arma: 'lanca', orelha: 'normal', presas: false, asa: false, baixo: 0,
       largo: false, barba: false, olho: '#1d1d2b', topo: 'elmo', comp: 'nenhum' };
+    if (chave === 'novato') return { chave: 'npc_novato', pele: '#f1c27d', cabelo: '#f2d06b', roupa: '#3fa86a', calca: '#2a5a3a',
+      bota: '#3b2c22', manto: true, armadura: false, nu: false, arma: 'cajado', orelha: 'normal', presas: false, asa: false, baixo: 0,
+      largo: false, barba: false, olho: '#1d1d2b', topo: 'liso', comp: 'longo' };
+    if (chave === 'troca') return { chave: 'npc_troca', pele: '#c68642', cabelo: '#2a1a10', roupa: '#7a4a8a', calca: '#3b2c22',
+      bota: '#3b2c22', manto: false, armadura: false, nu: false, arma: 'nenhuma', orelha: 'normal', presas: false, asa: false, baixo: 2,
+      largo: true, barba: true, olho: '#1d1d2b', topo: 'careca', comp: 'nenhum' };
     if (chave === 'mestre') return { chave: 'npc_mestre', pele: '#e8b88a', cabelo: '#e8e8ee', roupa: '#b8862b', calca: '#3b2c22',
       bota: '#3b2c22', manto: true, armadura: false, nu: false, arma: 'cajado', orelha: 'normal', presas: false, asa: false, baixo: 0,
       largo: false, barba: true, olho: '#1d1d2b', topo: 'liso', comp: 'medio' };
@@ -1544,6 +1816,31 @@ const SPRITES = (function () {
     } else if (tipo === 'martelo') {
       for (let t = -1; t <= 6; t++) px(t, '#7a4a24');
       for (let t = 6; t <= 8; t++) for (let l = -2; l <= 2; l++) px(t, l === 0 && t === 7 ? '#c5cad2' : '#9aa0a8', l);
+    } else if (tipo === 'espadao') {
+      px(-2, '#4a2a14'); px(-1, '#6b3d1f'); px(0, '#6b3d1f');
+      for (let l = -2; l <= 2; l++) px(1, '#e3b341', l);
+      for (let t = 2; t <= 12; t++) { px(t, t === 12 ? '#f4f7fb' : '#d7dde6'); px(t, '#9aa3b0', 1); }
+      px(5, '#5d8fe0'); px(8, '#5d8fe0');
+    } else if (tipo === 'rapieira') {
+      px(-1, '#5a3a20'); px(0, '#5a3a20');
+      px(1, '#e3b341', -1); px(1, '#e3b341'); px(1, '#e3b341', 1); px(0, '#e3b341', 1); px(0, '#e3b341', -1);
+      for (let t = 2; t <= 12; t++) px(t, t >= 11 ? '#ffffff' : '#e6ecf4');
+    } else if (tipo === 'duais') {
+      px(-1, '#3a2030'); px(0, '#3a2030'); px(1, '#b07cff', -1); px(1, '#b07cff', 1);
+      for (let t = 2; t <= 7; t++) px(t, t === 7 ? '#efe6ff' : '#c9b8e8', t > 5 ? 1 : 0);
+      for (let t = 2; t <= 6; t++) px(t - 1, '#8a74b8', -2);
+    } else if (tipo === 'machado') {
+      for (let t = -1; t <= 8; t++) px(t, '#6b3d1f');
+      for (let t = 6; t <= 9; t++) for (let l = -4; l <= -1; l++) if (!(t === 9 && l === -4) && !(t === 6 && l === -4)) px(t, l === -4 ? '#e6ecf4' : '#9aa0a8', l);
+      px(9, '#c5cad2'); px(10, '#c5cad2');
+    } else if (tipo === 'punhos') {
+      px(0, '#9aa0a8'); px(0, '#9aa0a8', 1); px(1, '#c5cad2'); px(1, '#c5cad2', 1); px(2, '#e6ecf4'); px(-1, '#6b4a2a');
+    } else if (tipo === 'arco') {
+      for (let l = -6; l <= 6; l++) px(3 + Math.round((36 - l * l) / 14), l === 0 ? '#e3b341' : '#7a4a24', l);
+      for (let l = -5; l <= 5; l++) px(3, '#e8e8e8', l);
+    } else if (tipo === 'cajado_d') {
+      for (let t = -5; t <= 9; t++) px(t, t < 8 ? '#4a2c18' : '#e3b341');
+      px(10, '#e3b341', -1); px(10, '#e3b341', 1); px(10, '#ff4a4a'); px(11, '#ff8a6a'); px(11, '#e3b341', -1); px(11, '#e3b341', 1); px(12, '#e3b341');
     } else if (tipo === 'lanca') {
       for (let t = -6; t <= 11; t++) px(t, '#7a4a24');
       for (let t = 12; t <= 14; t++) px(t, '#d9dde6');
@@ -1734,7 +2031,22 @@ const SPRITES = (function () {
     const q = quadro(ap, 2, 'parado', 0), topo = 1 + (ap.baixo || 0);
     g.drawImage(q, 0, topo, LARG, 20, 0, 0, destino.width, destino.height);
   }
-  return { LARG, ALT, aparenciaDe, aparenciaMonstro, aparenciaNpc, quadro, retrato, tom, novoCanvas, contornar };
+  // ícone de arma sozinha (para a loja e o inventário)
+  const cacheIcone = {};
+  function iconeArma(modelo) {
+    if (cacheIcone[modelo]) return cacheIcone[modelo];
+    const c0 = novoCanvas(34, 34), g = c0.getContext('2d');
+    const R = (x, y, w, h, cor) => { g.fillStyle = cor; g.fillRect(x, y, w, h); };
+    desenharArma(R, modelo, 12, 22, -0.78);
+    // recorta só a arma, com 1 px de borda para o contorno
+    const d = g.getImageData(0, 0, 34, 34).data; let x0 = 34, y0 = 34, x1 = 0, y1 = 0;
+    for (let y = 0; y < 34; y++) for (let x = 0; x < 34; x++) if (d[(y * 34 + x) * 4 + 3]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    const c = novoCanvas(x1 - x0 + 3, y1 - y0 + 3);
+    c.getContext('2d').drawImage(c0, x0, y0, x1 - x0 + 1, y1 - y0 + 1, 1, 1, x1 - x0 + 1, y1 - y0 + 1);
+    contornar(c);
+    cacheIcone[modelo] = c; return c;
+  }
+  return { LARG, ALT, aparenciaDe, aparenciaMonstro, aparenciaNpc, quadro, retrato, tom, novoCanvas, contornar, iconeArma };
 })();
 // ============================================================================
 // RENDER — câmera de cima (top-down 3/4), chão em pedaços pré-desenhados,
@@ -2447,7 +2759,8 @@ const RENDER = (function () {
         g.translate(x, y - 4); g.rotate(-Math.PI / 2); g.drawImage(q, -h + 8, -w / 2, w, h);
       } else {
         if (e.danoAte > agora) g.filter = 'brightness(2.6)';
-        g.drawImage(q, x - w / 2, y - h + 4, w, h);
+        const es = e.ap.escala || 1;
+        g.drawImage(q, x - w * es / 2, y - h * es + 4, w * es, h * es);
       }
       g.restore();
     }
@@ -2490,9 +2803,18 @@ const RENDER = (function () {
       g.save(); g.globalCompositeOperation = 'lighter';
       if (t <= 1) {
         const x = p.x0 + (xb - p.x0) * t, y = p.y0 + (yb - p.y0) * t;
+        if (p.flecha) {
+          const an = Math.atan2(yb - p.y0, xb - p.x0);
+          g.globalCompositeOperation = 'source-over'; g.strokeStyle = '#6b3d1f'; g.lineWidth = 2;
+          g.beginPath(); g.moveTo(x - Math.cos(an) * 14, y - Math.sin(an) * 14); g.lineTo(x, y); g.stroke();
+          g.fillStyle = '#e6ecf4'; g.beginPath(); g.moveTo(x + Math.cos(an) * 5, y + Math.sin(an) * 5);
+          g.lineTo(x - Math.sin(an) * 3, y + Math.cos(an) * 3); g.lineTo(x + Math.sin(an) * 3, y - Math.cos(an) * 3); g.fill();
+          g.restore(); continue;
+        }
+        const raio = p.grande ? 1.7 : 1;
         for (let r = 0; r < 4; r++) {
           const tt = Math.max(0, t - r * 0.06), rx = p.x0 + (xb - p.x0) * tt, ry = p.y0 + (yb - p.y0) * tt;
-          g.globalAlpha = 0.5 - r * 0.11; g.fillStyle = p.cor; g.beginPath(); g.arc(rx, ry, 6 - r, 0, Math.PI * 2); g.fill();
+          g.globalAlpha = 0.5 - r * 0.11; g.fillStyle = p.cor; g.beginPath(); g.arc(rx, ry, (6 - r) * raio, 0, Math.PI * 2); g.fill();
         }
         g.globalAlpha = 1; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fill();
       } else {
@@ -2640,7 +2962,7 @@ const REDE = (function () {
   const agoraS = () => performance.now() / 1000;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Versão deste arquivo (carimbada na montagem); o servidor compara com a dele em /god/api/version.
-  const VERSAO_CLIENTE='2a6401a7a67c';
+  const VERSAO_CLIENTE='8ef2bd0ebe48';
   // Opcional: endereço do seu servidor (ex.: 'https://meujogo.onrender.com') para a cópia offline/APK
   // conectar online e procurar atualizações. Deixe vazio para usar só o endereço que abriu a página.
   const SERVIDOR_PADRAO = '';
@@ -2738,8 +3060,10 @@ const REDE = (function () {
       case 'entrou': iniciarJogo(m.eu); break;
       case 'eu':
         jogo.dados = m.eu;
-        if (jogo.eu) jogo.eu.ap = SPRITES.aparenciaDe(m.eu.raca, m.eu.sexo, m.eu.classe, m.eu.a && m.eu.a.roupa);
+        if (jogo.eu) jogo.eu.ap = SPRITES.aparenciaDe(m.eu.raca, m.eu.sexo, m.eu.classe, m.eu.a && m.eu.a.roupa, m.eu.a && m.eu.a.armaModelo);
+        montarSkills(); mostrarMissao();
         if (!$('painelPersonagem').classList.contains('oculto')) abrirPainel();
+        if (jogo.lojaAberta && !$('janelaLoja').classList.contains('oculto') && jogo.lojaRefresh) jogo.lojaRefresh();
         break;
       case 's': aplicarEstado(m); break;
       case 'corrigir':
@@ -2748,6 +3072,7 @@ const REDE = (function () {
         break;
       case 'chat':
         addChat(m.canal, m.de, m.texto);
+        if (m.canal === 'sistema' && jogo.lojaAberta && !$('janelaLoja').classList.contains('oculto')) aviso(m.texto);
         if (m.canal === 'global' && m.de && jogo.eu) {
           // acha quem falou: pelo id (servidor novo) ou pelo nome (servidor antigo)
           let id = m.id;
@@ -2904,7 +3229,8 @@ const REDE = (function () {
     estado.jogando = true; estado.reentrar = d.id;
     jogo.dados = d;
     jogo.eu = { id: d.id, tipo: 'jogador', x: d.x, y: d.y, rx: d.x, ry: d.y, dir: 2, estado: 0, nome: d.nome, nivel: d.nivel,
-      hpPct: 100, morto: d.morto, ap: SPRITES.aparenciaDe(d.raca, d.sexo, d.classe, d.a && d.a.roupa), atkAte: 0, danoAte: 0 };
+      hpPct: 100, morto: d.morto, ap: SPRITES.aparenciaDe(d.raca, d.sexo, d.classe, d.a && d.a.roupa, d.a && d.a.armaModelo), atkAte: 0, danoAte: 0 };
+    montarSkills(); mostrarMissao();
     usarRegiao(d.regiao || 'talking_island');
     jogo.alvoId = null; jogo.atacando = false; jogo.destino = null; jogo.efeitos = []; jogo.ultEnvio = '';
     $('alvoJanela').classList.add('oculto');
@@ -2918,13 +3244,119 @@ const REDE = (function () {
       addChat('sistema', null, 'O Guardião do Portal leva você para as outras 10 cidades.');
     }
   }
+  // ---------- janela de loja / troca (lista com imagem + detalhe com status) ----------
+  const ROTULO_BONUS = {
+    pAtk: v => ['P.Atk', '+' + v], mAtk: v => ['M.Atk', '+' + v], pDef: v => ['P.Def', '+' + v], mDef: v => ['M.Def', '+' + v],
+    critico: v => ['Crítico', '+' + Math.round(v * 100) + '%'], vel: v => ['Velocidade', '+' + v], mAtkPct: v => ['M.Atk', '+' + Math.round(v * 100) + '%'],
+    mpPct: v => ['MP máximo', '+' + Math.round(v * 100) + '%'], arco: v => ['Alcance', Math.round(v / NUCLEO.TILE) + ' (ataque à distância)'],
+    intervaloMul: v => ['Velocidade de ataque', (v < 1 ? '+' : '−') + Math.round(Math.abs(1 - v) * 100) + '%'],
+  };
+  const TIPO_ESTILO = { heavy: 'Armadura pesada (conjunto completo)', light: 'Armadura leve (conjunto completo)', robe: 'Robe (conjunto completo)' };
+  function desenharItem(cv, id, grande) {
+    const it = NUCLEO.ITENS[id], g = cv.getContext('2d'), d = jogo.dados || {};
+    cv.width = grande ? 96 : 40; cv.height = grande ? 120 : 40; g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height);
+    if (it.tipo === 'pocao') {
+      g.fillStyle = '#b07a45'; g.fillRect(cv.width / 2 - 4, 8, 8, 6);
+      g.fillStyle = '#e3252b'; g.beginPath(); g.arc(cv.width / 2, cv.height / 2 + 4, cv.width / 3.4, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#ff9a9a'; g.fillRect(cv.width / 2 - 6, cv.height / 2, 3, 6); return;
+    }
+    if (it.tipo === 'arma' && !grande) {
+      const ic = SPRITES.iconeArma(it.modelo), e = Math.min(34 / ic.width, 34 / ic.height), w = ic.width * e, h = ic.height * e;
+      g.drawImage(ic, (40 - w) / 2, (40 - h) / 2, w, h); return;
+    }
+    const ap = SPRITES.aparenciaDe(d.raca || 'human', d.sexo || 'M', d.classe || 'human_fighter',
+      it.tipo === 'armadura' ? it.estilo : (d.a && d.a.roupa), it.tipo === 'arma' ? it.modelo : (d.a && d.a.armaModelo));
+    const q = SPRITES.quadro(ap, grande ? 2 : 1, it.tipo === 'arma' ? 'atacando' : 'parado', 1);
+    const e = grande ? 4 : 1.6, w = q.width * e, h = q.height * e;
+    g.drawImage(q, (cv.width - w) / 2, cv.height - h - (grande ? 4 : 0), w, h);
+  }
+  function abrirLoja(m) {
+    const troca = !!m.trocas; let d = jogo.dados || {};
+    const itens = troca ? m.trocas.map(t => ({ id: NUCLEO.TROCAS[t.k].item, troca: t })) : m.loja.map(i => ({ id: i.id, loja: i }));
+    const abas = [['armadura', 'Roupas'], ['arma', 'Armas'], ['pocao', 'Consumíveis']].filter(([t]) => itens.some(i => NUCLEO.ITENS[i.id].tipo === t));
+    let aba = abas[0][0], sel = null;
+    $('ljTitulo').textContent = m.nome; $('ljAdena').textContent = '💰 ' + (d.adena || 0) + ' adena';
+    $('ljAbas').innerHTML = '';
+    for (const [t, nome] of abas) {
+      const b = document.createElement('button'); b.textContent = nome; b.dataset.t = t;
+      b.onclick = () => { aba = t; sel = null; desenhar(); }; $('ljAbas').appendChild(b);
+    }
+    function detalhe(item) {
+      const it = NUCLEO.ITENS[item.id], box = $('ljDetalhe');
+      box.innerHTML = '';
+      const prev = document.createElement('div'); prev.className = 'ljPrev';
+      const cv = document.createElement('canvas'); desenharItem(cv, item.id, true); prev.appendChild(cv);
+      const tx = document.createElement('div');
+      tx.innerHTML = '<h4>' + esc(it.nome) + (it.grade ? ' <span class="grade">' + esc(it.grade) + '</span>' : '') + '</h4><p>' +
+        esc(it.tipo === 'armadura' ? TIPO_ESTILO[it.estilo] : it.tipo === 'arma' ? 'Arma · modelo da raça ' + it.raca : 'Consumível') + '</p><p>' + esc(it.info || '') + '</p>';
+      prev.appendChild(tx); box.appendChild(prev);
+      const st = document.createElement('div'); st.className = 'ljStats';
+      const linhas = [];
+      for (const k in it.bonus || {}) if (ROTULO_BONUS[k] && it.bonus[k]) linhas.push(ROTULO_BONUS[k](it.bonus[k]));
+      if (it.tipo === 'pocao') linhas.push(['Recupera HP', 'aos poucos']);
+      if (it.nivelMin) linhas.push(['Nível mínimo', String(it.nivelMin) + (d.nivel < it.nivelMin ? ' (você: ' + d.nivel + ')' : ''), d.nivel < it.nivelMin]);
+      st.innerHTML = linhas.map(([a, b, ruim]) => '<span>' + esc(a) + '</span><b' + (ruim ? ' style="color:#e07a6a"' : '') + '>' + esc(b) + '</b>').join('');
+      box.appendChild(st);
+      const pr = document.createElement('div'); pr.className = 'ljPreco';
+      const bt = document.createElement('button'); bt.className = 'ljComprar';
+      if (troca) {
+        pr.innerHTML = '<span>' + esc(item.troca.pede) + '</span>'; bt.textContent = 'Trocar'; bt.disabled = !item.troca.pode;
+        bt.onclick = () => REDE.enviar({ t: 'npc', nid: m.id, acao: 'trocar', k: item.troca.k });
+      } else {
+        pr.innerHTML = '<b>' + it.preco + ' adena</b>'; bt.textContent = 'Comprar'; bt.disabled = (d.adena || 0) < it.preco;
+        bt.onclick = () => REDE.enviar({ t: 'comprar', item: item.id });
+      }
+      pr.appendChild(bt); box.appendChild(pr);
+    }
+    function desenhar() {
+      d = jogo.dados || {}; $('ljAdena').textContent = '💰 ' + (d.adena || 0) + ' adena';
+      for (const b of $('ljAbas').children) b.classList.toggle('ativa', b.dataset.t === aba);
+      const lista = $('ljLista'); lista.innerHTML = '';
+      const daAba = itens.filter(i => NUCLEO.ITENS[i.id].tipo === aba);
+      if (!sel || !daAba.includes(sel)) sel = daAba[0];
+      for (const item of daAba) {
+        const it = NUCLEO.ITENS[item.id], row = document.createElement('div');
+        row.className = 'ljItem' + (item === sel ? ' sel' : '');
+        const cv = document.createElement('canvas'); desenharItem(cv, item.id, false); row.appendChild(cv);
+        const nm = document.createElement('div'); nm.className = 'nm';
+        nm.innerHTML = esc(it.nome) + (it.grade ? ' <span class="grade">' + esc(it.grade) + '</span>' : '') +
+          '<small>' + esc(it.tipo === 'armadura' ? TIPO_ESTILO[it.estilo] : it.tipo === 'arma' ? it.raca : 'Consumível') + '</small>';
+        row.appendChild(nm);
+        const pr = document.createElement('div');
+        if (troca) { pr.className = 'pr' + (item.troca.pode ? '' : ' falta'); pr.textContent = item.troca.pode ? 'Pode trocar' : 'Faltam materiais'; }
+        else { pr.className = 'pr' + ((d.adena || 0) < it.preco ? ' falta' : ''); pr.textContent = it.preco + ' a'; }
+        row.appendChild(pr);
+        row.onclick = () => { sel = item; desenhar(); };
+        lista.appendChild(row);
+      }
+      if (sel) detalhe(sel);
+    }
+    desenhar();
+    $('janelaLoja').classList.remove('oculto');
+    jogo.lojaAberta = m; jogo.lojaRefresh = desenhar;
+  }
+  $('ljFechar').onclick = () => { $('janelaLoja').classList.add('oculto'); jogo.lojaAberta = null; };
   function mostrarDialogo(m) {
+    if (m.loja || m.trocas) { $('dialogo').classList.add('oculto'); return abrirLoja(m); }
     $('dlgNome').textContent = m.nome; $('dlgTexto').textContent = m.texto;
     const box = $('dlgDestinos'); box.innerHTML = '';
     for (const d of m.destinos || []) {
       const b = document.createElement('button');
       b.innerHTML = esc(d.nome) + '<small>' + esc(d.tipo) + ' · território de ' + esc(d.territorio) + '</small>';
       b.onclick = () => { $('dialogo').classList.add('oculto'); REDE.enviar({ t: 'teleportar', destino: d.id }); };
+      box.appendChild(b);
+    }
+    for (const t of m.trocas || []) {
+      const b = document.createElement('button');
+      b.innerHTML = esc(t.nome) + ' <span class="grade">' + esc(t.grade) + '</span><small>' + esc(t.pede) + '</small>';
+      if (!t.pode) b.style.opacity = '0.55';
+      b.onclick = () => REDE.enviar({ t: 'npc', nid: m.id, acao: 'trocar', k: t.k });
+      box.appendChild(b);
+    }
+    for (const ac of m.acoes || []) {
+      const b = document.createElement('button');
+      b.innerHTML = esc(ac.rotulo) + '<small>' + esc(ac.info || '') + '</small>';
+      b.onclick = () => REDE.enviar({ t: 'npc', nid: m.id, acao: ac.acao, id: ac.id });
       box.appendChild(b);
     }
     for (const it of m.loja || []) {
@@ -2975,13 +3407,13 @@ const REDE = (function () {
     if (!jogo.eu) return;
     const vistos = new Set(), agora = agoraS();
     for (const a of s.j) {
-      const [id, x, y, d, e, hp, morto, nome, raca, sexo, classe, nivel, roupa] = a;
+      const [id, x, y, d, e, hp, morto, nome, raca, sexo, classe, nivel, roupa, arma] = a;
       if (id === jogo.eu.id) { jogo.eu.hpPct = hp; continue; }
       vistos.add(id);
       let ent = jogo.ents.get(id);
       if (!ent) { ent = { id, tipo: 'jogador', rx: x, ry: y, atkAte: 0, danoAte: 0 }; jogo.ents.set(id, ent); }
-      if (ent.classe !== classe || ent.raca !== raca || ent.sexo !== sexo || ent.roupa !== (roupa || '')) {
-        ent.ap = SPRITES.aparenciaDe(raca, sexo, classe, roupa); ent.raca = raca; ent.sexo = sexo; ent.classe = classe; ent.roupa = roupa || '';
+      if (ent.classe !== classe || ent.raca !== raca || ent.sexo !== sexo || ent.roupa !== (roupa || '') || ent.arma !== (arma || '')) {
+        ent.ap = SPRITES.aparenciaDe(raca, sexo, classe, roupa, arma); ent.raca = raca; ent.sexo = sexo; ent.classe = classe; ent.roupa = roupa || ''; ent.arma = arma || '';
       }
       ent.x = x; ent.y = y; ent.dir = d; ent.estado = e; ent.hpPct = hp; ent.morto = !!morto; ent.nome = nome; ent.nivel = nivel;
     }
@@ -3011,12 +3443,15 @@ const REDE = (function () {
         const a = ent(ev.a), b = ent(ev.b), meu = ev.a === jogo.eu.id, contraMim = ev.b === jogo.eu.id;
         if (a) { a.atkAte = agora + 0.36; if (b && a !== jogo.eu) a.dir = NUCLEO.direcao(b.rx - a.rx, b.ry - a.ry); }
         let atraso = 0;
-        if (ev.mg && a && b) {
+        if (ev.mg === 2 && a && b) {
+          const dist = Math.hypot(b.rx - a.rx, b.ry - a.ry); atraso = Math.min(0.4, 0.08 + dist / 900);
+          jogo.projeteis.push({ x0: a.rx, y0: a.ry - 26, alvo: b, t0: agora, dur: atraso, flecha: true });
+        } else if (ev.mg && a && b) {
           // magia: bola de energia sai de quem lançou e vai até o alvo
           const dist = Math.hypot(b.rx - a.rx, b.ry - a.ry); atraso = Math.min(0.45, 0.12 + dist / 700);
           const cores = { human: '#a8e6ff', elf: '#7fe0c8', dark_elf: '#c08cff', orc: '#ffa64a' };
           const raca = a === jogo.eu ? (jogo.dados && jogo.dados.raca) : (a.ap && a.ap.raca);
-          jogo.projeteis.push({ x0: a.rx, y0: a.ry - 30, alvo: b, t0: agora, dur: atraso, cor: cores[raca] || '#a8e6ff' });
+          jogo.projeteis.push({ x0: a.rx, y0: a.ry - 30, alvo: b, t0: agora, dur: atraso, cor: ev.sk ? '#d8f4ff' : (cores[raca] || '#a8e6ff'), grande: !!ev.sk });
         }
         if (b) {
           b.danoAte = agora + 0.14 + atraso;
@@ -3033,6 +3468,9 @@ const REDE = (function () {
         if (ev.id === jogo.eu.id) jogo.atacando = false;
         break;
       }
+      case 'c': { const e = ent(ev.id); if (e) efeito(e.rx, e.ry - 20, '+' + ev.v + ' HP', '#6dff8a', 15, 1.4); break; }
+      case 'b': { const e = ent(ev.id); if (e) efeito(e.rx, e.ry - 24, 'BUFFS!', '#ffe27a', 15, 1.6); break; }
+      case 'i': { const m = jogo.ents.get(ev.id) || jogo.eu; efeito(m.rx, m.ry - 34, '+ ' + ev.nome, '#c9a6ff', 11, 1.8); if (jogo.efeitos.length) jogo.efeitos[jogo.efeitos.length - 1].t0 += 0.5; break; }
       case 'a': {
         const m = jogo.ents.get(ev.id) || jogo.eu;
         efeito(m.rx, m.ry - 18, '+' + ev.v + ' adena', '#ffd84a', 12, 1.4);
@@ -3065,6 +3503,7 @@ const REDE = (function () {
     const pct = st.nivel >= NUCLEO.NIVEL_MAX ? 100 : (st.xp - st.xpBase) / Math.max(1, st.xpProx - st.xpBase) * 100;
     $('barraXp').firstElementChild.style.width = Math.max(0, Math.min(100, pct)) + '%';
     $('qtdPocao').textContent = st.pocoes;
+    atualizarRecargas();
     $('btnPocao').style.opacity = st.pocoes > 0 ? 1 : 0.45;
     const ep = $('esperaPocao');
     if (st.espera > 0) { ep.style.display = 'flex'; ep.textContent = Math.ceil(st.espera); } else ep.style.display = 'none';
@@ -3121,6 +3560,50 @@ const REDE = (function () {
     }
     iniciarAtaque(alvo);
   }
+  // barra de skills: botões montados a partir das skills da classe; recarga mostrada por cima
+  const recargaSkill = {};
+  function montarSkills() {
+    const box = $('barraSkills'), d = jogo.dados;
+    if (!box || !d) return;
+    const chave = (d.skills || []).map(s => s.id).join(',');
+    if (box.dataset.chave === chave) return;
+    box.dataset.chave = chave; box.innerHTML = '';
+    for (const sk of d.skills || []) {
+      const b = document.createElement('button'), S = NUCLEO.SKILLS[sk.id];
+      b.className = S.tipo; b.dataset.id = sk.id;
+      b.innerHTML = esc(sk.nome).replace(' ', '<br>') + '<small>' + sk.mp + '</small><i></i>';
+      b.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); usarSkill(sk.id); });
+      box.appendChild(b);
+    }
+  }
+  function usarSkill(id) {
+    const S = NUCLEO.SKILLS[id], st = jogo.st, agora = performance.now() / 1000;
+    if (!st || st.morto) return;
+    if ((recargaSkill[id] || 0) > agora) return aviso(S.nome + ' em recarga.');
+    if (st.mp < S.mp) return aviso('MP insuficiente para ' + S.nome + '.');
+    let alvo = null;
+    if (S.tipo !== 'cura') {
+      alvo = jogo.alvoId && jogo.ents.get(jogo.alvoId);
+      if (!alvo || alvo.morto || alvo.tipo !== 'monstro') { alvo = maisProximo(); if (alvo) selecionar(alvo); }
+      if (!alvo) return aviso('Nenhum monstro por perto.');
+      jogo.atacando = true;
+    }
+    recargaSkill[id] = agora + S.recarga;
+    REDE.enviar({ t: 'skill', id, alvo: alvo ? alvo.id : null });
+  }
+  function atualizarRecargas() {
+    const agora = performance.now() / 1000;
+    for (const b of $('barraSkills').children) {
+      const S = NUCLEO.SKILLS[b.dataset.id], r = Math.max(0, (recargaSkill[b.dataset.id] || 0) - agora);
+      b.querySelector('i').style.height = (r / S.recarga * 100) + '%';
+    }
+  }
+  function mostrarMissao() {
+    const d = jogo.dados, el = $('missaoHud');
+    if (!d || !d.missao) { el.classList.add('oculto'); return; }
+    el.classList.remove('oculto');
+    el.textContent = '📜 ' + d.missao.nome + ': ' + d.missao.n + '/' + d.missao.qtd;
+  }
   function usarPocao() {
     const st = jogo.st;
     if (!st || st.morto) return;
@@ -3176,7 +3659,8 @@ const REDE = (function () {
         const dd = Math.hypot(alvo.rx - eu.x, alvo.ry - eu.y);
         // místico com MP para no alcance da magia (se nada bloquear a visão); sem MP chega perto para usar o cajado
         const magia = d.a && d.a.magia && st && st.mp >= d.a.custoMp && NUCLEO.visaoLivre(mapa, eu.x, eu.y, alvo.rx, alvo.ry);
-        const parar = magia ? d.a.alcanceMagia - 12 : 44;
+        const arco = d.a && d.a.arco && NUCLEO.visaoLivre(mapa, eu.x, eu.y, alvo.rx, alvo.ry);
+        const parar = arco ? d.a.arco - 12 : magia ? d.a.alcanceMagia - 12 : 44;
         if (dd > parar) { vx = alvo.rx - eu.x; vy = alvo.ry - eu.y; intens = 1; auto = true; }
         else eu.dir = NUCLEO.direcao(alvo.rx - eu.x, alvo.ry - eu.y);
       } else if (jogo.destino) {
@@ -3267,7 +3751,7 @@ const REDE = (function () {
   $('ppConteudo').addEventListener('click', e => {
     const b = e.target.closest('button[data-acao]'); if (!b) return;
     if (b.dataset.acao === 'vestir') REDE.enviar({ t: 'equipar', indice: +b.dataset.k });
-    else if (b.dataset.acao === 'tirar') REDE.enviar({ t: 'desequipar' });
+    else if (b.dataset.acao === 'tirar') REDE.enviar({ t: 'desequipar', slot: b.dataset.slot });
   });
   $('btnFecharDlg').onclick = () => $('dialogo').classList.add('oculto');
   $('btnReviver').onclick = () => REDE.enviar({ t: 'reviver' });
@@ -3293,15 +3777,21 @@ const REDE = (function () {
       ['Poções', st.pocoes], ['Adena', d.adena || 0], ['Local', nomeRegiao(jogo.regiao)], ['Modo', REDE.modo() === 'offline' ? 'Offline' : 'Online'],
     ];
     $('ppNome').textContent = d.nome;
-    const IT = NUCLEO.ITENS, eqId = d.equip && d.equip.armadura;
-    let inv = '<h4 class="secao">Equipado</h4>' + (eqId
-      ? '<div class="itemLinha"><b>' + esc(IT[eqId].nome) + ' <span class="grade">' + esc(IT[eqId].grade) + '</span></b><button class="botao sec" data-acao="tirar">Tirar</button></div>'
-      : '<p class="nota">Nenhuma roupa equipada.</p>');
+    const IT = NUCLEO.ITENS, eq = d.equip || {};
+    let inv = '<h4 class="secao">Equipado</h4>';
+    for (const [slot, vazio] of [['arma', 'Sem arma de grade.'], ['armadura', 'Nenhuma roupa equipada.']]) inv += eq[slot]
+      ? '<div class="itemLinha"><b>' + esc(IT[eq[slot]].nome) + ' <span class="grade">' + esc(IT[eq[slot]].grade) + '</span></b><button class="botao sec" data-acao="tirar" data-slot="' + slot + '">Tirar</button></div>'
+      : '<p class="nota">' + vazio + '</p>';
     inv += '<h4 class="secao">Inventário (' + (d.inv || []).length + '/40)</h4>';
     inv += (d.inv || []).length ? (d.inv || []).map((id, k) => '<div class="itemLinha"><b>' + esc(IT[id] ? IT[id].nome : id) +
       (IT[id] && IT[id].grade ? ' <span class="grade">' + esc(IT[id].grade) + '</span>' : '') + '</b>' +
-      (IT[id] && IT[id].tipo === 'armadura' ? '<button class="botao sec" data-acao="vestir" data-k="' + k + '">Vestir</button>' : '') + '</div>').join('')
+      (IT[id] && (IT[id].tipo === 'armadura' || IT[id].tipo === 'arma') ? '<button class="botao sec" data-acao="vestir" data-k="' + k + '">' + (IT[id].tipo === 'arma' ? 'Empunhar' : 'Vestir') + '</button>' : '') + '</div>').join('')
       : '<p class="nota">Vazio. Compre itens com o Comerciante.</p>';
+    const mats = Object.keys(d.mat || {}).filter(k => d.mat[k] > 0);
+    inv += '<h4 class="secao">Materiais</h4>' + (mats.length ? mats.map(k => '<div class="itemLinha"><b>' + esc(NUCLEO.MATERIAIS[k].nome) + '</b><span>' + d.mat[k] + '</span></div>').join('')
+      : '<p class="nota">Caem dos monstros. Troque no Mercador de Troca.</p>');
+    if ((d.buffs || []).length) inv += '<h4 class="secao">Buffs</h4>' + d.buffs.map(b => '<div class="itemLinha"><b>' + esc(b.nome) + '</b><span>' + Math.ceil(b.resta / 60) + ' min</span></div>').join('');
+    if (d.missao) inv += '<h4 class="secao">Missão</h4><p class="nota">' + esc(d.missao.nome) + ' (' + d.missao.n + '/' + d.missao.qtd + '): ' + esc(d.missao.texto) + '</p>';
     $('ppConteudo').innerHTML = '<div class="gradeStats">' + linhas.map(l => '<div><span>' + esc(l[0]) + '</span><b>' + esc(l[1]) + '</b></div>').join('') + '</div>' + inv;
     $('painelPersonagem').classList.remove('oculto');
   }
