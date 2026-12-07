@@ -48,13 +48,24 @@ jobs:
           import shutil
           import sys
 
-          # O L2X deve usar este arquivo. Não escolher Index.html antigo do Distrito X.
-          candidatos = [Path("god2d.html"), Path("God2D.html")]
-          origem = next((p for p in candidatos if p.is_file()), None)
+          # Localiza o HTML do L2X mesmo que ele tenha sido enviado com outro
+          # nome, como god2d(6).html. Ignora o index antigo do Distrito X.
+          candidatos = [p for p in Path(".").rglob("*.html") if p.is_file()]
+          candidatos.sort(key=lambda p: (0 if p.name.lower() in ("god2d.html", "l2x.html") else 1, str(p).lower()))
+          origem = None
+          for arquivo in candidatos:
+              try:
+                  texto = arquivo.read_text(encoding="utf-8", errors="ignore")
+              except Exception:
+                  continue
+              if "/*<NUCLEO>*/" in texto and "/*</NUCLEO>*/" in texto:
+                  origem = arquivo
+                  break
 
           if origem is None:
-              print("ERRO: god2d.html não foi encontrado no repositório!")
-              print("Envie o HTML do L2X com o nome exato: god2d.html")
+              print("ERRO: não encontrei o HTML do L2X no repositório!")
+              print("Envie o arquivo god2d(6).html ou god2d.html para o GitHub.")
+              print("Arquivos HTML encontrados:", [str(p) for p in candidatos])
               sys.exit(1)
 
           destino = Path("index.html")
