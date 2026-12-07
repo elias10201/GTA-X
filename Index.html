@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0d0b10">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:,">
-<title>Projeto GoD 2D — versão de teste</title>
+<title>L2X — versão de teste</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:#0d0b10;color:#f1e6cf;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
@@ -196,7 +196,7 @@ table.atr th{color:#bfae92;font-weight:600}
 
 <section id="telaLogin" class="tela">
   <div class="cartao">
-    <h1>Projeto GoD 2D</h1>
+    <h1>L2X</h1>
     <p class="sub">MMORPG top-down com base em Lineage II: Goddess of Destruction — versão de teste</p>
     <div id="loginOnline" class="oculto">
       <input id="usuario" placeholder="Usuário" autocomplete="username" maxlength="16" autocapitalize="none" spellcheck="false">
@@ -2965,7 +2965,7 @@ const REDE = (function () {
   const VERSAO_CLIENTE='8ef2bd0ebe48';
   // Opcional: endereço do seu servidor (ex.: 'https://meujogo.onrender.com') para a cópia offline/APK
   // conectar online e procurar atualizações. Deixe vazio para usar só o endereço que abriu a página.
-  const SERVIDOR_PADRAO = '';
+  const SERVIDOR_PADRAO = 'https://reinos-de-aco-server.onrender.com';
   let mapa = NUCLEO.gerarMapa('talking_island');
   RENDER.init($('tela'), mapa);
   function usarRegiao(id) {
