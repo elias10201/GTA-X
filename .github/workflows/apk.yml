@@ -130,7 +130,9 @@ jobs:
               '    <allow-intent href="https://*/*" />',
               '    <preference name="DisallowOverscroll" value="true" />',
               '    <preference name="AndroidInsecureFileModeEnabled" value="true" />',
-              '    <preference name="AllowInlineMediaPlayback" value="true" />'
+              '    <preference name="AllowInlineMediaPlayback" value="true" />',
+              '    <preference name="Orientation" value="landscape" />',
+              '    <preference name="Fullscreen" value="true" />'
           ]
           for line in extras:
               if line.strip() not in content:
@@ -154,6 +156,94 @@ jobs:
         run: |
           cd app
           cordova platform add android@13.0.0
+
+      - name: Tela cheia e tela deitada automática no L2X
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+
+          arquivos = list(Path("app/platforms/android").rglob("MainActivity.java"))
+          if not arquivos:
+              print("ERRO: MainActivity.java não encontrado.")
+              sys.exit(1)
+          act = arquivos[0]
+          java = act.read_text(encoding="utf-8")
+
+          if "telaCheiaL2X" in java:
+              print("Tela cheia já configurada.")
+              sys.exit(0)
+
+          imports = (
+              "import org.apache.cordova.*;\n"
+              "import android.content.pm.ActivityInfo;\n"
+              "import android.os.Build;\n"
+              "import android.view.View;\n"
+              "import android.view.WindowInsets;\n"
+              "import android.view.WindowInsetsController;\n"
+              "import android.view.WindowManager;\n"
+          )
+          if "import org.apache.cordova.*;" not in java or "loadUrl(launchUrl);" not in java:
+              print("ERRO: MainActivity.java com formato inesperado:")
+              print(java)
+              sys.exit(1)
+          java = java.replace("import org.apache.cordova.*;\n", imports, 1)
+
+          java = java.replace(
+              "loadUrl(launchUrl);",
+              "loadUrl(launchUrl);\n\n"
+              "        // L2X: gira sozinho para deitado (nos dois lados) e esconde as barras\n"
+              "        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);\n"
+              "        telaCheiaL2X();",
+              1,
+          )
+
+          metodos = """
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus) telaCheiaL2X();
+              }
+
+              @Override
+              public void onResume() {
+                  super.onResume();
+                  telaCheiaL2X();
+              }
+
+              @SuppressWarnings("deprecation")
+              private void telaCheiaL2X() {
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  if (Build.VERSION.SDK_INT >= 28) {
+                      WindowManager.LayoutParams lp = getWindow().getAttributes();
+                      lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                      getWindow().setAttributes(lp);
+                  }
+                  if (Build.VERSION.SDK_INT >= 30) {
+                      getWindow().setDecorFitsSystemWindows(false);
+                      WindowInsetsController c = getWindow().getInsetsController();
+                      if (c != null) {
+                          c.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                          c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                      }
+                  } else {
+                      getWindow().getDecorView().setSystemUiVisibility(
+                          View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                          | View.SYSTEM_UI_FLAG_FULLSCREEN
+                          | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                          | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                          | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                          | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+                  }
+              }
+          """
+          fim = java.rstrip().rfind("}")
+          java = java[:fim] + metodos + "}\n"
+          act.write_text(java, encoding="utf-8")
+          print(f"Tela cheia + deitado automático aplicados em {act}")
+          print(java)
+          PY
 
       - name: Compilar APK do L2X
         run: |
