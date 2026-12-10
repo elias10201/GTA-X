@@ -617,6 +617,9 @@ schedulePersistedRestart();
   const desligarGod = motivo => {
     console.log('Projeto GoD 2D desativado: ' + motivo);
     app.get('/god/saude', (_req, res) => res.json({ ok: false, motivo }));
+    // Painel ADM: avisa que o L2X está desligado (não afeta o Distrito X)
+    app.get('/api/admin/god/contas', requireAdmin, (_req, res) => res.status(503).json({ ok: false, error: 'L2X desligado: ' + motivo }));
+    app.post('/api/admin/god/adm', requireAdmin, (_req, res) => res.status(503).json({ ok: false, error: 'L2X desligado: ' + motivo }));
   };
   if (!arquivoHtml) return desligarGod('arquivo do jogo (god2d.html) não encontrado na pasta do servidor');
   let NUCLEO_GOD;
@@ -683,6 +686,26 @@ schedulePersistedRestart();
     res.type('html').sendFile(arquivoHtml);
   });
   app.get('/god/saude', (_req, res) => res.json({ ok: true, versao: NUCLEO_GOD.VERSAO, online: mundoGod.online(), conexoes: conexoesGod.size }));
+
+  // ---- Painel ADM do L2X (mesmo login/token do painel do Distrito X) ----
+  // Só lista as contas do L2X e dá/tira o privilégio de ADM. O resto o ADM faz pelo painel dentro do jogo.
+  const godTemPainel = () => typeof mundoGod.painelContas === 'function' && typeof mundoGod.painelDefinirAdm === 'function';
+  app.get('/api/admin/god/contas', requireAdmin, (_req, res) => {
+    if (!godTemPainel()) return res.status(503).json({ ok: false, error: 'Atualize o god2d.html para usar o painel do L2X.' });
+    try { res.json(mundoGod.painelContas()); } catch (e) { res.status(500).json({ ok: false, error: 'Falha ao ler as contas do L2X.' }); }
+  });
+  app.post('/api/admin/god/adm', requireAdmin, (req, res) => {
+    if (!godTemPainel()) return res.status(503).json({ ok: false, error: 'Atualize o god2d.html para usar o painel do L2X.' });
+    const conta = String((req.body && req.body.conta) || '').trim().slice(0, 32);
+    const admin = !!(req.body && req.body.admin);
+    if (!conta) return res.status(400).json({ ok: false, error: 'Informe o ID da conta (ex.: 01), o usuário ou o nome do personagem.' });
+    let r;
+    try { r = mundoGod.painelDefinirAdm(conta, admin); } catch (e) { return res.status(500).json({ ok: false, error: 'Falha ao alterar o ADM no L2X.' }); }
+    if (!r || !r.ok) return res.status(404).json(r || { ok: false, error: 'Conta não encontrada.' });
+    salvarGod();
+    logAdmin(admin ? 'L2X: deu ADM' : 'L2X: tirou ADM', { conta: r.id, usuario: r.usuario });
+    res.json(r);
+  });
 
   nsp.on('connection', socket => {
     conexoesGod.set(socket.id, socket);
