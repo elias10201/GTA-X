@@ -686,6 +686,17 @@ schedulePersistedRestart();
     res.type('html').sendFile(arquivoHtml);
   });
   app.get('/god/saude', (_req, res) => res.json({ ok: true, versao: NUCLEO_GOD.VERSAO, online: mundoGod.online(), conexoes: conexoesGod.size }));
+  // L2X: o jogador fechou o app ou a aba — desconecta o personagem na hora
+  // (quem só foi para o segundo plano continua online; isto é só para quem FECHOU o jogo).
+  app.post('/god/api/sair', express.text({ type: '*/*', limit: '2kb' }), (req, res) => {
+    let tok = '';
+    try { const corpo = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {}); tok = String(JSON.parse(corpo).token || ''); }
+    catch (_) { tok = String(req.body || '').trim(); }
+    let n = 0;
+    try { if (typeof mundoGod.sairToken === 'function') n = mundoGod.sairToken(tok.slice(0, 80)); } catch (_) { n = 0; }
+    if (n) salvarGod();
+    res.json({ ok: true, n });
+  });
 
   // ---- Painel ADM do L2X (mesmo login/token do painel do Distrito X) ----
   // Só lista as contas do L2X e dá/tira o privilégio de ADM. O resto o ADM faz pelo painel dentro do jogo.
