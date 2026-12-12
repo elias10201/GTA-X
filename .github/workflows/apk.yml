@@ -90,6 +90,13 @@ jobs:
               print("ERRO: não foi possível configurar o endereço do servidor no HTML.")
               sys.exit(1)
 
+          # L2X: carrega o cordova.js para o jogo poder usar o servico de segundo plano.
+          if 'src="cordova.js"' not in html:
+              html = html.replace("<head>", '<head>\n<script src="cordova.js"></script>', 1)
+          if 'src="cordova.js"' not in html:
+              print("ERRO: nao consegui colocar o cordova.js no HTML.")
+              sys.exit(1)
+
           destino.write_text(html, encoding="utf-8")
           print(f"HTML do L2X configurado: {origem} -> index.html")
           PY
@@ -132,7 +139,8 @@ jobs:
               '    <preference name="AndroidInsecureFileModeEnabled" value="true" />',
               '    <preference name="AllowInlineMediaPlayback" value="true" />',
               '    <preference name="Orientation" value="landscape" />',
-              '    <preference name="Fullscreen" value="true" />'
+              '    <preference name="Fullscreen" value="true" />',
+              '    <preference name="KeepRunning" value="true" />'
           ]
           for line in extras:
               if line.strip() not in content:
@@ -156,6 +164,301 @@ jobs:
         run: |
           cd app
           cordova platform add android@13.0.0
+
+      - name: Plugin L2X - manter online em segundo plano
+        run: |
+          PL="$RUNNER_TEMP/l2x-segundo-plano"
+          mkdir -p "$PL/www" "$PL/src/android"
+          cat > "$PL/plugin.xml" <<'FIM_PLUGIN_XML'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
+                  xmlns:android="http://schemas.android.com/apk/res/android"
+                  id="l2x-segundo-plano" version="1.0.0">
+              <name>L2X Segundo Plano</name>
+              <description>Mantem a conexao do L2X ativa com o app em segundo plano (servico em primeiro plano com notificacao).</description>
+              <js-module src="www/l2xbg.js" name="L2XBG">
+                  <clobbers target="cordova.plugins.L2XBG" />
+              </js-module>
+              <platform name="android">
+                  <config-file target="res/xml/config.xml" parent="/*">
+                      <feature name="L2XBG">
+                          <param name="android-package" value="com.elias.l2xbg.L2XBackground" />
+                          <param name="onload" value="true" />
+                      </feature>
+                  </config-file>
+                  <config-file target="AndroidManifest.xml" parent="/manifest">
+                      <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+                      <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+                      <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+                      <uses-permission android:name="android.permission.WAKE_LOCK" />
+                      <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+                  </config-file>
+                  <config-file target="AndroidManifest.xml" parent="/manifest/application">
+                      <service android:name="com.elias.l2xbg.L2XService"
+                               android:exported="false"
+                               android:stopWithTask="false"
+                               android:foregroundServiceType="specialUse">
+                          <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                                    android:value="Manter a sessao do jogo online L2X conectada ao servidor enquanto o jogador usa outros apps" />
+                      </service>
+                  </config-file>
+                  <source-file src="src/android/L2XBackground.java" target-dir="src/com/elias/l2xbg" />
+                  <source-file src="src/android/L2XService.java" target-dir="src/com/elias/l2xbg" />
+              </platform>
+          </plugin>
+          FIM_PLUGIN_XML
+          cat > "$PL/www/l2xbg.js" <<'FIM_PLUGIN_JS'
+          var exec = require('cordova/exec');
+          function chama(acao, args, ok, erro) { exec(ok || function () {}, erro || function () {}, 'L2XBG', acao, args || []); }
+          module.exports = {
+              iniciar: function (opcoes, ok, erro) { chama('iniciar', [opcoes || {}], ok, erro); },
+              parar: function (ok, erro) { chama('parar', [], ok, erro); },
+              permissoes: function (ok, erro) { chama('permissoes', [], ok, erro); },
+              bateria: function (ok, erro) { chama('bateria', [], ok, erro); },
+              estado: function (ok, erro) { chama('estado', [], ok, erro); }
+          };
+          FIM_PLUGIN_JS
+          cat > "$PL/src/android/L2XBackground.java" <<'FIM_PLUGIN_PONTE'
+          package com.elias.l2xbg;
+
+          import android.app.Activity;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.PowerManager;
+          import android.provider.Settings;
+
+          import org.apache.cordova.CallbackContext;
+          import org.apache.cordova.CordovaPlugin;
+          import org.json.JSONArray;
+          import org.json.JSONException;
+          import org.json.JSONObject;
+
+          /** Ponte do L2X entre o JavaScript do jogo e o servico de segundo plano. */
+          public class L2XBackground extends CordovaPlugin {
+              private static final String PERM_NOTIF = "android.permission.POST_NOTIFICATIONS";
+
+              @Override
+              public boolean execute(String acao, JSONArray args, CallbackContext cb) throws JSONException {
+                  Activity act = cordova.getActivity();
+                  if ("iniciar".equals(acao)) {
+                      JSONObject o = args.optJSONObject(0);
+                      if (o == null) o = new JSONObject();
+                      Intent i = new Intent(act, L2XService.class);
+                      i.putExtra("servidor", o.optString("servidor", ""));
+                      i.putExtra("token", o.optString("token", ""));
+                      i.putExtra("titulo", o.optString("titulo", "L2X conectado"));
+                      i.putExtra("texto", o.optString("texto", "Seu personagem continua online"));
+                      try {
+                          if (Build.VERSION.SDK_INT >= 26) act.startForegroundService(i); else act.startService(i);
+                          cb.success();
+                      } catch (Exception e) {
+                          cb.error("nao deu para iniciar: " + e.getMessage());
+                      }
+                      return true;
+                  }
+                  if ("parar".equals(acao)) {
+                      L2XService.esquecerToken();
+                      act.stopService(new Intent(act, L2XService.class));
+                      cb.success();
+                      return true;
+                  }
+                  if ("permissoes".equals(acao)) {
+                      if (Build.VERSION.SDK_INT >= 33 && !cordova.hasPermission(PERM_NOTIF)) {
+                          cordova.requestPermission(this, 7101, PERM_NOTIF);
+                      }
+                      cb.success();
+                      return true;
+                  }
+                  if ("bateria".equals(acao)) {
+                      try {
+                          if (Build.VERSION.SDK_INT >= 23) {
+                              PowerManager pm = (PowerManager) act.getSystemService(Context.POWER_SERVICE);
+                              if (pm != null && !pm.isIgnoringBatteryOptimizations(act.getPackageName())) {
+                                  Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                                  i.setData(Uri.parse("package:" + act.getPackageName()));
+                                  act.startActivity(i);
+                              }
+                          }
+                          cb.success();
+                      } catch (Exception e) {
+                          cb.error(e.getMessage());
+                      }
+                      return true;
+                  }
+                  if ("estado".equals(acao)) {
+                      JSONObject r = new JSONObject();
+                      r.put("rodando", L2XService.rodando);
+                      cb.success(r);
+                      return true;
+                  }
+                  return false;
+              }
+
+              /** O jogador fechou o app (botao voltar ou tirou da lista de recentes): desconecta o personagem. */
+              @Override
+              public void onDestroy() {
+                  Activity act = cordova.getActivity();
+                  if (act != null && act.isFinishing()) L2XService.sairEParar(act.getApplicationContext());
+                  super.onDestroy();
+              }
+          }
+          FIM_PLUGIN_PONTE
+          cat > "$PL/src/android/L2XService.java" <<'FIM_PLUGIN_SERVICO'
+          package com.elias.l2xbg;
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.app.Service;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.ServiceInfo;
+          import android.os.Build;
+          import android.os.IBinder;
+          import android.os.PowerManager;
+
+          import java.io.OutputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+
+          /**
+           * Servico em primeiro plano do L2X: mostra a notificacao "L2X conectado" e segura o processo
+           * vivo (com a CPU acordada) para a conexao Socket.IO do jogo nao cair com o app minimizado
+           * ou com a tela bloqueada. Nao abre outra conexao: a conexao continua sendo a do jogo.
+           */
+          public class L2XService extends Service {
+              static final String CANAL = "l2x_conexao";
+              static final int ID_NOTIF = 7101;
+              static volatile boolean rodando = false;
+              static volatile String servidor = "";
+              static volatile String token = "";
+              private PowerManager.WakeLock trava;
+
+              @Override
+              public int onStartCommand(Intent intent, int flags, int startId) {
+                  String titulo = "L2X conectado";
+                  String texto = "Seu personagem continua online";
+                  if (intent != null) {
+                      if (intent.getStringExtra("servidor") != null) servidor = intent.getStringExtra("servidor");
+                      if (intent.getStringExtra("token") != null) token = intent.getStringExtra("token");
+                      if (intent.getStringExtra("titulo") != null) titulo = intent.getStringExtra("titulo");
+                      if (intent.getStringExtra("texto") != null) texto = intent.getStringExtra("texto");
+                  }
+                  criarCanal();
+                  Notification n = montarNotificacao(titulo, texto);
+                  try {
+                      if (Build.VERSION.SDK_INT >= 34) startForeground(ID_NOTIF, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+                      else startForeground(ID_NOTIF, n);
+                  } catch (Exception e) {
+                      stopSelf();
+                      return START_NOT_STICKY;
+                  }
+                  if (trava == null) {
+                      PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                      if (pm != null) {
+                          trava = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "L2X:conexao");
+                          trava.setReferenceCounted(false);
+                          trava.acquire();
+                      }
+                  }
+                  rodando = true;
+                  // Se o Android matar o app, nao reinicia sozinho: sem o jogo aberto nao ha conexao para manter.
+                  return START_NOT_STICKY;
+              }
+
+              private void criarCanal() {
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm != null && nm.getNotificationChannel(CANAL) == null) {
+                          NotificationChannel c = new NotificationChannel(CANAL, "Conexao do L2X", NotificationManager.IMPORTANCE_LOW);
+                          c.setDescription("Mostra que o seu personagem do L2X continua online.");
+                          c.setShowBadge(false);
+                          nm.createNotificationChannel(c);
+                      }
+                  }
+              }
+
+              @SuppressWarnings("deprecation")
+              private Notification montarNotificacao(String titulo, String texto) {
+                  Intent abrir = getPackageManager().getLaunchIntentForPackage(getPackageName());
+                  PendingIntent pi = null;
+                  if (abrir != null) {
+                      abrir.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                      int f = PendingIntent.FLAG_UPDATE_CURRENT;
+                      if (Build.VERSION.SDK_INT >= 23) f |= PendingIntent.FLAG_IMMUTABLE;
+                      pi = PendingIntent.getActivity(this, 0, abrir, f);
+                  }
+                  Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CANAL) : new Notification.Builder(this);
+                  b.setContentTitle(titulo)
+                   .setContentText(texto)
+                   .setSmallIcon(getApplicationInfo().icon)
+                   .setOngoing(true)
+                   .setShowWhen(false);
+                  if (pi != null) b.setContentIntent(pi);
+                  if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_LOW);
+                  return b.build();
+              }
+
+              /** Tirou o L2X da lista de apps recentes: o jogo foi fechado, entao o personagem sai do mundo. */
+              @Override
+              public void onTaskRemoved(Intent rootIntent) {
+                  sairEParar(getApplicationContext());
+                  super.onTaskRemoved(rootIntent);
+              }
+
+              static void esquecerToken() { token = ""; }
+
+              /** Avisa o servidor que o jogador fechou o jogo (desconecta na hora) e para o servico. */
+              static void sairEParar(final Context ctx) {
+                  final String s = servidor, t = token;
+                  token = "";
+                  new Thread(new Runnable() {
+                      @Override
+                      public void run() {
+                          if (s != null && s.length() > 0 && t != null && t.length() > 0) {
+                              HttpURLConnection h = null;
+                              try {
+                                  h = (HttpURLConnection) new URL(s + "/god/api/sair").openConnection();
+                                  h.setRequestMethod("POST");
+                                  h.setConnectTimeout(5000);
+                                  h.setReadTimeout(5000);
+                                  h.setDoOutput(true);
+                                  h.setRequestProperty("Content-Type", "text/plain");
+                                  OutputStream os = h.getOutputStream();
+                                  os.write(("{\"token\":\"" + t.replace("\"", "") + "\"}").getBytes("UTF-8"));
+                                  os.close();
+                                  h.getResponseCode();
+                              } catch (Exception ignorado) {
+                                  // sem internet: o servidor tira o personagem quando o prazo acabar
+                              } finally {
+                                  if (h != null) h.disconnect();
+                              }
+                          }
+                          try { ctx.stopService(new Intent(ctx, L2XService.class)); } catch (Exception ignorado) { }
+                      }
+                  }).start();
+              }
+
+              @Override
+              public void onDestroy() {
+                  rodando = false;
+                  if (trava != null && trava.isHeld()) trava.release();
+                  trava = null;
+                  if (Build.VERSION.SDK_INT >= 24) stopForeground(Service.STOP_FOREGROUND_REMOVE); else stopForeground(true);
+                  super.onDestroy();
+              }
+
+              @Override
+              public IBinder onBind(Intent intent) { return null; }
+          }
+          FIM_PLUGIN_SERVICO
+          cd app
+          cordova plugin add "$PL"
+          echo "Plugin de segundo plano instalado:"
+          cordova plugin list
 
       - name: Tela cheia e tela deitada automática no L2X
         run: |
