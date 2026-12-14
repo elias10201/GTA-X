@@ -87,6 +87,12 @@ if (!persisted.banned || typeof persisted.banned !== 'object') persisted.banned 
 if (!persisted.kills || typeof persisted.kills !== 'object') persisted.kills = {};
 if (!persisted.nameColors || typeof persisted.nameColors !== 'object') persisted.nameColors = {};
 if (!persisted.vips || typeof persisted.vips !== 'object') persisted.vips = {};
+// VIPs e códigos ficam exclusivamente no servidor. Os objetos antigos `vips`
+// continuam sendo aceitos para não invalidar dados de versões anteriores.
+if (!persisted.vipGold || typeof persisted.vipGold !== 'object') persisted.vipGold = {};
+if (!persisted.vipNormal || typeof persisted.vipNormal !== 'object') persisted.vipNormal = {};
+if (!persisted.vipCodes || typeof persisted.vipCodes !== 'object') persisted.vipCodes = {};
+if (!persisted.vipGoldPromoUsed || typeof persisted.vipGoldPromoUsed !== 'object') persisted.vipGoldPromoUsed = {};
 if (!persisted.roomKills || typeof persisted.roomKills !== 'object') persisted.roomKills = {'1':{},'2':{}};
 if (!persisted.mvp || typeof persisted.mvp !== 'object') persisted.mvp = {};
 if (!persisted.bios || typeof persisted.bios !== 'object') persisted.bios = {};
@@ -108,11 +114,30 @@ function stablePlayerId(clientKey, nick) {
 function profileById(id) { return Object.values(persisted.players).find(p => p.id === id) || null; }
 function isVerified(id) { return !!persisted.verified[id]; }
 function isOwner(id) { return !!id && persisted.ownerId === id; }
-function isVip(id) { return !!id && !!persisted.vips[id]; }
+function vipGoldAtivo(id) {
+  const v = id && persisted.vipGold[id];
+  return !!v && Number(v.expiresAt) > Date.now();
+}
+function vipNormalAtivo(id) {
+  const v = id && persisted.vipNormal[id];
+  return !!v && Number(v.expiresAt) > Date.now();
+}
+function isVip(id) { return !!id && (vipGoldAtivo(id) || vipNormalAtivo(id) || !!persisted.vips[id]); }
+function vipIdentity(id) {
+  return { vip:isVip(id), vipGold:vipGoldAtivo(id), vipNormal:vipNormalAtivo(id), vipGoldExpiresAt:Number(persisted.vipGold[id]?.expiresAt)||0, vipNormalExpiresAt:Number(persisted.vipNormal[id]?.expiresAt)||0 };
+}
+function codeHash(code) { return crypto.createHash('sha256').update(String(code).trim().toUpperCase()).digest('hex'); }
+function emitVipState(playerId) {
+  for (const roomId of ['1','2']) for (const pl of Object.values(rooms[roomId].players)) {
+    if (pl.playerId !== playerId) continue;
+    io.to(pl.id).emit('player:identity', { playerId, ...vipIdentity(playerId) });
+    io.to('srv_'+roomId).emit('player:vip', { playerId, ...vipIdentity(playerId) });
+  }
+}
 function killsFor(id) { return Math.max(0, Number(persisted.kills[id]) || 0); }
 const NAME_COLORS = ['#ffffff','#d9f3ff','#8be9ff','#4dd0e1','#00bcd4','#80deea','#b2ebf2','#e0f7fa','#c5cae9','#9fa8da','#7986cb','#5c6bc0','#3f51b5','#b39ddb','#9575cd','#7e57c2','#673ab7','#d1c4e9','#f8bbd0','#f48fb1','#ec407a','#e91e63','#f8bbd0','#ffcdd2','#ef9a9a','#e57373','#f44336','#ffccbc','#ffab91','#ff8a65','#ff7043','#ff5722','#ffe0b2','#ffcc80','#ffb74d','#ffa726','#ff9800','#fff9c4','#fff59d','#ffee58','#ffeb3b','#dcedc8','#c5e1a5','#aed581','#8bc34a','#a5d6a7','#81c784','#66bb6a','#4caf50','#80cbc4'];
 function unlockedColorCount(kills) { const n=Math.max(0,Number(kills)||0);return n<100?1:Math.min(50,2+Math.floor((n-100)/2000)); }
-function publicHuman(p) { const k=killsFor(p.playerId); return {...p, isBot:false, verified:isVerified(p.playerId), vip:isVip(p.playerId), owner:isOwner(p.playerId), kills:k, nameColor:persisted.nameColors[p.playerId]||0, unlockedColors:unlockedColorCount(k)}; }
+function publicHuman(p) { const k=killsFor(p.playerId); return {...p, isBot:false, verified:isVerified(p.playerId), ...vipIdentity(p.playerId), owner:isOwner(p.playerId), kills:k, nameColor:persisted.nameColors[p.playerId]||0, unlockedColors:unlockedColorCount(k)}; }
 function logAdmin(action, details) { persisted.adminLog.unshift({ at: Date.now(), action, details }); persisted.adminLog = persisted.adminLog.slice(0, 100); saveData(); }
 function authToken(req) { const raw = req.headers.authorization || ''; return raw.startsWith('Bearer ') ? raw.slice(7) : ''; }
 function adminTokenSignature(issuedAt, expiresAt) {
@@ -494,7 +519,7 @@ function joinRoom(socket, nextRoomId) {
   room.players[socket.id]={id:socket.id,playerId,name:socket.data.name||('Player_'+socket.id.slice(0,4)),x:32,y:32,angle:0,inCarId:null,seatRole:'foot',elevation:0,look:{skin:1,shirt:0,pant:0,hair:0},weapon:0,hp:200,safeZone:false,verified:isVerified(playerId),damageDealt:0,damageReceived:0,kills:0,deaths:0};
   autoBotCount(targetRoom,room);
   const snapshot={room:targetRoom,players:combinedPlayers(room),cars:room.cars,chat:room.chat.slice(-15),botCount:room.bots.filter(b=>b.active!==false).length,humanCount:Object.keys(room.players).length};
-  socket.emit('init',snapshot);socket.emit('world:init',snapshot);socket.emit('player:identity',{playerId,verified:isVerified(playerId),owner:isOwner(playerId),kills:killsFor(playerId),nameColor:persisted.nameColors[playerId]||0,unlockedColors:unlockedColorCount(killsFor(playerId)),vip:isVip(playerId),invulnerable:false,speedBoost:false});
+  socket.emit('init',snapshot);socket.emit('world:init',snapshot);socket.emit('player:identity',{playerId,verified:isVerified(playerId),owner:isOwner(playerId),kills:killsFor(playerId),nameColor:persisted.nameColors[playerId]||0,unlockedColors:unlockedColorCount(killsFor(playerId)),...vipIdentity(playerId),invulnerable:false,speedBoost:false});
   socket.to('srv_'+targetRoom).emit('player:join',publicHuman(room.players[socket.id]));socket.to('srv_'+targetRoom).emit('player:joined',publicHuman(room.players[socket.id]));
 }
 
@@ -507,18 +532,18 @@ io.on('connection',socket=>{
   joinRoom(socket,initialRoom);
   socket.on('room:select',choice=>joinRoom(socket,choice));
   
-  socket.on('profile:request',payload=>{const id=String(payload&&payload.playerId||'').trim(),profile=profileById(id);if(!profile){socket.emit('profile:data',{error:'Perfil não encontrado.'});return;}let online=null;for(const rid of ['1','2']){const p=Object.values(rooms[rid].players).find(x=>x.playerId===id);if(p){online=p;break;}}socket.emit('profile:data',{playerId:id,name:profile.name,owner:isOwner(id),verified:isVerified(id),vip:isVip(id),kills:killsFor(id),deaths:Number(persisted.deaths[id])||0,damageDealt:Number(persisted.damage[id])||0,mvp:Number(persisted.mvp[id])||0,bio:persisted.bios[id]||''});});
+  socket.on('profile:request',payload=>{const id=String(payload&&payload.playerId||'').trim(),profile=profileById(id);if(!profile){socket.emit('profile:data',{error:'Perfil não encontrado.'});return;}let online=null;for(const rid of ['1','2']){const p=Object.values(rooms[rid].players).find(x=>x.playerId===id);if(p){online=p;break;}}socket.emit('profile:data',{playerId:id,name:profile.name,owner:isOwner(id),verified:isVerified(id),...vipIdentity(id),kills:killsFor(id),deaths:Number(persisted.deaths[id])||0,damageDealt:Number(persisted.damage[id])||0,mvp:Number(persisted.mvp[id])||0,bio:persisted.bios[id]||''});});
   socket.on('profile:bio:update',payload=>{const room=rooms[socket.data.roomId||'1'],p=room&&room.players[socket.id];if(!p)return;persisted.bios[p.playerId]=String(payload&&payload.bio||'').trim().slice(0,100);saveData();socket.emit('profile:bio:saved',{ok:true});});
 socket.on('owner:announce',payload=>{const roomId=socket.data.roomId||'1',pl=rooms[roomId].players[socket.id];if(!pl||!isOwner(pl.playerId))return;const message=String(payload&&payload.text||'').trim().slice(0,180);if(!message)return;const item={text:message,at:Date.now(),from:pl.name};io.emit('owner:announcement',item);logAdmin('Aviso global do dono',{playerId:pl.playerId,message});});
   const ownerCheck=()=>{const room=rooms[socket.data.roomId||'1'];const pl=room&&room.players[socket.id];return pl&&isOwner(pl.playerId)?pl:null;};
-  socket.on('owner:panel:profile',payload=>{const owner=ownerCheck();if(!owner)return;const id=String(payload&&payload.playerId||'').trim();const profile=profileById(id);if(!profile){socket.emit('owner:profile:data',{error:'ID não encontrado. Peça para a pessoa criar a conta primeiro.'});return;}let online=null,roomFound=null;for(const rid of ['1','2']){const pl=Object.values(rooms[rid].players).find(x=>x.playerId===id);if(pl){online=pl;roomFound=rid;break;}}socket.emit('owner:profile:data',{playerId:id,name:profile.name,owner:isOwner(id),verified:isVerified(id),vip:isVip(id),online:!!online,room:roomFound,kills:killsFor(id),deaths:Number(persisted.deaths[id])||online?.deaths||0,damageDealt:Number(persisted.damage[id])||online?.damageDealt||0,mvp:Number(persisted.mvp[id])||0,bio:persisted.bios[id]||''});});
+  socket.on('owner:panel:profile',payload=>{const owner=ownerCheck();if(!owner)return;const id=String(payload&&payload.playerId||'').trim();const profile=profileById(id);if(!profile){socket.emit('owner:profile:data',{error:'ID não encontrado. Peça para a pessoa criar a conta primeiro.'});return;}let online=null,roomFound=null;for(const rid of ['1','2']){const pl=Object.values(rooms[rid].players).find(x=>x.playerId===id);if(pl){online=pl;roomFound=rid;break;}}socket.emit('owner:profile:data',{playerId:id,name:profile.name,owner:isOwner(id),verified:isVerified(id),...vipIdentity(id),online:!!online,room:roomFound,kills:killsFor(id),deaths:Number(persisted.deaths[id])||online?.deaths||0,damageDealt:Number(persisted.damage[id])||online?.damageDealt||0,mvp:Number(persisted.mvp[id])||0,bio:persisted.bios[id]||''});});
   socket.on('owner:panel:toggle-verify',payload=>{const owner=ownerCheck();if(!owner)return;const id=String(payload&&payload.playerId||'').trim();if(!profileById(id)){socket.emit('owner:panel:result',{message:'ID não encontrado.'});return;}const value=!isVerified(id);if(value)persisted.verified[id]=true;else delete persisted.verified[id];saveData();for(const rid of ['1','2'])for(const pl of Object.values(rooms[rid].players))if(pl.playerId===id){pl.verified=value;io.to('srv_'+rid).emit('player:verification',{playerId:id,verified:value});}socket.emit('owner:panel:result',{message:`${id}: ${value?'verificado':'selo removido'}.`});});
   socket.on('owner:panel:toggle-vip',payload=>{const owner=ownerCheck();if(!owner)return;const id=String(payload&&payload.playerId||'').trim();if(!profileById(id)){socket.emit('owner:panel:result',{message:'ID não encontrado.'});return;}const value=!isVip(id);if(value)persisted.vips[id]=true;else delete persisted.vips[id];saveData();for(const rid of ['1','2'])for(const pl of Object.values(rooms[rid].players))if(pl.playerId===id)io.to('srv_'+rid).emit('player:vip',{playerId:id,vip:value});socket.emit('owner:panel:result',{message:`${id}: VIP ${value?'ativado':'retirado'}.`});});
   socket.on('owner:panel:pull',payload=>{const owner=ownerCheck();if(!owner)return;const id=String(payload&&payload.playerId||'').trim();let target=null,targetRoom=null;for(const rid of ['1','2']){const pl=Object.values(rooms[rid].players).find(x=>x.playerId===id);if(pl){target=pl;targetRoom=rid;break;}}if(!target){socket.emit('owner:panel:result',{message:'Jogador não está online.'});return;}const ownerRoom=socket.data.roomId||'1';if(targetRoom!==ownerRoom){const targetSocket=io.sockets.sockets.get(target.id);if(targetSocket)joinRoom(targetSocket,ownerRoom);if(!targetSocket||targetSocket.data.roomId!==ownerRoom){socket.emit('owner:panel:result',{message:'Não foi possível puxar: o servidor de destino está cheio.'});return;}}target=rooms[ownerRoom].players[target.id]||target;target.x=owner.x+3;target.y=owner.y+3;target.elevation=owner.elevation||0;io.to('srv_'+ownerRoom).emit('player:moved',publicHuman(target));socket.emit('owner:panel:result',{message:`${target.name} foi puxado até você.`});});
   socket.on('owner:panel:invulnerable',payload=>{const pl=ownerCheck();if(!pl)return;pl.invulnerable=!!(payload&&payload.enabled);socket.emit('owner:state',{invulnerable:pl.invulnerable,speedBoost:!!pl.speedBoost});});
   socket.on('owner:panel:speed',payload=>{const pl=ownerCheck();if(!pl)return;pl.speedBoost=!!(payload&&payload.enabled);socket.emit('owner:state',{invulnerable:!!pl.invulnerable,speedBoost:pl.speedBoost});});
   socket.on('owner:panel:bots',payload=>{if(!ownerCheck())return;const rid=normalizeRoomId(payload&&payload.room),room=rooms[rid],n=Math.max(0,Math.min(BOT_TOTAL_PER_ROOM,Math.floor(Number(payload&&payload.count)||0))),before=new Set(room.bots.filter(b=>b.active!==false).map(b=>b.id));room.botAuto=false;if(payload.action==='add')room.botTargetCount=Math.min(BOT_TOTAL_PER_ROOM,room.botTargetCount+n);else if(payload.action==='remove')room.botTargetCount=Math.max(0,room.botTargetCount-n);else room.botTargetCount=n;botsApplyCount(room);syncBotPresence(rid,before);socket.emit('owner:panel:result',{message:`Servidor ${rid}: ${room.botTargetCount} bots ativos.`});});
-  socket.on('ranking:request',payload=>{const scope=String(payload&&payload.scope||'global');const rows=Object.values(persisted.players).map(p=>{const id=p.id;let kills=scope==='1'||scope==='2'?(Number((persisted.roomKills[scope]||{})[id])||0):killsFor(id);let server=null;if(scope==='global'){const a=Number((persisted.roomKills['1']||{})[id])||0,b=Number((persisted.roomKills['2']||{})[id])||0;server=a>=b?'1':'2';}return {id,name:p.name,kills,server,vip:isVip(id),owner:isOwner(id)};}).filter(r=>r.kills>0).sort((a,b)=>b.kills-a.kills).slice(0,30);socket.emit('ranking:data',{scope,rows});});
+  socket.on('ranking:request',payload=>{const scope=String(payload&&payload.scope||'global');const rows=Object.values(persisted.players).map(p=>{const id=p.id;let kills=scope==='1'||scope==='2'?(Number((persisted.roomKills[scope]||{})[id])||0):killsFor(id);let server=null;if(scope==='global'){const a=Number((persisted.roomKills['1']||{})[id])||0,b=Number((persisted.roomKills['2']||{})[id])||0;server=a>=b?'1':'2';}return {id,name:p.name,kills,server,...vipIdentity(id),owner:isOwner(id)};}).filter(r=>r.kills>0).sort((a,b)=>b.kills-a.kills).slice(0,30);socket.emit('ranking:data',{scope,rows});});
 
   socket.on('player:name-color',payload=>{const roomId=socket.data.roomId||'1',pl=rooms[roomId].players[socket.id];if(!pl)return;const idx=Math.floor(Number(payload&&payload.index));const unlocked=unlockedColorCount(killsFor(pl.playerId));if(!Number.isInteger(idx)||idx<0||idx>=unlocked||idx>=50)return;persisted.nameColors[pl.playerId]=idx;saveData();io.to('srv_'+roomId).emit('player:moved',publicHuman(pl));socket.emit('player:identity',{playerId:pl.playerId,verified:isVerified(pl.playerId),owner:isOwner(pl.playerId),kills:killsFor(pl.playerId),nameColor:idx,unlockedColors:unlocked});});
   socket.on('player:join',data=>{
@@ -530,9 +555,29 @@ socket.on('owner:announce',payload=>{const roomId=socket.data.roomId||'1',pl=roo
     if(data&&data.look&&typeof data.look==='object')p.look=data.look;if(data&&typeof data.weapon==='number')p.weapon=data.weapon;if(data&&Number.isFinite(data.hp))p.hp=Math.max(0,Math.min(200,data.hp));
     p.safeZone=safeZoneAt(p.x,p.y,p.elevation);
     p.safeZone=safeZoneAt(p.x,p.y,p.elevation);
-    socket.emit('player:identity',{playerId:p.playerId,verified:p.verified,owner:isOwner(p.playerId),kills:killsFor(p.playerId),nameColor:persisted.nameColors[p.playerId]||0,unlockedColors:unlockedColorCount(killsFor(p.playerId)),vip:isVip(p.playerId)});
+    socket.emit('player:identity',{playerId:p.playerId,verified:p.verified,owner:isOwner(p.playerId),kills:killsFor(p.playerId),nameColor:persisted.nameColors[p.playerId]||0,unlockedColors:unlockedColorCount(killsFor(p.playerId)),...vipIdentity(p.playerId)});
     socket.to('srv_'+roomId).emit('player:moved',publicHuman(p));
   });
+  socket.on('vip:redeem',payload=>{
+    const roomId=socket.data.roomId||'1', room=rooms[roomId], pl=room&&room.players[socket.id];
+    if(!pl||!pl.playerId){socket.emit('vip:redeem:result',{ok:false,error:'Personagem não autenticado.'});return;}
+    const code=String(payload&&payload.code||'').trim().toUpperCase().slice(0,80);
+    if(!/^[A-Z0-9-]{12,80}$/.test(code)){socket.emit('vip:redeem:result',{ok:false,error:'Código inválido.'});return;}
+    const hash=codeHash(code), rec=persisted.vipCodes[hash];
+    if(!rec||rec.usedAt){socket.emit('vip:redeem:result',{ok:false,error:'Código inválido ou já utilizado.'});return;}
+    if(Number(rec.redeemBy)<=Date.now()){socket.emit('vip:redeem:result',{ok:false,error:'Este código expirou.'});return;}
+    if(rec.playerId!==pl.playerId){socket.emit('vip:redeem:result',{ok:false,error:'Este código foi gerado para outro ID.'});return;}
+    if(persisted.vipGoldPromoUsed[pl.playerId]){socket.emit('vip:redeem:result',{ok:false,error:'A promoção da primeira recarga já foi utilizada por este ID.'});return;}
+    const now=Date.now();
+    rec.usedAt=now; rec.usedBy=pl.playerId;
+    persisted.vipGoldPromoUsed[pl.playerId]=now;
+    persisted.vipGold[pl.playerId]={plan:'gold',days:30,activatedAt:now,expiresAt:now+30*24*60*60*1000,source:'code',codeId:rec.id||hash.slice(0,12)};
+    persisted.vips[pl.playerId]=true; saveData();
+    socket.emit('vip:redeem:result',{ok:true,playerId:pl.playerId,plan:'gold',expiresAt:persisted.vipGold[pl.playerId].expiresAt,...vipIdentity(pl.playerId)});
+    emitVipState(pl.playerId);
+    logAdmin('VIP Gold resgatado',{playerId:pl.playerId,codeId:rec.id||hash.slice(0,12)});
+  });
+
   socket.on('player:move',data=>{
     const roomId=socket.data.roomId||'1',room=rooms[roomId];if(!room||!data)return;const p=room.players[socket.id];if(!p)return;
     if(Number.isFinite(data.x))p.x=data.x;if(Number.isFinite(data.y))p.y=data.y;if(Number.isFinite(data.angle))p.angle=data.angle;
@@ -588,6 +633,34 @@ app.get('/api/admin/status',requireAdmin,(_req,res)=>res.json({ok:true,ownerId:p
 app.get('/api/admin/players',requireAdmin,(_req,res)=>{const list=[];for(const roomId of ['1','2']){const r=rooms[roomId];Object.values(r.players).forEach(p=>list.push({room:roomId,id:p.playerId,socketId:p.id,name:p.name,verified:p.verified,hp:p.hp,damageDealt:p.damageDealt,damageReceived:p.damageReceived,kills:p.kills,deaths:p.deaths,online:true}));r.bots.filter(b=>b.active!==false).forEach(b=>list.push({room:roomId,id:b.id,socketId:b.id,name:b.name,verified:false,hp:b.hp,isBot:true,online:true}));}res.json({ok:true,players:list,profiles:Object.values(persisted.players).map(p=>({id:p.id,name:p.name,firstSeen:p.firstSeen,verified:isVerified(p.id),vip:isVip(p.id),owner:isOwner(p.id),kills:killsFor(p.id),mvp:Number(persisted.mvp[p.id])||0,deaths:Number(persisted.deaths[p.id])||0,damageDealt:Number(persisted.damage[p.id])||0,banned:!!persisted.banned[p.id],online:list.some(x=>x.id===p.id)}))});});
 app.post('/api/admin/owner',requireAdmin,(req,res)=>{const id=String(req.body&&req.body.playerId||'').trim();if(!/^DX-\d{6}$/.test(id)||!profileById(id))return res.status(400).json({ok:false,error:'ID permanente não encontrado. Crie a conta no jogo primeiro.'});const grant=!!(req.body&&req.body.owner);const previous=persisted.ownerId;if(grant)persisted.ownerId=id;else if(persisted.ownerId===id)persisted.ownerId=null;else return res.status(400).json({ok:false,error:'Esse ID não é o dono atual.'});saveData();for(const roomId of ['1','2']){const room=rooms[roomId];for(const pl of Object.values(room.players)){if(pl.playerId===id||pl.playerId===previous){pl.invulnerable=false;pl.speedBoost=false;io.to(pl.id).emit('player:identity',{playerId:pl.playerId,verified:isVerified(pl.playerId),owner:isOwner(pl.playerId),kills:killsFor(pl.playerId),nameColor:persisted.nameColors[pl.playerId]||0,unlockedColors:unlockedColorCount(killsFor(pl.playerId)),vip:isVip(pl.playerId),invulnerable:false,speedBoost:false});io.to('srv_'+roomId).emit('player:moved',publicHuman(pl));}}}logAdmin(grant?'Dono definido':'Dono removido',{playerId:id,previousOwner:previous});res.json({ok:true,ownerId:persisted.ownerId});});
 app.post('/api/admin/announce',requireAdmin,(req,res)=>{const message=String(req.body&&req.body.message||'').trim().slice(0,180);if(!message)return res.status(400).json({ok:false,error:'Digite um aviso.'});const payload={text:message,at:Date.now(),from:'DISTRITO X'};io.emit('owner:announcement',payload);logAdmin('Aviso global enviado',{message});res.json({ok:true});});
+app.post('/api/admin/vip/gold-code',requireAdmin,(req,res)=>{
+  const id=String(req.body&&req.body.playerId||'').trim();
+  if(!/^[A-Za-z0-9_-]{1,32}$/.test(id)) return res.status(400).json({ok:false,error:'ID de personagem inválido.'});
+  if(persisted.vipGoldPromoUsed[id]) return res.status(409).json({ok:false,error:'A primeira recarga deste ID já foi utilizada.'});
+  const pending=Object.values(persisted.vipCodes).find(x=>x.playerId===id&&!x.usedAt&&Number(x.redeemBy)>Date.now());
+  if(pending) return res.status(409).json({ok:false,error:'Já existe um código Gold pendente para este ID.'});
+  const raw='L2X-GOLD-'+crypto.randomBytes(12).toString('hex').toUpperCase();
+  const hash=codeHash(raw), now=Date.now(), codeId=crypto.randomBytes(8).toString('hex');
+  persisted.vipCodes[hash]={id:codeId,playerId:id,plan:'gold',days:30,price:'15.00',createdAt:now,redeemBy:now+7*24*60*60*1000,usedAt:null,usedBy:null};
+  saveData(); logAdmin('Código VIP Gold gerado',{playerId:id,codeId});
+  // O texto puro só sai uma vez, para o ADM que acabou de gerar o código.
+  res.json({ok:true,playerId:id,code:raw,plan:'gold',days:30,price:'15.00',redeemBy:persisted.vipCodes[hash].redeemBy});
+});
+app.post('/api/admin/vip/normal',requireAdmin,(req,res)=>{
+  const id=String(req.body&&req.body.playerId||'').trim();
+  if(!/^[A-Za-z0-9_-]{1,32}$/.test(id)) return res.status(400).json({ok:false,error:'ID de personagem inválido.'});
+  const days=Math.max(1,Math.min(365,Math.floor(Number(req.body&&req.body.days)||1))), grant=req.body&&req.body.active!==false;
+  if(!grant){delete persisted.vipNormal[id]; saveData(); emitVipState(id); logAdmin('VIP Normal retirado',{playerId:id}); return res.json({ok:true,playerId:id,active:false,...vipIdentity(id)});}
+  const now=Date.now(), current=Number(persisted.vipNormal[id]?.expiresAt)>now?Number(persisted.vipNormal[id].expiresAt):now;
+  persisted.vipNormal[id]={plan:'normal',days,grantedAt:now,expiresAt:current+days*24*60*60*1000,source:'admin'};
+  saveData(); emitVipState(id); logAdmin('VIP Normal concedido',{playerId:id,days});
+  res.json({ok:true,playerId:id,days,active:true,expiresAt:persisted.vipNormal[id].expiresAt,...vipIdentity(id)});
+});
+app.get('/api/admin/vip/status/:playerId',requireAdmin,(req,res)=>{
+  const id=String(req.params.playerId||'').trim(); if(!/^[A-Za-z0-9_-]{1,32}$/.test(id)) return res.status(404).json({ok:false,error:'ID de personagem inválido.'});
+  res.json({ok:true,playerId:id,promoUsed:!!persisted.vipGoldPromoUsed[id],gold:persisted.vipGold[id]||null,normal:persisted.vipNormal[id]||null,...vipIdentity(id)});
+});
+
 app.post('/api/admin/vip',requireAdmin,(req,res)=>{const id=String(req.body&&req.body.playerId||'').trim();if(!/^DX-\d{6}$/.test(id)||!profileById(id))return res.status(400).json({ok:false,error:'ID permanente não encontrado.'});const vip=!!(req.body&&req.body.vip);if(vip)persisted.vips[id]=true;else delete persisted.vips[id];saveData();for(const roomId of ['1','2'])for(const pl of Object.values(rooms[roomId].players))if(pl.playerId===id)io.to('srv_'+roomId).emit('player:vip',{playerId:id,vip});logAdmin(vip?'VIP concedido':'VIP retirado',{playerId:id});res.json({ok:true,playerId:id,vip});});
 app.post('/api/admin/verify',requireAdmin,(req,res)=>{const id=String(req.body&&req.body.playerId||'').trim();if(!/^DX-\d{6}$/.test(id))return res.status(400).json({ok:false,error:'ID permanente inválido.'});const value=!!(req.body&&req.body.verified);persisted.verified[id]=value;if(!value)delete persisted.verified[id];saveData();for(const roomId of ['1','2']){const room=rooms[roomId];for(const p of Object.values(room.players)){if(p.playerId===id){p.verified=value;io.to('srv_'+roomId).emit('player:verification',{playerId:id,verified:value});}}}logAdmin(value?'Verificado concedido':'Verificado retirado',{playerId:id});res.json({ok:true,playerId:id,verified:value});});
 app.post('/api/admin/kick',requireAdmin,(req,res)=>{const id=String(req.body&&req.body.playerId||'').trim();let found=null;for(const roomId of ['1','2']){const room=rooms[roomId];const p=Object.values(room.players).find(p=>p.playerId===id);if(p){found={room:roomId,socketId:p.id,name:p.name};break;}}if(!found)return res.status(404).json({ok:false,error:'Jogador não está online.'});const target=io.sockets.sockets.get(found.socketId);if(target)target.disconnect(true);logAdmin('Jogador expulso',{playerId:id,room:found.room});res.json({ok:true,playerId:id});});
@@ -636,8 +709,24 @@ schedulePersistedRestart();
   try { dadosSalvos = JSON.parse(fs.readFileSync(arquivoDados, 'utf8')); } catch (_) { dadosSalvos = null; }
   const nsp = io.of('/god'); // namespace próprio: não passa pelo login do Distrito X
   const conexoesGod = new Map();
+  const godPlayerBySocket = new Map();
+  function resgatarGoldGod(socketId, code) {
+    const playerId=String(godPlayerBySocket.get(socketId)||'').trim();
+    if(!playerId) return {ok:false,error:'Entre com sua conta e personagem antes de resgatar.'};
+    const raw=String(code||'').trim().toUpperCase().slice(0,80);
+    if(!/^[A-Z0-9-]{12,80}$/.test(raw)) return {ok:false,error:'Código inválido.'};
+    const rec=persisted.vipCodes[codeHash(raw)];
+    if(!rec||rec.usedAt) return {ok:false,error:'Código inválido ou já utilizado.'};
+    if(Number(rec.redeemBy)<=Date.now()) return {ok:false,error:'Este código expirou.'};
+    if(String(rec.playerId)!==playerId) return {ok:false,error:'Este código foi gerado para outro ID.'};
+    if(persisted.vipGoldPromoUsed[playerId]) return {ok:false,error:'A promoção da primeira recarga já foi utilizada por este ID.'};
+    const now=Date.now(); rec.usedAt=now; rec.usedBy=playerId; persisted.vipGoldPromoUsed[playerId]=now;
+    persisted.vipGold[playerId]={plan:'gold',days:30,activatedAt:now,expiresAt:now+30*24*60*60*1000,source:'code',codeId:rec.id||codeHash(raw).slice(0,12)};
+    persisted.vips[playerId]=true; saveData(); logAdmin('VIP Gold resgatado',{playerId,codeId:rec.id||codeHash(raw).slice(0,12)});
+    return {ok:true,playerId,plan:'gold',expiresAt:persisted.vipGold[playerId].expiresAt};
+  }
   const mundoGod = NUCLEO_GOD.criarMundo({
-    enviar: (sid, msg) => { const s = conexoesGod.get(sid); if (s) s.emit('m', msg); },
+    enviar: (sid, msg) => { const s = conexoesGod.get(sid); if (msg && msg.t === 'eu' && msg.eu && msg.eu.id) godPlayerBySocket.set(sid,String(msg.eu.id)); if (s) s.emit('m', msg); },
     fechar: sid => { const s = conexoesGod.get(sid); if (s) setTimeout(() => s.disconnect(true), 200); },
     hash: {
       gerar: senha => new Promise((ok, falha) => {
@@ -725,10 +814,11 @@ schedulePersistedRestart();
     socket.on('m', msg => {
       const agora = Date.now();
       if (agora - janela > 1000) { janela = agora; contagem = 0; }
-      if (++contagem > 60 || !msg || typeof msg !== 'object') return; // limite de mensagens por segundo
+      if (++contagem > 60 || !msg || typeof msg !== 'object') return;
+      if (msg.t === 'vip:redeem') { socket.emit('m', { t:'vip:redeem:result', ...resgatarGoldGod(socket.id,msg.code) }); return; }
       mundoGod.receber(socket.id, msg);
     });
-    socket.on('disconnect', () => { conexoesGod.delete(socket.id); mundoGod.desconectar(socket.id); });
+    socket.on('disconnect', () => { conexoesGod.delete(socket.id); godPlayerBySocket.delete(socket.id); mundoGod.desconectar(socket.id); });
   });
 
   let ultimoTick = Date.now();
