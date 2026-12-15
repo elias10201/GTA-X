@@ -66,6 +66,14 @@ app.get('/api/game/latest', (_req, res) => {
 });
 app.get('/health', (_req, res) => res.json({ ok: true, rooms: ['1', '2'], uptime: Math.floor(process.uptime()) }));
 app.get('/', (_req, res) => { const file = findHtmlFile(); if (file) return res.sendFile(file); res.status(200).send('Distrito X City Server online'); });
+// Painel ADM independente do APK; sem cache para mostrar a versão publicada no servidor.
+app.get(['/painel', '/painel.html'], (_req, res) => {
+  const file = path.join(__dirname, 'painel.html');
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.set('Pragma', 'no-cache');
+  if (!fs.existsSync(file)) return res.status(404).send('painel.html não encontrado no servidor.');
+  res.type('html').sendFile(file);
+});
 app.use('/data', (_req, res) => res.status(404).send('Not found'));
 app.use(express.static(__dirname));
 if (fs.existsSync(path.join(__dirname, 'public'))) app.use(express.static(path.join(__dirname, 'public')));
@@ -638,11 +646,18 @@ app.post('/api/admin/owner',requireAdmin,(req,res)=>{const id=String(req.body&&r
 app.post('/api/admin/announce',requireAdmin,(req,res)=>{const message=String(req.body&&req.body.message||'').trim().slice(0,180);if(!message)return res.status(400).json({ok:false,error:'Digite um aviso.'});const payload={text:message,at:Date.now(),from:'DISTRITO X'};io.emit('owner:announcement',payload);logAdmin('Aviso global enviado',{message});res.json({ok:true});});
 app.post('/api/admin/vip/gold-code',requireAdmin,(req,res)=>{
   const id=String(req.body&&req.body.playerId||'').trim();
-  if(!/^[A-Za-z0-9_-]{1,32}$/.test(id)) return res.status(400).json({ok:false,error:'ID de personagem inválido.'});
+  if(!/^[A-Za-z0-9_-]{1,32}$/.test(id)) return res.status(400).json({ok:false,error:'ID inválido.'});
   const offer=String(req.body&&req.body.offer||((req.body&&req.body.firstRechargeOnly===false)?'normal':'promo'));
   if(offer!=='promo'&&offer!=='normal') return res.status(400).json({ok:false,error:'Selecione uma oferta VIP Gold válida.'});
   if(offer==='promo'&&persisted.vipGoldPromoUsed[id]) return res.status(409).json({ok:false,error:'A promoção da primeira recarga já foi utilizada por este ID. Gere um código VIP Gold normal de R$ 30,00.'});
-  const days=30, price=offer==='promo'?'15.00':'30.00';
+  let days=30,price='15.00';
+  if(offer==='normal'){
+    const requestedDays=Number(req.body&&req.body.days!=null?req.body.days:30);
+    if(!Number.isInteger(requestedDays)||requestedDays<30||requestedDays>365) return res.status(400).json({ok:false,error:'O Gold normal aceita de 30 a 365 dias.'});
+    const rawPrice=String(req.body&&req.body.price!=null?req.body.price:'30').trim().replace(',','.');
+    if(!/^\d{1,6}(?:\.\d{1,2})?$/.test(rawPrice)||Number(rawPrice)<=0) return res.status(400).json({ok:false,error:'Informe um preço válido, maior que R$ 0,00 e com até duas casas decimais.'});
+    days=requestedDays;price=Number(rawPrice).toFixed(2);
+  }
   const raw='L2X-GOLD-'+crypto.randomBytes(12).toString('hex').toUpperCase();
   const hash=codeHash(raw), now=Date.now(), codeId=crypto.randomBytes(8).toString('hex');
   persisted.vipCodes[hash]={id:codeId,playerId:id,plan:'gold',offer,firstRechargeOnly:offer==='promo',days,price,createdAt:now,redeemBy:now+7*24*60*60*1000,usedAt:null,usedBy:null};
