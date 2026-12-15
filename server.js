@@ -713,23 +713,31 @@ schedulePersistedRestart();
   const nsp = io.of('/god'); // namespace próprio: não passa pelo login do Distrito X
   const conexoesGod = new Map();
   const godPlayerBySocket = new Map();
+  const godCharacterBySocket = new Map();
   function resgatarGoldGod(socketId, code) {
     const playerId=String(godPlayerBySocket.get(socketId)||'').trim();
+    const characterId=String(godCharacterBySocket.get(socketId)||'').trim();
     if(!playerId) return {ok:false,error:'Entre com sua conta e personagem antes de resgatar.'};
     const raw=String(code||'').trim().toUpperCase().slice(0,80);
     if(!/^[A-Z0-9-]{12,80}$/.test(raw)) return {ok:false,error:'Código inválido.'};
     const rec=persisted.vipCodes[codeHash(raw)];
     if(!rec||rec.usedAt) return {ok:false,error:'Código inválido ou já utilizado.'};
     if(Number(rec.redeemBy)<=Date.now()) return {ok:false,error:'Este código expirou.'};
-    if(String(rec.playerId)!==playerId) return {ok:false,error:'Este código foi gerado para outro ID.'};
-    if(persisted.vipGoldPromoUsed[playerId]) return {ok:false,error:'A promoção da primeira recarga já foi utilizada por este ID.'};
-    const now=Date.now(); rec.usedAt=now; rec.usedBy=playerId; persisted.vipGoldPromoUsed[playerId]=now;
-    persisted.vipGold[playerId]={plan:'gold',days:30,activatedAt:now,expiresAt:now+30*24*60*60*1000,source:'code',codeId:rec.id||codeHash(raw).slice(0,12)};
+    if(String(rec.playerId)!==playerId&&String(rec.playerId)!==characterId) return {ok:false,error:'Este código foi gerado para outro ID.'};
+    const offer=String(rec.offer||(rec.firstRechargeOnly===false?'normal':'promo'));
+    const isPromo=offer==='promo';
+    if(isPromo&&(persisted.vipGoldPromoUsed[playerId]||(characterId&&persisted.vipGoldPromoUsed[characterId]))) return {ok:false,error:'A promoção da primeira recarga já foi utilizada por este ID. Use um código VIP Gold normal.'};
+    const now=Date.now(),days=Math.max(1,Math.min(365,Math.floor(Number(rec.days)||30)));
+    rec.usedAt=now; rec.usedBy=playerId;
+    if(isPromo)persisted.vipGoldPromoUsed[playerId]=now;
+    const oldAccount=persisted.vipGold[playerId]||{},oldCharacter=characterId&&persisted.vipGold[characterId]||{};
+    const currentExpiry=Math.max(Number(oldAccount.expiresAt)||0,Number(oldCharacter.expiresAt)||0,now);
+    persisted.vipGold[playerId]={plan:'gold',offer,days,activatedAt:now,expiresAt:currentExpiry+days*24*60*60*1000,source:'code',codeId:rec.id||codeHash(raw).slice(0,12)};
     persisted.vips[playerId]=true; saveData(); logAdmin('VIP Gold resgatado',{playerId,codeId:rec.id||codeHash(raw).slice(0,12)});
-    return {ok:true,playerId,plan:'gold',expiresAt:persisted.vipGold[playerId].expiresAt};
+    return {ok:true,playerId,plan:'gold',offer,days,expiresAt:persisted.vipGold[playerId].expiresAt};
   }
   const mundoGod = NUCLEO_GOD.criarMundo({
-    enviar: (sid, msg) => { const s = conexoesGod.get(sid); if (msg && msg.t === 'eu' && msg.eu && msg.eu.id) godPlayerBySocket.set(sid,String(msg.eu.id)); if (s) s.emit('m', msg); },
+    enviar: (sid, msg) => { const s = conexoesGod.get(sid); if (msg && (msg.t === 'eu' || msg.t === 'entrou') && msg.eu && msg.eu.id) { const accountId=String(msg.eu.idConta||msg.eu.contaId||'').trim(),characterId=String(msg.eu.id).trim(); godPlayerBySocket.set(sid,accountId||characterId); godCharacterBySocket.set(sid,characterId); const gold=persisted.vipGold[accountId]||persisted.vipGold[characterId]; if(gold&&Number(gold.expiresAt)>Date.now())msg.eu.vipGoldAte=Number(gold.expiresAt); } if (s) s.emit('m', msg); },
     fechar: sid => { const s = conexoesGod.get(sid); if (s) setTimeout(() => s.disconnect(true), 200); },
     hash: {
       gerar: senha => new Promise((ok, falha) => {
@@ -821,7 +829,7 @@ schedulePersistedRestart();
       if (msg.t === 'vip:redeem') { socket.emit('m', { t:'vip:redeem:result', ...resgatarGoldGod(socket.id,msg.code) }); return; }
       mundoGod.receber(socket.id, msg);
     });
-    socket.on('disconnect', () => { conexoesGod.delete(socket.id); godPlayerBySocket.delete(socket.id); mundoGod.desconectar(socket.id); });
+    socket.on('disconnect', () => { conexoesGod.delete(socket.id); godPlayerBySocket.delete(socket.id); godCharacterBySocket.delete(socket.id); mundoGod.desconectar(socket.id); });
   });
 
   let ultimoTick = Date.now();
