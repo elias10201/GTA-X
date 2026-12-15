@@ -567,15 +567,18 @@ socket.on('owner:announce',payload=>{const roomId=socket.data.roomId||'1',pl=roo
     if(!rec||rec.usedAt){socket.emit('vip:redeem:result',{ok:false,error:'Código inválido ou já utilizado.'});return;}
     if(Number(rec.redeemBy)<=Date.now()){socket.emit('vip:redeem:result',{ok:false,error:'Este código expirou.'});return;}
     if(rec.playerId!==pl.playerId){socket.emit('vip:redeem:result',{ok:false,error:'Este código foi gerado para outro ID.'});return;}
-    if(persisted.vipGoldPromoUsed[pl.playerId]){socket.emit('vip:redeem:result',{ok:false,error:'A promoção da primeira recarga já foi utilizada por este ID.'});return;}
-    const now=Date.now();
+    const offer=String(rec.offer||(rec.firstRechargeOnly===false?'normal':'promo'));
+    const isPromo=offer==='promo';
+    if(isPromo&&persisted.vipGoldPromoUsed[pl.playerId]){socket.emit('vip:redeem:result',{ok:false,error:'A promoção da primeira recarga já foi utilizada por este ID. Use um código VIP Gold normal.'});return;}
+    const now=Date.now(),days=Math.max(1,Math.min(365,Math.floor(Number(rec.days)||30)));
     rec.usedAt=now; rec.usedBy=pl.playerId;
-    persisted.vipGoldPromoUsed[pl.playerId]=now;
-    persisted.vipGold[pl.playerId]={plan:'gold',days:30,activatedAt:now,expiresAt:now+30*24*60*60*1000,source:'code',codeId:rec.id||hash.slice(0,12)};
+    if(isPromo)persisted.vipGoldPromoUsed[pl.playerId]=now;
+    const currentExpiry=Number(persisted.vipGold[pl.playerId]&&persisted.vipGold[pl.playerId].expiresAt)>now?Number(persisted.vipGold[pl.playerId].expiresAt):now;
+    persisted.vipGold[pl.playerId]={plan:'gold',offer,days,activatedAt:now,expiresAt:currentExpiry+days*24*60*60*1000,source:'code',codeId:rec.id||hash.slice(0,12)};
     persisted.vips[pl.playerId]=true; saveData();
-    socket.emit('vip:redeem:result',{ok:true,playerId:pl.playerId,plan:'gold',expiresAt:persisted.vipGold[pl.playerId].expiresAt,...vipIdentity(pl.playerId)});
+    socket.emit('vip:redeem:result',{ok:true,playerId:pl.playerId,plan:'gold',offer,days,expiresAt:persisted.vipGold[pl.playerId].expiresAt,...vipIdentity(pl.playerId)});
     emitVipState(pl.playerId);
-    logAdmin('VIP Gold resgatado',{playerId:pl.playerId,codeId:rec.id||hash.slice(0,12)});
+    logAdmin('VIP Gold resgatado',{playerId:pl.playerId,codeId:rec.id||hash.slice(0,12),offer,days});
   });
 
   socket.on('player:move',data=>{
@@ -636,15 +639,15 @@ app.post('/api/admin/announce',requireAdmin,(req,res)=>{const message=String(req
 app.post('/api/admin/vip/gold-code',requireAdmin,(req,res)=>{
   const id=String(req.body&&req.body.playerId||'').trim();
   if(!/^[A-Za-z0-9_-]{1,32}$/.test(id)) return res.status(400).json({ok:false,error:'ID de personagem inválido.'});
-  if(persisted.vipGoldPromoUsed[id]) return res.status(409).json({ok:false,error:'A primeira recarga deste ID já foi utilizada.'});
-  const pending=Object.values(persisted.vipCodes).find(x=>x.playerId===id&&!x.usedAt&&Number(x.redeemBy)>Date.now());
-  if(pending) return res.status(409).json({ok:false,error:'Já existe um código Gold pendente para este ID.'});
+  const offer=String(req.body&&req.body.offer||((req.body&&req.body.firstRechargeOnly===false)?'normal':'promo'));
+  if(offer!=='promo'&&offer!=='normal') return res.status(400).json({ok:false,error:'Selecione uma oferta VIP Gold válida.'});
+  if(offer==='promo'&&persisted.vipGoldPromoUsed[id]) return res.status(409).json({ok:false,error:'A promoção da primeira recarga já foi utilizada por este ID. Gere um código VIP Gold normal de R$ 30,00.'});
+  const days=30, price=offer==='promo'?'15.00':'30.00';
   const raw='L2X-GOLD-'+crypto.randomBytes(12).toString('hex').toUpperCase();
   const hash=codeHash(raw), now=Date.now(), codeId=crypto.randomBytes(8).toString('hex');
-  persisted.vipCodes[hash]={id:codeId,playerId:id,plan:'gold',days:30,price:'15.00',createdAt:now,redeemBy:now+7*24*60*60*1000,usedAt:null,usedBy:null};
-  saveData(); logAdmin('Código VIP Gold gerado',{playerId:id,codeId});
-  // O texto puro só sai uma vez, para o ADM que acabou de gerar o código.
-  res.json({ok:true,playerId:id,code:raw,plan:'gold',days:30,price:'15.00',redeemBy:persisted.vipCodes[hash].redeemBy});
+  persisted.vipCodes[hash]={id:codeId,playerId:id,plan:'gold',offer,firstRechargeOnly:offer==='promo',days,price,createdAt:now,redeemBy:now+7*24*60*60*1000,usedAt:null,usedBy:null};
+  saveData(); logAdmin('Código VIP Gold gerado',{playerId:id,codeId,offer,price,days});
+  res.json({ok:true,playerId:id,code:raw,plan:'gold',offer,firstRechargeOnly:offer==='promo',days,price,redeemBy:persisted.vipCodes[hash].redeemBy});
 });
 app.post('/api/admin/vip/normal',requireAdmin,(req,res)=>{
   const id=String(req.body&&req.body.playerId||'').trim();
