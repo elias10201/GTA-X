@@ -653,7 +653,8 @@ app.post('/api/admin/vip/gold-code',requireAdmin,(req,res)=>{
   let days=30,price='15.00';
   if(offer==='normal'){
     const requestedDays=Number(req.body&&req.body.days!=null?req.body.days:30);
-    if(!Number.isInteger(requestedDays)||requestedDays<30||requestedDays>365) return res.status(400).json({ok:false,error:'O Gold normal aceita de 30 a 365 dias.'});
+    const maxDays=Math.floor((8640000000000000-Date.now())/86400000);
+    if(!Number.isInteger(requestedDays)||requestedDays<30||requestedDays>maxDays) return res.status(400).json({ok:false,error:'O Gold normal aceita a partir de 30 dias; informe uma duração válida.'});
     const rawPrice=String(req.body&&req.body.price!=null?req.body.price:'30').trim().replace(',','.');
     if(!/^\d{1,6}(?:\.\d{1,2})?$/.test(rawPrice)||Number(rawPrice)<=0) return res.status(400).json({ok:false,error:'Informe um preço válido, maior que R$ 0,00 e com até duas casas decimais.'});
     days=requestedDays;price=Number(rawPrice).toFixed(2);
@@ -725,10 +726,51 @@ schedulePersistedRestart();
   const arquivoDados = path.join(DATA_DIR, 'god2d-mundo.json');
   let dadosSalvos = null;
   try { dadosSalvos = JSON.parse(fs.readFileSync(arquivoDados, 'utf8')); } catch (_) { dadosSalvos = null; }
+  const godIdCanonico = id => String(id == null ? '' : id).trim().replace(/^0+(?=\d)/, '');
+  function godPrazoVip(registros, ids) {
+    const procurados = new Set(ids.map(godIdCanonico).filter(Boolean));
+    let prazo = 0;
+    for (const [id, registro] of Object.entries(registros || {})) {
+      if (procurados.has(godIdCanonico(id))) prazo = Math.max(prazo, Number(registro && registro.expiresAt) || 0);
+    }
+    return prazo;
+  }
+  function godIdsDaConta(conta, idConta, idPersonagem) {
+    return [idConta, conta && conta.idConta, idPersonagem, ...((conta && Array.isArray(conta.personagens)) ? conta.personagens : [])]
+      .map(v => String(v == null ? '' : v).trim()).filter(Boolean);
+  }
+  function sincronizarContaVipGod(conta, ids, agora = Date.now()) {
+    if (!conta) return { vip: false, vipAte: 0, vipGoldAte: 0 };
+    const goldAte = Math.max(Number(conta.vipGoldAte) || 0, godPrazoVip(persisted.vipGold, ids));
+    const vipAte = Math.max(Number(conta.vipAte) || 0, godPrazoVip(persisted.vipNormal, ids), goldAte);
+    if (vipAte > agora) { conta.vip = true; conta.vipAte = vipAte; }
+    if (goldAte) conta.vipGoldAte = goldAte;
+    return { vip: !!conta.vip && (!(Number(conta.vipAte) > 0) || Number(conta.vipAte) > agora), vipAte: Number(conta.vipAte) || 0, vipGoldAte: goldAte };
+  }
+  // Aplica VIPs Gold já persistidos antes de criar o mundo, inclusive registros antigos vinculados ao personagem.
+  if (dadosSalvos && dadosSalvos.contas && typeof dadosSalvos.contas === 'object') {
+    for (const conta of Object.values(dadosSalvos.contas)) {
+      const ids = godIdsDaConta(conta, conta && conta.idConta, '');
+      sincronizarContaVipGod(conta, ids);
+    }
+  }
   const nsp = io.of('/god'); // namespace próprio: não passa pelo login do Distrito X
   const conexoesGod = new Map();
   const godPlayerBySocket = new Map();
   const godCharacterBySocket = new Map();
+  function obterContaVivaGod(idConta, idPersonagem) {
+    const estado = mundoGod.exportar();
+    const contas = estado && estado.contas || {};
+    const canonico = godIdCanonico(idConta);
+    return Object.values(contas).find(c => canonico && godIdCanonico(c && c.idConta) === canonico)
+      || Object.values(contas).find(c => idPersonagem && Array.isArray(c && c.personagens) && c.personagens.map(String).includes(String(idPersonagem)))
+      || null;
+  }
+  function sincronizarVipGod(idConta, idPersonagem) {
+    const conta = obterContaVivaGod(idConta, idPersonagem);
+    const ids = godIdsDaConta(conta, idConta, idPersonagem);
+    return sincronizarContaVipGod(conta, ids);
+  }
   function resgatarGoldGod(socketId, code) {
     const playerId=String(godPlayerBySocket.get(socketId)||'').trim();
     const characterId=String(godCharacterBySocket.get(socketId)||'').trim();
@@ -743,16 +785,18 @@ schedulePersistedRestart();
     const isPromo=offer==='promo';
     if(isPromo&&(persisted.vipGoldPromoUsed[playerId]||(characterId&&persisted.vipGoldPromoUsed[characterId]))) return {ok:false,error:'A promoção da primeira recarga já foi utilizada por este ID. Use um código VIP Gold normal.'};
     const now=Date.now(),days=Math.max(1,Math.min(365,Math.floor(Number(rec.days)||30)));
+    const contaViva=obterContaVivaGod(playerId,characterId),ids=godIdsDaConta(contaViva,playerId,characterId);
     rec.usedAt=now; rec.usedBy=playerId;
     if(isPromo)persisted.vipGoldPromoUsed[playerId]=now;
-    const oldAccount=persisted.vipGold[playerId]||{},oldCharacter=characterId&&persisted.vipGold[characterId]||{};
-    const currentExpiry=Math.max(Number(oldAccount.expiresAt)||0,Number(oldCharacter.expiresAt)||0,now);
+    const currentExpiry=Math.max(Number(contaViva&&contaViva.vipAte)||0,godPrazoVip(persisted.vipNormal,ids),godPrazoVip(persisted.vipGold,ids),Number(contaViva&&contaViva.vipGoldAte)||0,now);
     persisted.vipGold[playerId]={plan:'gold',offer,days,activatedAt:now,expiresAt:currentExpiry+days*24*60*60*1000,source:'code',codeId:rec.id||codeHash(raw).slice(0,12)};
-    persisted.vips[playerId]=true; saveData(); logAdmin('VIP Gold resgatado',{playerId,codeId:rec.id||codeHash(raw).slice(0,12)});
-    return {ok:true,playerId,plan:'gold',offer,days,expiresAt:persisted.vipGold[playerId].expiresAt};
+    persisted.vips[playerId]=true; saveData();
+    const vip=sincronizarVipGod(playerId,characterId);
+    logAdmin('VIP Gold resgatado',{playerId,codeId:rec.id||codeHash(raw).slice(0,12)});
+    return {ok:true,playerId,plan:'gold',offer,days,expiresAt:persisted.vipGold[playerId].expiresAt,...vip};
   }
   const mundoGod = NUCLEO_GOD.criarMundo({
-    enviar: (sid, msg) => { const s = conexoesGod.get(sid); if (msg && (msg.t === 'eu' || msg.t === 'entrou') && msg.eu && msg.eu.id) { const accountId=String(msg.eu.idConta||msg.eu.contaId||'').trim(),characterId=String(msg.eu.id).trim(); godPlayerBySocket.set(sid,accountId||characterId); godCharacterBySocket.set(sid,characterId); const gold=persisted.vipGold[accountId]||persisted.vipGold[characterId]; if(gold&&Number(gold.expiresAt)>Date.now())msg.eu.vipGoldAte=Number(gold.expiresAt); } if (s) s.emit('m', msg); },
+    enviar: (sid, msg) => { const s = conexoesGod.get(sid); if (msg && (msg.t === 'eu' || msg.t === 'entrou') && msg.eu && msg.eu.id) { const accountId=String(msg.eu.idConta||msg.eu.contaId||'').trim(),characterId=String(msg.eu.id).trim(); godPlayerBySocket.set(sid,accountId||characterId); godCharacterBySocket.set(sid,characterId); const vip=sincronizarVipGod(accountId,characterId); msg.eu.vip=vip.vip; msg.eu.vipAte=vip.vipAte; msg.eu.vipResta=vip.vipAte>Date.now()?vip.vipAte-Date.now():0; msg.eu.vipGoldAte=vip.vipGoldAte; } if (s) s.emit('m', msg); },
     fechar: sid => { const s = conexoesGod.get(sid); if (s) setTimeout(() => s.disconnect(true), 200); },
     hash: {
       gerar: senha => new Promise((ok, falha) => {
