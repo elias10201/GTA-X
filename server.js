@@ -703,7 +703,7 @@ schedulePersistedRestart();
 // ============================================================================
 (function iniciarProjetoGoD2D() {
   // Procura o arquivo do jogo (aceita god2d.html ou index.html, na pasta do servidor, em public/ ou www/)
-  const candidatosGod = ['god2d.html', 'index.html', 'Index.html', 'public/god2d.html', 'public/index.html', 'www/god2d.html', 'www/index.html']
+  const candidatosGod = ['Index.html', 'index.html', 'public/Index.html', 'public/index.html', 'www/Index.html', 'www/index.html', 'god2d.html', 'public/god2d.html', 'www/god2d.html']
     .map(f => path.join(__dirname, f));
   const arquivoHtml = candidatosGod.find(f => { try { return fs.existsSync(f) && fs.readFileSync(f, 'utf8').indexOf('/*<NUCLEO>*/') >= 0; } catch (_) { return false; } });
   const desligarGod = motivo => {
