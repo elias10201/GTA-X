@@ -844,6 +844,33 @@ schedulePersistedRestart();
     res.set('Content-Disposition', 'attachment; filename="god2d.html"');
     res.type('html').sendFile(arquivoHtml);
   });
+  // ---- L2X 360° : segunda versão do cliente (câmera 360). Mesmo mundo, mesmas contas, mesmo /god (Socket.IO).
+  // Página: /god360 · atualizador próprio: /god360/api/version e /god360/api/latest (arquivo L2X360.html).
+  const arquivo360 = ['L2X360.html', 'public/L2X360.html', 'www/L2X360.html'].map(f => path.join(__dirname, f)).find(f => { try { return fs.existsSync(f); } catch (_) { return false; } });
+  function infoAtualizacao360() {
+    const html = fs.readFileSync(arquivo360);
+    const normal = html.toString('utf8').replace(/const VERSAO_CLIENTE='[^']*';/, "const VERSAO_CLIENTE='__VERSION__';");
+    const hash = crypto.createHash('sha256').update(normal).digest('hex');
+    return { version: hash.slice(0, 12), checksum: hash, size: html.length, updateUrl: '/god360/api/latest',
+      mandatory: String(process.env.GOD_UPDATE_REQUIRED || 'false').toLowerCase() === 'true',
+      releaseNotes: process.env.GOD360_UPDATE_NOTES || process.env.GOD_UPDATE_NOTES || 'Nova atualização do L2X 360°.' };
+  }
+  app.get(['/god360', '/god360/'], (_req, res) => {
+    if (!arquivo360) return res.status(404).send('L2X360.html não encontrado no servidor.');
+    res.set('Cache-Control', 'no-cache'); res.type('html').sendFile(arquivo360);
+  });
+  app.get('/god360/api/version', (_req, res) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+    if (!arquivo360) return res.status(404).json({ ok: false, error: 'L2X360.html não encontrado no servidor.' });
+    try { res.json({ ok: true, ...infoAtualizacao360() }); } catch (e) { res.status(500).json({ ok: false, error: 'falha ao ler L2X360.html' }); }
+  });
+  app.get('/god360/api/latest', (_req, res) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate'); res.set('Pragma', 'no-cache');
+    if (!arquivo360) return res.status(404).send('L2X360.html não encontrado no servidor.');
+    res.set('Content-Disposition', 'attachment; filename="L2X360.html"');
+    res.type('html').sendFile(arquivo360);
+  });
+  console.log(arquivo360 ? 'L2X 360° ativo em /god360' : 'L2X 360°: L2X360.html não encontrado (só /god ativo)');
   app.get('/god/saude', (_req, res) => res.json({ ok: true, versao: NUCLEO_GOD.VERSAO, online: mundoGod.online(), conexoes: conexoesGod.size }));
   // L2X: o jogador fechou o app ou a aba — desconecta o personagem na hora
   // (quem só foi para o segundo plano continua online; isto é só para quem FECHOU o jogo).
