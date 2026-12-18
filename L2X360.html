@@ -2,7 +2,7 @@
 <html lang="pt-BR">
   <head>
     <!-- L2X (c) 2026 Elias. Todos os direitos reservados. Copia proibida. -->
-    <script>const VERSAO_CLIENTE='52455e7de7ff';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
+    <script>const VERSAO_CLIENTE='4dd92f6b6f48';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
     <script>(function(){try{
 /* Carregador do APK: se o aparelho já baixou uma versão mais nova do servidor, roda ela (mesmos saves). */
 if(window.__L2X_FILHO__||location.protocol.indexOf('http')===0||location.protocol==='file:')return;
@@ -10935,7 +10935,7 @@ void main(){
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       if (this.aniso) gl.texParameterf(gl.TEXTURE_2D, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
       this.texs.set(k, { t: tx, c, u: this.n });
-      if (this.texs.size > 40) {
+      if (this.texs.size > 96) {
         let old = null;
         for (let [kk, v] of this.texs) if (!old || v.u < old[1].u) old = [kk, v];
         if (old && old[0] !== k) {
@@ -11225,7 +11225,7 @@ void main(){
     if(O.scale<0.42&&p!==g&&p.id!==l.alvoId) return;
     var k=Math.max(.8,Math.min(1.3,O.scale));
     D.save();
-    try{ D.translate(O.x,O.y); D.scale(k,k); D.textAlign='center'; tt.rotEnt(D,p,l,C,g,demo,0,0); }
+    try{ var hA=L2XG.alt(p); D.translate(O.x,O.y-hA*O.scale); D.scale(k,k); D.textAlign='center'; tt.rotEnt(D,p,l,C,g,demo,0,hA); }
     catch(e){ try{console.warn('L2X rot',e)}catch(_){} }
     finally{ D.restore(); }
   };
@@ -11273,6 +11273,16 @@ void main(){
       D.strokeText(q.txt,x,y); D.fillStyle=q.cor; D.fillText(q.txt,x,y);
     }
     D.restore();
+  };
+
+  /* distancia de desenho acompanha o zoom: com zoom afastado o mapa todo da tela aparece */
+  L2XG.raioVisao=function(E,T){
+    try{
+      var c=E.config,s=E.state,dist=E.dist||c.baseDistance/Math.max(.25,s.zoom||1),f=c.focalLength||520,
+        vw=s.viewportWidth||900,vh=s.viewportHeight||420,sp=Math.max(.22,E.sinPitch||Math.sin(s.pitch||.6)),
+        hw=vw*.5*dist/f,hh=Math.min(vh*.5*dist/f/sp,dist*2.4);
+      return Math.min(46,Math.max(T,Math.ceil(Math.hypot(hw,hh)/32)+3));
+    }catch(e){return T}
   };
   var MOVEIS={trono:1,fonte:1,estatua:1,placa:1};
   L2XG.objSpr=function(D,E,y){
@@ -11510,7 +11520,7 @@ void main(){
           (e.camY = g.y - f / (2 * Math.max(0.5, e.zoom))),
           n.setTransform(e.dpr, 0, 0, e.dpr, 0, 0),
           (n.imageSmoothingEnabled = !0));
-        let T = this.settings.renderDistance,
+        let T = L2XG.raioVisao(this.camera, this.settings.renderDistance),
           _ = this.settings.shadows && e.perfilGrafico.sombrasDetalhadas !== !1;
         let GLR = !1;
         L2XG.tt = e;
