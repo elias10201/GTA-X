@@ -2,7 +2,7 @@
 <html lang="pt-BR">
   <head>
     <!-- L2X (c) 2026 Elias. Todos os direitos reservados. Copia proibida. -->
-    <script>const VERSAO_CLIENTE='f5c01b481bb5';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
+    <script>const VERSAO_CLIENTE='69b93d08137e';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
     <script>(function(){try{
 /* Carregador do APK: se o aparelho já baixou uma versão mais nova do servidor, roda ela (mesmos saves). */
 if(window.__L2X_FILHO__||location.protocol.indexOf('http')===0||(location.protocol==='file:'&&!window.cordova))return;
@@ -4458,7 +4458,7 @@ body:has(#telaLogin:not(.oculto), #telaSelecao:not(.oculto), #telaCriacao:not(.o
   }
 }
 
-#l2xChao{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;filter:saturate(1.13) contrast(1.08) brightness(1.03);transform:translateZ(0)}
+#l2xChao{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;transform:translateZ(0)}body:not([data-l2xq=alto]) #tela{filter:none}body:not([data-l2xq=alto]) #painelEu,body:not([data-l2xq=alto]) #alvoJanela,body:not([data-l2xq=alto]) #cantoDir #minimapa,body:not([data-l2xq=alto]) #barraSkills,body:not([data-l2xq=alto]) #barraConjuracao,body:not([data-l2xq=alto]) #missaoHud,body:not([data-l2xq=alto]) .janela{-webkit-backdrop-filter:none;backdrop-filter:none}body:not([data-l2xq=alto]) #hud{filter:none}
 #l2xCamCluster{top:176px;right:6px;gap:3px;opacity:.62;transition:opacity .2s}#l2xCamCluster:active,#l2xCamCluster:hover{opacity:1}#l2xCamCluster .l2xCamBtn{min-width:26px;height:24px;padding:0 5px;font-size:11px}body:has(#painelPersonagem:not(.oculto)) #l2xCamCluster,body:has(#janelaSkills:not(.oculto)) #l2xCamCluster{display:none!important}
 
 </style>
@@ -10868,9 +10868,14 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h2(
 void main(){
   vec3 c=texture2D(uT,vUV).rgb*uTint;
   float d=length(vW);
-  float amp=(1.0-smoothstep(160.0,620.0,d))*uT0;
-  float g=vn(vA*0.55)*0.5+vn(vA*1.3)*0.3+vn(vA*3.1)*0.2;
-  c*=1.0+(g-0.5)*0.22*amp;
+  if(uT0>0.5){
+    float amp=1.0-smoothstep(160.0,620.0,d);
+    float g=vn(vA*0.55)*0.5+vn(vA*1.3)*0.3+vn(vA*3.1)*0.2;
+    c*=1.0+(g-0.5)*0.22*amp;
+  }
+  float lu=dot(c,vec3(0.299,0.587,0.114));
+  c=mix(vec3(lu),c,1.13);
+  c=((c-0.5)*1.08+0.5)*1.03;
   float f=smoothstep(uFr.x,uFr.y,d);
   gl_FragColor=vec4(mix(c,uFog,f),1.0);
 }`;
@@ -10958,8 +10963,9 @@ void main(){
       if (this.ok === null && !this.init(tela)) return false;
       let gl = this.gl,
         cv = this.cv,
-        W = tela.width,
-        H = tela.height;
+        esc = L2XG.escala || 1,
+        W = Math.max(1, Math.round(tela.width * esc)),
+        H = Math.max(1, Math.round(tela.height * esc));
       if (this.mapaRef !== mapa) {
         this.limpar();
         this.mapaRef = mapa;
@@ -10991,7 +10997,7 @@ void main(){
       gl.uniform2f(L.uFr, R * 0.62, R * 0.98);
       gl.uniform3f(L.uFog, fg[0], fg[1], fg[2]);
       gl.uniform3f(L.uTint, 1, 1, 1);
-      gl.uniform1f(L.uT0, 1);
+      gl.uniform1f(L.uT0, L2XG.detalhe === false ? 0 : 1);
       gl.uniform1i(L.uT, 0);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
@@ -11281,8 +11287,19 @@ void main(){
       var c=E.config,s=E.state,dist=E.dist||c.baseDistance/Math.max(.25,s.zoom||1),f=c.focalLength||520,
         vw=s.viewportWidth||900,vh=s.viewportHeight||420,sp=Math.max(.22,E.sinPitch||Math.sin(s.pitch||.6)),
         hw=vw*.5*dist/f,hh=Math.min(vh*.5*dist/f/sp,dist*2.4);
-      return Math.min(46,Math.max(T,Math.ceil(Math.hypot(hw,hh)/32)+3));
+      return Math.min(L2XG.raioMax||46,Math.max(T,Math.ceil(Math.hypot(hw,hh)/32)+3));
     }catch(e){return T}
+  };
+
+  /* desempenho por modo grafico: resolucao do chao, detalhe, filtros e distancia de desenho */
+  L2XG.modo=function(pf){
+    var m=(pf&&pf.modoEfetivo)||'medio';
+    if(L2XG._modo===m) return;
+    L2XG._modo=m;
+    L2XG.escala=m==='leve'?.55:m==='medio'?.8:1;
+    L2XG.detalhe=m!=='leve';
+    L2XG.raioMax=m==='leve'?24:m==='medio'?34:46;
+    try{document.body.setAttribute('data-l2xq',m)}catch(e){}
   };
   var MOVEIS={trono:1,fonte:1,estatua:1,placa:1};
   L2XG.objSpr=function(D,E,y){
@@ -11524,6 +11541,7 @@ void main(){
           _ = this.settings.shadows && e.perfilGrafico.sombrasDetalhadas !== !1;
         let GLR = !1;
         L2XG.tt = e;
+        L2XG.modo(e.perfilGrafico);
         try {
           GLR = L2XG.desenhar(e, this.camera, e.mapa, r, T, Ry(e.mapa), !!(e.mapa.interior && !e.mapa.ceu));
         } catch (errGL) {
