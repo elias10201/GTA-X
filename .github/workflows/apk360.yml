@@ -1,0 +1,566 @@
+name: Gerar APK L2X 360
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar arquivos do jogo
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Preparar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Instalar Cordova
+        run: npm install -g cordova@12
+
+      - name: Preparar arquivos do L2X
+        run: |
+          mkdir -p "$RUNNER_TEMP/l2x-www"
+
+          rsync -a \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='node_modules/' \
+            --exclude='app/' \
+            --exclude='platforms/' \
+            --exclude='plugins/' \
+            --exclude='Index.html' \
+            --exclude='index.html' \
+            --exclude='icone.png' \
+            ./ "$RUNNER_TEMP/l2x-www/"
+
+      - name: Configurar HTML principal do L2X
+        run: |
+          cd "$RUNNER_TEMP/l2x-www"
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import shutil
+          import sys
+
+          # Localiza o HTML do L2X mesmo que ele tenha sido enviado com outro
+          # nome, como god2d(6).html. Ignora o index antigo do Distrito X.
+          # L2X 360: usa sempre o arquivo L2X360.html
+          candidatos = [p for p in Path(".").rglob("*.html") if p.is_file() and p.name == "L2X360.html"]
+          candidatos.sort(key=lambda p: (0 if p.name.lower() in ("god2d.html", "l2x.html") else 1, str(p).lower()))
+          origem = None
+          for arquivo in candidatos:
+              try:
+                  texto = arquivo.read_text(encoding="utf-8", errors="ignore")
+              except Exception:
+                  continue
+              if "/*<NUCLEO>*/" in texto and "/*</NUCLEO>*/" in texto:
+                  origem = arquivo
+                  break
+
+          if origem is None:
+              print("ERRO: não encontrei o HTML do L2X no repositório!")
+              print("Envie o arquivo god2d(6).html ou god2d.html para o GitHub.")
+              print("Arquivos HTML encontrados:", [str(p) for p in candidatos])
+              sys.exit(1)
+
+          destino = Path("index.html")
+          shutil.copy2(origem, destino)
+          origem.unlink()
+
+          html = destino.read_text(encoding="utf-8", errors="ignore")
+          default_url = "https://reinos-de-aco-server.onrender.com"
+
+          # Garante que o APK saiba qual servidor online deve usar.
+          html = re.sub(
+              r"const\s+SERVIDOR_PADRAO\s*=\s*(['\"]).*?\1\s*;",
+              "const SERVIDOR_PADRAO = '" + default_url + "';",
+              html,
+              count=1,
+          )
+
+          # Mantém o nome do jogo como L2X na tela e no título do WebView.
+          html = html.replace("<title>Projeto GoD 2D — versão de teste</title>", "<title>L2X — versão de teste</title>")
+          html = html.replace("<h1>Projeto GoD 2D</h1>", "<h1>L2X 360</h1>")
+
+          if "reinos-de-aco-server.onrender.com" not in html:
+              print("ERRO: não foi possível configurar o endereço do servidor no HTML.")
+              sys.exit(1)
+
+          # L2X: carrega o cordova.js para o jogo poder usar o servico de segundo plano.
+          if 'src="cordova.js"' not in html:
+              html = html.replace("<head>", '<head>\n<script src="cordova.js"></script>', 1)
+          if 'src="cordova.js"' not in html:
+              print("ERRO: nao consegui colocar o cordova.js no HTML.")
+              sys.exit(1)
+
+          destino.write_text(html, encoding="utf-8")
+          print(f"HTML do L2X configurado: {origem} -> index.html")
+          PY
+
+          test -s index.html
+          grep -n "SERVIDOR_PADRAO" index.html || true
+          grep -n "<h1>L2X 360</h1>" index.html || true
+
+      - name: Criar projeto Android do L2X
+        run: |
+          cordova create app com.elias.l2x360 "L2X 360"
+
+          rm -rf app/www/*
+          cp -a "$RUNNER_TEMP/l2x-www/." app/www/
+
+          test -s app/www/index.html
+          echo "Arquivos copiados para o Cordova:"
+          find app/www -maxdepth 2 -type f | sort
+
+      - name: Configurar rede, WebView e ícone do L2X
+        run: |
+          mkdir -p app/res
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+
+          config = Path("app/config.xml")
+          content = config.read_text(encoding="utf-8")
+          content = content.replace('android-packageName="com.elias.gtax"', 'android-packageName="com.elias.l2x360"')
+          content = content.replace('id="com.elias.gtax"', 'id="com.elias.l2x360"')
+          content = content.replace('<name>Distrito X City</name>', '<name>L2X 360</name>')
+
+          extras = [
+              '    <access origin="*" />',
+              '    <allow-navigation href="*" />',
+              '    <allow-intent href="http://*/*" />',
+              '    <allow-intent href="https://*/*" />',
+              '    <preference name="DisallowOverscroll" value="true" />',
+              '    <preference name="AndroidInsecureFileModeEnabled" value="true" />',
+              '    <preference name="AllowInlineMediaPlayback" value="true" />',
+              '    <preference name="Orientation" value="landscape" />',
+              '    <preference name="Fullscreen" value="true" />',
+              '    <preference name="KeepRunning" value="true" />'
+          ]
+          for line in extras:
+              if line.strip() not in content:
+                  content = content.replace('</widget>', line + '\n</widget>')
+
+          candidates = [Path("icone360.png")]
+          icon = next((p for p in candidates if p.is_file()), None)
+          if icon:
+              shutil.copy2(icon, "app/res/icon.png")
+              if 'src="res/icon.png"' not in content:
+                  content = content.replace('</widget>', '    <icon src="res/icon.png" />\n</widget>')
+              print("Ícone do L2X 360 configurado!")
+          else:
+              print("Aviso: ícone não encontrado; será usado o ícone padrão.")
+
+          config.write_text(content, encoding="utf-8")
+          print("Configuração do L2X concluída.")
+          PY
+
+      - name: Instalar plataforma Android
+        run: |
+          cd app
+          cordova platform add android@13.0.0
+
+      - name: Plugin L2X - manter online em segundo plano
+        run: |
+          PL="$RUNNER_TEMP/l2x-segundo-plano"
+          mkdir -p "$PL/www" "$PL/src/android"
+          cat > "$PL/plugin.xml" <<'FIM_PLUGIN_XML'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
+                  xmlns:android="http://schemas.android.com/apk/res/android"
+                  id="l2x-segundo-plano" version="1.0.0">
+              <name>L2X Segundo Plano</name>
+              <description>Mantem a conexao do L2X ativa com o app em segundo plano (servico em primeiro plano com notificacao).</description>
+              <js-module src="www/l2xbg.js" name="L2XBG">
+                  <clobbers target="cordova.plugins.L2XBG" />
+              </js-module>
+              <platform name="android">
+                  <config-file target="res/xml/config.xml" parent="/*">
+                      <feature name="L2XBG">
+                          <param name="android-package" value="com.elias.l2xbg.L2XBackground" />
+                          <param name="onload" value="true" />
+                      </feature>
+                  </config-file>
+                  <config-file target="AndroidManifest.xml" parent="/manifest">
+                      <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+                      <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+                      <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+                      <uses-permission android:name="android.permission.WAKE_LOCK" />
+                      <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+                  </config-file>
+                  <config-file target="AndroidManifest.xml" parent="/manifest/application">
+                      <service android:name="com.elias.l2xbg.L2XService"
+                               android:exported="false"
+                               android:stopWithTask="false"
+                               android:foregroundServiceType="specialUse">
+                          <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                                    android:value="Manter a sessao do jogo online L2X conectada ao servidor enquanto o jogador usa outros apps" />
+                      </service>
+                  </config-file>
+                  <source-file src="src/android/L2XBackground.java" target-dir="src/com/elias/l2xbg" />
+                  <source-file src="src/android/L2XService.java" target-dir="src/com/elias/l2xbg" />
+              </platform>
+          </plugin>
+          FIM_PLUGIN_XML
+          cat > "$PL/www/l2xbg.js" <<'FIM_PLUGIN_JS'
+          var exec = require('cordova/exec');
+          function chama(acao, args, ok, erro) { exec(ok || function () {}, erro || function () {}, 'L2XBG', acao, args || []); }
+          module.exports = {
+              iniciar: function (opcoes, ok, erro) { chama('iniciar', [opcoes || {}], ok, erro); },
+              parar: function (ok, erro) { chama('parar', [], ok, erro); },
+              permissoes: function (ok, erro) { chama('permissoes', [], ok, erro); },
+              bateria: function (ok, erro) { chama('bateria', [], ok, erro); },
+              estado: function (ok, erro) { chama('estado', [], ok, erro); }
+          };
+          FIM_PLUGIN_JS
+          cat > "$PL/src/android/L2XBackground.java" <<'FIM_PLUGIN_PONTE'
+          package com.elias.l2xbg;
+
+          import android.app.Activity;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.PowerManager;
+          import android.provider.Settings;
+
+          import org.apache.cordova.CallbackContext;
+          import org.apache.cordova.CordovaPlugin;
+          import org.json.JSONArray;
+          import org.json.JSONException;
+          import org.json.JSONObject;
+
+          /** Ponte do L2X entre o JavaScript do jogo e o servico de segundo plano. */
+          public class L2XBackground extends CordovaPlugin {
+              private static final String PERM_NOTIF = "android.permission.POST_NOTIFICATIONS";
+
+              @Override
+              public boolean execute(String acao, JSONArray args, CallbackContext cb) throws JSONException {
+                  Activity act = cordova.getActivity();
+                  if ("iniciar".equals(acao)) {
+                      JSONObject o = args.optJSONObject(0);
+                      if (o == null) o = new JSONObject();
+                      Intent i = new Intent(act, L2XService.class);
+                      i.putExtra("servidor", o.optString("servidor", ""));
+                      i.putExtra("token", o.optString("token", ""));
+                      i.putExtra("titulo", o.optString("titulo", "L2X conectado"));
+                      i.putExtra("texto", o.optString("texto", "Seu personagem continua online"));
+                      try {
+                          if (Build.VERSION.SDK_INT >= 26) act.startForegroundService(i); else act.startService(i);
+                          cb.success();
+                      } catch (Exception e) {
+                          cb.error("nao deu para iniciar: " + e.getMessage());
+                      }
+                      return true;
+                  }
+                  if ("parar".equals(acao)) {
+                      L2XService.esquecerToken();
+                      act.stopService(new Intent(act, L2XService.class));
+                      cb.success();
+                      return true;
+                  }
+                  if ("permissoes".equals(acao)) {
+                      if (Build.VERSION.SDK_INT >= 33 && !cordova.hasPermission(PERM_NOTIF)) {
+                          cordova.requestPermission(this, 7101, PERM_NOTIF);
+                      }
+                      cb.success();
+                      return true;
+                  }
+                  if ("bateria".equals(acao)) {
+                      try {
+                          if (Build.VERSION.SDK_INT >= 23) {
+                              PowerManager pm = (PowerManager) act.getSystemService(Context.POWER_SERVICE);
+                              if (pm != null && !pm.isIgnoringBatteryOptimizations(act.getPackageName())) {
+                                  Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                                  i.setData(Uri.parse("package:" + act.getPackageName()));
+                                  act.startActivity(i);
+                              }
+                          }
+                          cb.success();
+                      } catch (Exception e) {
+                          cb.error(e.getMessage());
+                      }
+                      return true;
+                  }
+                  if ("estado".equals(acao)) {
+                      JSONObject r = new JSONObject();
+                      r.put("rodando", L2XService.rodando);
+                      cb.success(r);
+                      return true;
+                  }
+                  return false;
+              }
+
+              /** O jogador fechou o app (botao voltar ou tirou da lista de recentes): desconecta o personagem. */
+              @Override
+              public void onDestroy() {
+                  Activity act = cordova.getActivity();
+                  if (act != null && act.isFinishing()) L2XService.sairEParar(act.getApplicationContext());
+                  super.onDestroy();
+              }
+          }
+          FIM_PLUGIN_PONTE
+          cat > "$PL/src/android/L2XService.java" <<'FIM_PLUGIN_SERVICO'
+          package com.elias.l2xbg;
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.app.Service;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.ServiceInfo;
+          import android.os.Build;
+          import android.os.IBinder;
+          import android.os.PowerManager;
+
+          import java.io.OutputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+
+          /**
+           * Servico em primeiro plano do L2X: mostra a notificacao "L2X conectado" e segura o processo
+           * vivo (com a CPU acordada) para a conexao Socket.IO do jogo nao cair com o app minimizado
+           * ou com a tela bloqueada. Nao abre outra conexao: a conexao continua sendo a do jogo.
+           */
+          public class L2XService extends Service {
+              static final String CANAL = "l2x_conexao";
+              static final int ID_NOTIF = 7101;
+              static volatile boolean rodando = false;
+              static volatile String servidor = "";
+              static volatile String token = "";
+              private PowerManager.WakeLock trava;
+
+              @Override
+              public int onStartCommand(Intent intent, int flags, int startId) {
+                  String titulo = "L2X conectado";
+                  String texto = "Seu personagem continua online";
+                  if (intent != null) {
+                      if (intent.getStringExtra("servidor") != null) servidor = intent.getStringExtra("servidor");
+                      if (intent.getStringExtra("token") != null) token = intent.getStringExtra("token");
+                      if (intent.getStringExtra("titulo") != null) titulo = intent.getStringExtra("titulo");
+                      if (intent.getStringExtra("texto") != null) texto = intent.getStringExtra("texto");
+                  }
+                  criarCanal();
+                  Notification n = montarNotificacao(titulo, texto);
+                  try {
+                      if (Build.VERSION.SDK_INT >= 34) startForeground(ID_NOTIF, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+                      else startForeground(ID_NOTIF, n);
+                  } catch (Exception e) {
+                      stopSelf();
+                      return START_NOT_STICKY;
+                  }
+                  if (trava == null) {
+                      PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                      if (pm != null) {
+                          trava = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "L2X:conexao");
+                          trava.setReferenceCounted(false);
+                          trava.acquire();
+                      }
+                  }
+                  rodando = true;
+                  // Se o Android matar o app, nao reinicia sozinho: sem o jogo aberto nao ha conexao para manter.
+                  return START_NOT_STICKY;
+              }
+
+              private void criarCanal() {
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm != null && nm.getNotificationChannel(CANAL) == null) {
+                          NotificationChannel c = new NotificationChannel(CANAL, "Conexao do L2X", NotificationManager.IMPORTANCE_LOW);
+                          c.setDescription("Mostra que o seu personagem do L2X continua online.");
+                          c.setShowBadge(false);
+                          nm.createNotificationChannel(c);
+                      }
+                  }
+              }
+
+              @SuppressWarnings("deprecation")
+              private Notification montarNotificacao(String titulo, String texto) {
+                  Intent abrir = getPackageManager().getLaunchIntentForPackage(getPackageName());
+                  PendingIntent pi = null;
+                  if (abrir != null) {
+                      abrir.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                      int f = PendingIntent.FLAG_UPDATE_CURRENT;
+                      if (Build.VERSION.SDK_INT >= 23) f |= PendingIntent.FLAG_IMMUTABLE;
+                      pi = PendingIntent.getActivity(this, 0, abrir, f);
+                  }
+                  Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CANAL) : new Notification.Builder(this);
+                  b.setContentTitle(titulo)
+                   .setContentText(texto)
+                   .setSmallIcon(getApplicationInfo().icon)
+                   .setOngoing(true)
+                   .setShowWhen(false);
+                  if (pi != null) b.setContentIntent(pi);
+                  if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_LOW);
+                  return b.build();
+              }
+
+              /** Tirou o L2X da lista de apps recentes: o jogo foi fechado, entao o personagem sai do mundo. */
+              @Override
+              public void onTaskRemoved(Intent rootIntent) {
+                  sairEParar(getApplicationContext());
+                  super.onTaskRemoved(rootIntent);
+              }
+
+              static void esquecerToken() { token = ""; }
+
+              /** Avisa o servidor que o jogador fechou o jogo (desconecta na hora) e para o servico. */
+              static void sairEParar(final Context ctx) {
+                  final String s = servidor, t = token;
+                  token = "";
+                  new Thread(new Runnable() {
+                      @Override
+                      public void run() {
+                          if (s != null && s.length() > 0 && t != null && t.length() > 0) {
+                              HttpURLConnection h = null;
+                              try {
+                                  h = (HttpURLConnection) new URL(s + "/god/api/sair").openConnection();
+                                  h.setRequestMethod("POST");
+                                  h.setConnectTimeout(5000);
+                                  h.setReadTimeout(5000);
+                                  h.setDoOutput(true);
+                                  h.setRequestProperty("Content-Type", "text/plain");
+                                  OutputStream os = h.getOutputStream();
+                                  os.write(("{\"token\":\"" + t.replace("\"", "") + "\"}").getBytes("UTF-8"));
+                                  os.close();
+                                  h.getResponseCode();
+                              } catch (Exception ignorado) {
+                                  // sem internet: o servidor tira o personagem quando o prazo acabar
+                              } finally {
+                                  if (h != null) h.disconnect();
+                              }
+                          }
+                          try { ctx.stopService(new Intent(ctx, L2XService.class)); } catch (Exception ignorado) { }
+                      }
+                  }).start();
+              }
+
+              @Override
+              public void onDestroy() {
+                  rodando = false;
+                  if (trava != null && trava.isHeld()) trava.release();
+                  trava = null;
+                  if (Build.VERSION.SDK_INT >= 24) stopForeground(Service.STOP_FOREGROUND_REMOVE); else stopForeground(true);
+                  super.onDestroy();
+              }
+
+              @Override
+              public IBinder onBind(Intent intent) { return null; }
+          }
+          FIM_PLUGIN_SERVICO
+          cd app
+          cordova plugin add "$PL"
+          echo "Plugin de segundo plano instalado:"
+          cordova plugin list
+
+      - name: Tela cheia e tela deitada automática no L2X
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+
+          arquivos = list(Path("app/platforms/android").rglob("MainActivity.java"))
+          if not arquivos:
+              print("ERRO: MainActivity.java não encontrado.")
+              sys.exit(1)
+          act = arquivos[0]
+          java = act.read_text(encoding="utf-8")
+
+          if "telaCheiaL2X" in java:
+              print("Tela cheia já configurada.")
+              sys.exit(0)
+
+          imports = (
+              "import org.apache.cordova.*;\n"
+              "import android.content.pm.ActivityInfo;\n"
+              "import android.os.Build;\n"
+              "import android.view.View;\n"
+              "import android.view.WindowInsets;\n"
+              "import android.view.WindowInsetsController;\n"
+              "import android.view.WindowManager;\n"
+          )
+          if "import org.apache.cordova.*;" not in java or "loadUrl(launchUrl);" not in java:
+              print("ERRO: MainActivity.java com formato inesperado:")
+              print(java)
+              sys.exit(1)
+          java = java.replace("import org.apache.cordova.*;\n", imports, 1)
+
+          java = java.replace(
+              "loadUrl(launchUrl);",
+              "loadUrl(launchUrl);\n\n"
+              "        // L2X: gira sozinho para deitado (nos dois lados) e esconde as barras\n"
+              "        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);\n"
+              "        telaCheiaL2X();",
+              1,
+          )
+
+          metodos = """
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus) telaCheiaL2X();
+              }
+
+              @Override
+              public void onResume() {
+                  super.onResume();
+                  telaCheiaL2X();
+              }
+
+              @SuppressWarnings("deprecation")
+              private void telaCheiaL2X() {
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  if (Build.VERSION.SDK_INT >= 28) {
+                      WindowManager.LayoutParams lp = getWindow().getAttributes();
+                      lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                      getWindow().setAttributes(lp);
+                  }
+                  if (Build.VERSION.SDK_INT >= 30) {
+                      getWindow().setDecorFitsSystemWindows(false);
+                      WindowInsetsController c = getWindow().getInsetsController();
+                      if (c != null) {
+                          c.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                          c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                      }
+                  } else {
+                      getWindow().getDecorView().setSystemUiVisibility(
+                          View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                          | View.SYSTEM_UI_FLAG_FULLSCREEN
+                          | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                          | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                          | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                          | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+                  }
+              }
+          """
+          fim = java.rstrip().rfind("}")
+          java = java[:fim] + metodos + "}\n"
+          act.write_text(java, encoding="utf-8")
+          print(f"Tela cheia + deitado automático aplicados em {act}")
+          print(java)
+          PY
+
+      - name: Compilar APK do L2X
+        run: |
+          cd app
+          cordova build android --debug
+
+      - name: Disponibilizar APK do L2X
+        uses: actions/upload-artifact@v4
+        with:
+          name: L2X-360-APK
+          path: app/platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
