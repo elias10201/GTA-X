@@ -567,7 +567,14 @@ jobs:
       - name: Compilar APK do L2X
         run: |
           cd app
-          cordova build android --debug
+          # O servidor de bibliotecas (Maven) as vezes responde "429 Too Many Requests".
+          # Tenta de novo ate 4 vezes, esperando um pouco entre as tentativas.
+          for tentativa in 1 2 3 4; do
+            if cordova build android --debug; then exit 0; fi
+            echo "Falhou na tentativa $tentativa. Esperando para tentar de novo..."
+            sleep $((tentativa * 45))
+          done
+          exit 1
 
       - name: Disponibilizar APK do L2X
         uses: actions/upload-artifact@v4
