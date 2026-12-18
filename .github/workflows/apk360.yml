@@ -460,6 +460,17 @@ jobs:
               public IBinder onBind(Intent intent) { return null; }
           }
           FIM_PLUGIN_SERVICO
+          # Cordova 12 exige package.json no plugin local
+          cat > "$PL/package.json" <<'FIM_PLUGIN_PKG'
+          {
+            "name": "l2x-segundo-plano",
+            "version": "1.0.0",
+            "description": "Mantem a conexao do L2X ativa em segundo plano",
+            "cordova": { "id": "l2x-segundo-plano", "platforms": ["android"] },
+            "keywords": ["ecosystem:cordova", "cordova-android"],
+            "license": "MIT"
+          }
+          FIM_PLUGIN_PKG
           cd app
           cordova plugin add "$PL"
           echo "Plugin de segundo plano instalado:"
