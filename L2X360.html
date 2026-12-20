@@ -4,7 +4,7 @@
     <!-- L2X (c) 2026 Elias. Todos os direitos reservados. Copia proibida. -->
     <script>/* ---- L2X · escudo comprado/dropado: so aparece na mao quando equipado com arma de uma mao ---- */
 window.L2X_UMAMAO_C={espada:1,adaga:1,rapieira:1,machado:1,martelo:1};window.L2XcomEscudo=function(m,a){if(m==="espada_escudo")return true;return!!(a&&a.escudoId&&L2X_UMAMAO_C[m])};window.L2XescGrade=function(id){var g=String(id||"").replace(/^escudo_/,"").split("+")[0].toUpperCase();return/^(NG|D|C|B|A|S)$/.test(g)?g:"NG"};</script>
-<script>const VERSAO_CLIENTE='f27a8d1e5b47';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
+<script>const VERSAO_CLIENTE='f3577860305e';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
     <script>(function(){try{
 /* Carregador do APK: se o aparelho já baixou uma versão mais nova do servidor, roda ela (mesmos saves). */
 if(window.__L2X_FILHO__||location.protocol.indexOf('http')===0||(location.protocol==='file:'&&!window.cordova))return;
@@ -8793,29 +8793,38 @@ document.getElementById("admNpcLis").onclick=function(){env("/npcs")};
 document.getElementById("admNpcRes").onclick=function(){if(confirm("Voltar os NPCs deste mapa ao original?"))env("/npcrestaurar")}}
 setInterval(monta,1000)})();/*</L2X_NPCADM>*/</script>
 <script>/*<L2X_FLAGPK>*/(function(){function ok(){var o=window.L2Xnome;if(!o||o.__pk)return!!(o&&o.__pk);var f=function(r,c,P,x,y,pad,adm){var fl=P&&P.pvpF||0;if(fl&8){r.rotulo(c,"\u2620 "+P.nome,x,y,"#ff3b3b");return}if(fl&2){r.rotulo(c,"\u2694 "+P.nome,x,y,"#c77dff");return}return o.apply(this,arguments)};f.__pk=1;window.L2Xnome=f;return!0}if(!ok()){var t=setInterval(function(){ok()&&clearInterval(t)},300)}})();/*</L2X_FLAGPK>*/</script>
-<script>/*<L2X_LANCADM>*/(function(){var INFO=null;
+<script>/*<L2X_LANCADM>*/(function(){var INFO=null,ESP=0;
 function env(t){try{window.L2XshotEnv&&window.L2XshotEnv.enviar({t:"chat",canal:"local",texto:t})}catch(e){}}
 function $i(x){return document.getElementById(x)}
+function msg(t,c){var s=$i("lancMsg");if(s){s.textContent=t;s.style.color=c||"#ffe9b0"}}
 function preenche(){if(!INFO||!$i("lancKit"))return;var k=$i("lancKit").value,c=null;INFO.kits.forEach(function(x){if(x.k===k)c=x});if(!c)return;
- $i("lancData").value=c.data||"";$i("lancFim").value=c.fim||"";$i("lancMat").value=c.matNome||"";$i("lancQtd").value=c.qtd;$i("lancQtdA").value=c.qtdArma;$i("lancNMin").value=c.nMin;$i("lancNMax").value=c.nMax;$i("lancChance").value=c.chance;$i("lancQMin").value=c.qMin;$i("lancQMax").value=c.qMax;$i("lancStatus").textContent=c.status}
-window.L2XlancInfoUI=function(l){INFO=l;var s=$i("lancKit");if(s&&s.options.length!==l.kits.length){s.innerHTML="";l.kits.forEach(function(x){var o=document.createElement("option");o.value=x.k;o.textContent=x.nome;s.appendChild(o)})}preenche()};
-function monta(){var l=$i("admLista");if(!$i("janelaAdm")||!l||$i("admLancBox"))return;var d=document.createElement("div");d.id="admLancBox";d.style.cssText="margin:8px 0;padding:8px;border:1px solid rgba(255,120,120,.45);border-radius:10px;background:rgba(60,0,10,.3)";
- var inp=function(id,tp,ph,w){return'<input id="'+id+'" type="'+tp+'" placeholder="'+ph+'" style="max-width:'+(w||90)+'px">'};var lb=function(t){return'<span style="font-size:11px;opacity:.85;margin-right:4px">'+t+'</span>'};
- d.innerHTML='<div class="admTit">\uD83D\uDCC5 Lan\u00E7amentos de roupas (hor\u00E1rio de Bras\u00EDlia)</div>'+
- '<div class="admLinha">'+lb("Roupa")+'<select id="lancKit"><option value="natal">Kit Papai Noel</option></select></div>'+
- '<div class="admLinha">'+lb("Lan\u00E7ar em")+inp("lancData","datetime-local","",190)+'</div>'+
- '<div class="admLinha">'+lb("Acaba em (opcional)")+inp("lancFim","datetime-local","",190)+'</div>'+
- '<div class="admLinha">'+lb("Material")+inp("lancMat","text","Nome do material",170)+'</div>'+
- '<div class="admLinha">'+lb("Por pe\u00E7a")+inp("lancQtd","number","500",70)+lb("Por arma")+inp("lancQtdA","number","600",70)+'</div>'+
- '<div class="admLinha">'+lb("Cai de monstros n\u00EDvel")+inp("lancNMin","number","76",55)+lb("at\u00E9")+inp("lancNMax","number","999",55)+'</div>'+
- '<div class="admLinha">'+lb("Chance %")+inp("lancChance","number","15",55)+lb("Qtd por vez")+inp("lancQMin","number","1",45)+lb("a")+inp("lancQMax","number","3",45)+'</div>'+
- '<div class="admLinha"><button type="button" class="admTog on" id="lancSalvar">Salvar</button><button type="button" class="admTog" id="lancAgora">Lan\u00E7ar agora</button><button type="button" class="admTog" id="lancCanc">Cancelar lan\u00E7amento</button></div>'+
- '<div id="lancStatus" style="font-size:11px;opacity:.9;margin-top:4px"></div>';
+ $i("lancData").value=c.data||"";$i("lancFim").value=c.fim||"";$i("lancMat").value=c.matNome||"";$i("lancQtd").value=c.qtd;$i("lancQtdA").value=c.qtdArma;$i("lancNMin").value=c.nMin;$i("lancNMax").value=c.nMax;$i("lancChance").value=c.chance;$i("lancQMin").value=c.qMin;$i("lancQMax").value=c.qMax;
+ var st=$i("lancStatus");st.textContent=c.ativo?"✅ LANÇADO":c.data?"⏳ AGENDADO: "+c.data.replace("T"," ").split(" ").map(function(x,i){return i?x:x.split("-").reverse().join("/")}).join(" às "):"⚪ SEM DATA";st.style.background=c.ativo?"#1d6b35":c.data?"#7a5a10":"#444"}
+window.L2XlancInfoUI=function(l){INFO=l;var s=$i("lancKit");if(s&&s.options.length!==l.kits.length){s.innerHTML="";l.kits.forEach(function(x){var o=document.createElement("option");o.value=x.k;o.textContent=x.nome;s.appendChild(o)})}preenche();if(ESP){ESP=0;msg("✔ Salvo no servidor!","#7dff9a")}};
+var CSS='#admLancBox{margin:8px 0;border:1px solid #d7a23a;border-radius:12px;background:linear-gradient(180deg,rgba(90,8,20,.55),rgba(30,4,10,.6));flex-shrink:0}'+
+'#lancTopo{display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;font-weight:bold;color:#ffd76a}#lancTopo span.s{margin-left:auto;font-size:11px;color:#fff;padding:3px 8px;border-radius:20px;background:#444}'+
+'#lancCorpo{display:none;padding:4px 12px 12px}#admLancBox.aberto #lancCorpo{display:block}'+
+'#lancCorpo .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}#lancCorpo label{display:flex;flex-direction:column;font-size:11px;color:#f3e6c8;gap:3px}'+
+'#lancCorpo input,#lancCorpo select{width:100%;box-sizing:border-box;background:#1a0a0e;color:#fff;border:1px solid #7a5a2a;border-radius:8px;padding:7px;font-size:13px}'+
+'#lancCorpo .sec{margin:10px 0 6px;font-size:12px;color:#ffd76a;font-weight:bold;border-top:1px solid rgba(215,162,58,.3);padding-top:8px}'+
+'#lancCorpo .bt{display:flex;gap:8px;margin-top:12px}#lancCorpo .bt button{flex:1;border:0;border-radius:9px;padding:10px 6px;font-weight:bold;color:#fff;font-size:13px}'+
+'#lancSalvar{background:#2e8b46}#lancAgora{background:#b8860b}#lancCanc{background:#9b1c2c}#lancMsg{margin-top:8px;font-size:12px;min-height:16px}';
+function monta(){var l=$i("admLista");if(!$i("janelaAdm")||!l||$i("admLancBox"))return;var st=document.createElement("style");st.textContent=CSS;document.head.appendChild(st);
+ var d=document.createElement("div");d.id="admLancBox";
+ var f=function(lb,id,tp,ph){return'<label>'+lb+'<input id="'+id+'" type="'+tp+'" placeholder="'+(ph||"")+'"></label>'};
+ d.innerHTML='<div id="lancTopo">📅 Lançamentos de roupas <span class="s" id="lancStatus">...</span><b id="lancSeta">▸</b></div><div id="lancCorpo">'+
+ '<label>Roupa<select id="lancKit"><option value="natal">Kit Papai Noel</option></select></label>'+
+ '<div class="sec">🗓 Data (horário de Brasília)</div><div class="g">'+f("Lançar em","lancData","datetime-local")+f("Acaba em (vazio = para sempre)","lancFim","datetime-local")+'</div>'+
+ '<div class="sec">❄ Material para forjar</div><label>Nome do material<input id="lancMat" type="text" maxlength="40" placeholder="Floco de Neve Mágico"></label><div class="g" style="margin-top:8px">'+f("Custo por peça de roupa","lancQtd","number","500")+f("Custo por arma / escudo / joia","lancQtdA","number","600")+'</div>'+
+ '<div class="sec">💀 Drop dos monstros</div><div class="g">'+f("Nível mínimo","lancNMin","number","76")+f("Nível máximo","lancNMax","number","999")+f("Chance de cair (%)","lancChance","number","15")+'<span></span>'+f("Qtd mínima por vez","lancQMin","number","1")+f("Qtd máxima por vez","lancQMax","number","3")+'</div>'+
+ '<div class="bt"><button type="button" id="lancSalvar">💾 Salvar</button><button type="button" id="lancAgora">🚀 Lançar agora</button><button type="button" id="lancCanc">✖ Cancelar</button></div><div id="lancMsg"></div></div>';
  var nb=$i("admNpcBox");l.parentNode.insertBefore(d,nb||l);
+ $i("lancTopo").onclick=function(){d.classList.toggle("aberto");$i("lancSeta").textContent=d.classList.contains("aberto")?"▾":"▸";env("/lancinfo")};
  $i("lancKit").onchange=preenche;
- $i("lancSalvar").onclick=function(){var v=function(x){return String($i(x).value||"").replace(/\|/g,"").trim()};env("/lancsalvar "+[v("lancKit"),v("lancData"),v("lancFim"),v("lancMat"),v("lancQtd"),v("lancQtdA"),v("lancNMin"),v("lancNMax"),v("lancChance"),v("lancQMin"),v("lancQMax")].join("|"))};
- $i("lancAgora").onclick=function(){if(confirm("Lan\u00E7ar agora para todos os jogadores?"))env("/lancagora "+$i("lancKit").value)};
- $i("lancCanc").onclick=function(){if(confirm("Cancelar o lan\u00E7amento e esconder a se\u00E7\u00E3o de novo?"))env("/lanccancelar "+$i("lancKit").value)};
+ function manda(t,txt){ESP=1;msg(txt);env(t);setTimeout(function(){if(ESP){ESP=0;msg("⚠ O servidor não respondeu. Suba o Index.html novo no GitHub e dê Redeploy no Coolify.","#ff8a8a")}},4000)}
+ $i("lancSalvar").onclick=function(){var v=function(x){return String($i(x).value||"").replace(/\|/g,"").trim()};manda("/lancsalvar "+[v("lancKit"),v("lancData"),v("lancFim"),v("lancMat"),v("lancQtd"),v("lancQtdA"),v("lancNMin"),v("lancNMax"),v("lancChance"),v("lancQMin"),v("lancQMax")].join("|"),"⏳ Salvando...")};
+ $i("lancAgora").onclick=function(){if(confirm("Lançar agora para todos os jogadores?"))manda("/lancagora "+$i("lancKit").value,"⏳ Lançando...")};
+ $i("lancCanc").onclick=function(){if(confirm("Cancelar o lançamento e esconder a seção de novo?"))manda("/lanccancelar "+$i("lancKit").value,"⏳ Cancelando...")};
  vis($i("janelaAdm"))&&env("/lancinfo")}
 function vis(j){return j&&!j.classList.contains("oculto")&&getComputedStyle(j).display!=="none"&&j.getClientRects().length>0}
 setInterval(function(){monta();var j=$i("janelaAdm"),v=vis(j);if(j&&$i("admLancBox")&&v&&!j.__lancPed){j.__lancPed=1;env("/lancinfo")}if(j&&!v)j.__lancPed=0},1000)})();/*</L2X_LANCADM>*/</script>
