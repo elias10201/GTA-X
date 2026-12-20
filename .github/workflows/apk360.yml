@@ -77,7 +77,7 @@ jobs:
           origem.unlink()
 
           html = destino.read_text(encoding="utf-8", errors="ignore")
-          default_url = "https://reinos-de-aco-server.onrender.com"
+          default_url = "https://pqcoujhqcpnin2dkmptsdgwa.38.17.90.7.sslip.io"
 
           # Garante que o APK saiba qual servidor online deve usar.
           html = re.sub(
@@ -91,7 +91,7 @@ jobs:
           html = html.replace("<title>Projeto GoD 2D — versão de teste</title>", "<title>L2X — versão de teste</title>")
           html = html.replace("<h1>Projeto GoD 2D</h1>", "<h1>L2X 360</h1>")
 
-          if "reinos-de-aco-server.onrender.com" not in html:
+          if default_url not in html:
               print("ERRO: não foi possível configurar o endereço do servidor no HTML.")
               sys.exit(1)
 
