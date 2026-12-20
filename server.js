@@ -11,6 +11,22 @@ app.use(cors({ origin: '*', methods: ['GET', 'POST'], allowedHeaders: ['Content-
 const jsonPadrao = express.json({ limit: '32kb' });
 // A restauração do backup recebe um arquivo grande; as outras rotas continuam com o limite pequeno.
 app.use((req, res, next) => req.path === '/api/admin/backup/restaurar' ? next() : jsonPadrao(req, res, next));
+// ---- MUDANÇA DE SERVIDOR ----
+// No servidor ANTIGO, crie a variável REDIRECIONAR_PARA com o endereço novo (ex.: https://meu-servidor-novo).
+// Aí quem abrir o jogo pelo navegador vai direto para o servidor novo, e ninguém mais joga aqui
+// (assim nenhum progresso fica para trás). O painel ADM, o backup e o atualizador do APK continuam funcionando.
+const REDIRECIONAR_PARA = String(process.env.REDIRECIONAR_PARA || '').trim().replace(/\/+$/, '');
+if (REDIRECIONAR_PARA) {
+  const paginas360 = new Set(['/god360', '/god360/', '/L2X360.html', '/l2x360.html']);
+  const paginasJogo = new Set(['/', '/god', '/god/', '/Index.html', '/index.html']);
+  app.use((req, res, next) => {
+    if (req.method !== 'GET') return next();
+    if (paginas360.has(req.path)) return res.redirect(302, REDIRECIONAR_PARA + '/god360');
+    if (paginasJogo.has(req.path)) return res.redirect(302, REDIRECIONAR_PARA + '/god');
+    next();
+  });
+  console.log('MUDANÇA DE SERVIDOR ativa: o jogo agora fica em ' + REDIRECIONAR_PARA);
+}
 app.set('trust proxy', 1);
 
 const PORT = process.env.PORT || 3000;
@@ -545,6 +561,11 @@ schedulePersistedRestart();
   });
 
   nsp.on('connection', socket => {
+    if (REDIRECIONAR_PARA) { // servidor antigo: ninguém joga mais aqui
+      socket.emit('m', { t: 'erro', msg: 'O L2X mudou de servidor! Feche e abra o jogo de novo para atualizar. Pelo navegador: ' + REDIRECIONAR_PARA + '/god' });
+      setTimeout(() => socket.disconnect(true), 1500);
+      return;
+    }
     conexoesGod.set(socket.id, socket);
     mundoGod.conectar(socket.id);
     let janela = 0, contagem = 0;
