@@ -8808,7 +8808,9 @@ var CSS='#admLancBox{margin:8px 0;border:1px solid #d7a23a;border-radius:12px;ba
 '#lancCorpo input,#lancCorpo select{width:100%;box-sizing:border-box;background:#1a0a0e;color:#fff;border:1px solid #7a5a2a;border-radius:8px;padding:7px;font-size:13px}'+
 '#lancCorpo .sec{margin:10px 0 6px;font-size:12px;color:#ffd76a;font-weight:bold;border-top:1px solid rgba(215,162,58,.3);padding-top:8px}'+
 '#lancCorpo .bt{display:flex;gap:8px;margin-top:12px}#lancCorpo .bt button{flex:1;border:0;border-radius:9px;padding:10px 6px;font-weight:bold;color:#fff;font-size:13px}'+
-'#lancSalvar{background:#2e8b46}#lancAgora{background:#b8860b}#lancCanc{background:#9b1c2c}#lancMsg{margin-top:8px;font-size:12px;min-height:16px}';
+'#lancSalvar{background:#2e8b46}#lancAgora{background:#b8860b}#lancCanc{background:#9b1c2c}#lancMsg{margin-top:8px;font-size:12px;min-height:16px}'+
+'#janelaAdm .soLista{min-height:0;min-width:0;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}'+
+'#lancCorpo{touch-action:pan-y}';
 function monta(){var l=$i("admLista");if(!$i("janelaAdm")||!l||$i("admLancBox"))return;var st=document.createElement("style");st.textContent=CSS;document.head.appendChild(st);
  var d=document.createElement("div");d.id="admLancBox";
  var f=function(lb,id,tp,ph){return'<label>'+lb+'<input id="'+id+'" type="'+tp+'" placeholder="'+(ph||"")+'"></label>'};
