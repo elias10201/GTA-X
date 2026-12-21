@@ -4465,7 +4465,389 @@ body:has(#telaLogin:not(.oculto), #telaSelecao:not(.oculto), #telaCriacao:not(.o
 
 </style>
 <style id="l2xFixAdmScroll">#janelaAdm{height:auto!important;max-height:calc(100vh - 14px)!important;max-height:calc(100dvh - 14px)!important;overflow-y:auto!important;overflow-x:hidden!important;touch-action:pan-y!important;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding-bottom:30px!important;scrollbar-width:thin;scrollbar-color:#c8963e #241912}#janelaAdm::-webkit-scrollbar{width:10px}#janelaAdm::-webkit-scrollbar-track{background:#241912;border-radius:8px}#janelaAdm::-webkit-scrollbar-thumb{background:#c8963e;border:2px solid #241912;border-radius:8px}#janelaAdm>.soTopo{position:sticky;top:-10px;z-index:6;background:linear-gradient(180deg,#2e2017 0%,#251a12 100%);margin:-10px -12px 6px;padding:10px 12px;border-radius:12px 12px 0 0}#janelaAdm .soLista{flex:0 0 auto!important;height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important}#lancCorpo .bt{flex-wrap:wrap}#lancCorpo .bt button{min-height:42px}#admLancBox,#admNpcBox{flex-shrink:0}</style>
-  </head>
+  
+<style id="l2x-evo-ui">
+:root {
+  --evo-gold: #f0c96f;
+  --evo-gold-hi: #ffe8a8;
+  --evo-gold-deep: #8d6120;
+  --evo-bronze: #5e4120;
+  --evo-obsidian: #100c0b;
+  --evo-surface: #1b1411;
+  --evo-ink: #f8eed8;
+  --evo-muted: #cbb796;
+}
+
+/* Performance-first overrides for 2 GB RAM Android WebViews */
+body[data-l2xq="leve"] #tela,
+body[data-l2xq="leve"] #l2xChao {
+  filter: none !important;
+}
+body[data-l2xq="leve"] #l2xVisualPass,
+body[data-l2xq="leve"] .l2x-atmo {
+  display: none !important;
+  animation: none !important;
+}
+body[data-l2xq="leve"] #hud {
+  filter: none !important;
+}
+body[data-l2xq="leve"] #painelEu,
+body[data-l2xq="leve"] #alvoJanela,
+body[data-l2xq="leve"] #cantoDir #minimapa,
+body[data-l2xq="leve"] #barraSkills,
+body[data-l2xq="leve"] #barraConjuracao,
+body[data-l2xq="leve"] #missaoHud,
+body[data-l2xq="leve"] .janela,
+body[data-l2xq="leve"] #l2xEvoPanel {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* On medium tier, remove expensive scanlines + soften blur cost */
+body[data-l2xq="medio"] #l2xVisualPass:after {
+  display: none !important;
+}
+body[data-l2xq="medio"] .l2x-atmo {
+  animation: none !important;
+  opacity: 0.06 !important;
+  filter: blur(16px) !important;
+}
+body[data-l2xq="alto"] #l2xVisualPass:after {
+  display: none !important;
+}
+
+/* Vivid balanced colors (360 grades inside WebGL shader for free) */
+body[data-l2x-client="360"] #tela {
+  filter: none !important;
+}
+body[data-l2x-client="2d"][data-l2xq="alto"] #tela,
+body[data-l2x-client="2d"][data-l2xq="medio"] #tela {
+  filter: saturate(1.24) contrast(1.07) brightness(1.04);
+}
+
+/* Living nature overlay canvas */
+#l2xNatureCv {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* ===== REFERENCE-MATCHED FORGED-GOLD FANTASY HUD ===== */
+#painelEu {
+  border: 2px solid rgba(242, 200, 102, 0.86) !important;
+  border-radius: 12px !important;
+  background: linear-gradient(160deg, rgba(36, 26, 18, 0.94), rgba(14, 10, 9, 0.96)) !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 238, 190, 0.28) !important;
+}
+#retrato {
+  border: 2px solid #f2c868 !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55), inset 0 0 8px rgba(242, 200, 104, 0.28) !important;
+}
+#nomeEu {
+  color: #fff3d2 !important;
+  text-shadow: 0 1px 2px #000, 0 2px 6px rgba(0, 0, 0, 0.7) !important;
+}
+#nivelEu {
+  border: 1.5px solid #ffd978 !important;
+  background: linear-gradient(180deg, #e7b54a 0%, #9b6416 100%) !important;
+  color: #1c1205 !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 0 rgba(255, 245, 210, 0.45) !important;
+}
+#painelEu .barra,
+#alvoJanela .barra {
+  border: 1px solid rgba(255, 230, 170, 0.34) !important;
+  background: rgba(8, 6, 8, 0.86) !important;
+  border-radius: 999px !important;
+  overflow: hidden !important;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7) !important;
+}
+#painelEu .barra.hp > i,
+#painelEu .barra.hp > div,
+#alvoJanela .barra.hp > i,
+#alvoJanela .barra.hp > div {
+  background: linear-gradient(180deg, #ff7066 0%, #e02826 52%, #920e12 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 200, 195, 0.55) !important;
+}
+#painelEu .barra.mp > i,
+#painelEu .barra.mp > div,
+#alvoJanela .barra.mp > i,
+#alvoJanela .barra.mp > div {
+  background: linear-gradient(180deg, #72bcff 0%, #2674e8 52%, #113a8c 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(205, 235, 255, 0.55) !important;
+}
+#painelEu .barra.cp > i,
+#painelEu .barra.cp > div {
+  background: linear-gradient(180deg, #ffe075 0%, #e09c22 52%, #8e560a 100%) !important;
+}
+#painelEu .barra.vip > i,
+#painelEu .barra.vip > div,
+#euStatus .status-chip.vip {
+  background: linear-gradient(180deg, #cf7dff 0%, #8732d6 55%, #4d138a 100%) !important;
+  border-color: rgba(226, 178, 255, 0.65) !important;
+  color: #fff2ff !important;
+}
+
+
+/* L2X360 Orbital Reference Joystick: glowing cyan-blue glass ring */
+#joy {
+  border: 2.5px solid rgba(114, 214, 255, 0.85) !important;
+  background: radial-gradient(circle at 50% 50%, rgba(16, 86, 152, 0.32) 0%, rgba(8, 36, 76, 0.56) 68%, rgba(4, 18, 42, 0.72) 100%) !important;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.58), inset 0 0 18px rgba(72, 198, 255, 0.42), 0 0 12px rgba(74, 192, 255, 0.25) !important;
+}
+#joyPino {
+  border: 2px solid rgba(196, 240, 255, 0.92) !important;
+  background: radial-gradient(circle at 34% 30%, #d6f6ff 0%, #55c0f8 34%, #1868c2 78%, #0d3a78 100%) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55), inset 0 2px 4px rgba(255, 255, 255, 0.65) !important;
+}
+
+/* Glossy Ruby-Red Attack Button matching BOTH references */
+#btnAtaque {
+  border: 3px solid #f2cc6c !important;
+  background: radial-gradient(circle at 36% 28%, #ff7b6b 0%, #e32422 46%, #8f0d12 84%, #520508 100%) !important;
+  box-shadow: 0 7px 20px rgba(0, 0, 0, 0.62), inset 0 3px 6px rgba(255, 205, 195, 0.52), 0 0 14px rgba(235, 58, 48, 0.34) !important;
+}
+#btnAtaque:active {
+  transform: scale(0.94) !important;
+}
+
+/* Potion orbs & ornate golden bottom skill bar */
+#barraSkills {
+  border: 2px solid rgba(236, 194, 98, 0.82) !important;
+  border-radius: 12px !important;
+  background: linear-gradient(180deg, rgba(38, 28, 19, 0.92), rgba(14, 10, 8, 0.96)) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.66), inset 0 1px 0 rgba(255, 236, 184, 0.28) !important;
+}
+#barraSkills .sk-key {
+  border: 1px solid rgba(242, 200, 102, 0.72) !important;
+  background: rgba(18, 12, 8, 0.92) !important;
+  color: #ffe8a6 !important;
+  font-weight: 800 !important;
+}
+#barraPocoes .pocao-btn {
+  border: 2px solid rgba(240, 198, 102, 0.8) !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle at 35% 30%, rgba(74, 54, 34, 0.9), rgba(18, 12, 9, 0.95)) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.58), inset 0 1px 2px rgba(255, 236, 190, 0.35) !important;
+}
+
+/* Top-Right Minimap & Golden Circular Menu Buttons */
+#cantoDir #minimapa {
+  border: 2.5px solid rgba(240, 198, 102, 0.86) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.66), inset 0 1px 0 rgba(255, 236, 186, 0.26) !important;
+}
+#btnMenu, #btnSkills, #btnSocial, #btnSom, #btnChat, #btnAdm {
+  border: 2px solid rgba(242, 200, 102, 0.84) !important;
+  background: linear-gradient(180deg, rgba(138, 96, 32, 0.92) 0%, rgba(56, 36, 14, 0.96) 100%) !important;
+  color: #fff2cc !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 240, 194, 0.44) !important;
+}
+
+/* Login, character selection, NPC dialogs & windows */
+.cartao {
+  border: 1.5px solid rgba(240, 201, 111, 0.72) !important;
+  outline: 1px solid rgba(255, 232, 168, 0.16) !important;
+  outline-offset: 3px !important;
+  background:
+    linear-gradient(180deg, rgba(255, 224, 150, 0.08), transparent 22%),
+    linear-gradient(155deg, rgba(28, 22, 18, 0.93), rgba(12, 9, 10, 0.96)) !important;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 234, 178, 0.26) !important;
+}
+.cartao h1 {
+  color: var(--evo-gold-hi) !important;
+  text-shadow: 0 2px 0 #1b120a, 0 0 22px rgba(240, 201, 111, 0.34) !important;
+}
+.cartao h2, .cartao h3 {
+  color: var(--evo-gold) !important;
+}
+.janela {
+  border: 1.5px solid rgba(226, 182, 92, 0.68) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 232, 170, 0.22) !important;
+}
+.botao.ouro {
+  background: linear-gradient(180deg, #f5d682 0%, #c99232 52%, #8c5d18 100%) !important;
+  color: #1b1207 !important;
+  text-shadow: 0 1px 0 rgba(255, 240, 198, 0.45) !important;
+  box-shadow: 0 3px 0 #241608, inset 0 1px 0 rgba(255, 248, 220, 0.65) !important;
+}
+.l2CamBtn {
+  min-width: 38px !important;
+  height: 36px !important;
+  border: 1.5px solid rgba(118, 214, 255, 0.72) !important;
+  background: linear-gradient(180deg, rgba(22, 42, 72, 0.90), rgba(10, 18, 34, 0.94)) !important;
+  color: #e2f5ff !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(190, 236, 255, 0.25) !important;
+  font-weight: 700 !important;
+}
+.l2CamBtn:active {
+  transform: scale(0.95);
+}
+
+/* Clean non-overlapping positions for #btnPvp and #l2xVipButton */
+#btnPvp {
+  right: 16px !important;
+  bottom: 96px !important;
+  left: auto !important;
+  top: auto !important;
+  border: 2px solid rgba(242, 200, 102, 0.85) !important;
+  background: radial-gradient(circle at 35% 30%, #6e4526, #28160d) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 232, 178, 0.35) !important;
+}
+#l2xVipButton {
+  top: 15px !important;
+  right: 340px !important;
+  left: auto !important;
+  bottom: auto !important;
+  border: 1.5px solid rgba(242, 200, 102, 0.84) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 240, 194, 0.42) !important;
+}
+@media (max-width: 700px) {
+  #l2xVipButton { top: 108px !important; right: 8px !important; }
+  #btnPvp { right: 10px !important; bottom: 98px !important; }
+}
+
+/* Compact EVO Graphics Control (docked cleanly under #painelEu — zero overlap with #btnChat or joystick!) */
+#l2xEvoWrap {
+  position: fixed;
+  left: 10px;
+  top: 116px;
+  z-index: 60;
+  font-family: Georgia, "Times New Roman", serif;
+  user-select: none;
+  -webkit-user-select: none;
+  opacity: 0.90;
+  transition: opacity 0.16s ease;
+}
+#l2xEvoWrap:hover,
+#l2xEvoWrap:focus-within {
+  opacity: 1;
+}
+#l2xEvoBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(234, 192, 102, 0.78);
+  background: linear-gradient(180deg, rgba(40, 29, 21, 0.92), rgba(18, 13, 10, 0.95));
+  color: #ffe8ad;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 238, 190, 0.25);
+}
+#l2xEvoBtn .evo-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #67d98b;
+}
+body[data-l2xq="leve"] #l2xEvoBtn .evo-dot { background: #f0b84b; }
+body[data-l2xq="alto"] #l2xEvoBtn .evo-dot { background: #68d8ff; }
+#l2xEvoPanel {
+  position: absolute;
+  left: 0;
+  top: 34px;
+  width: 248px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(236, 196, 108, 0.72);
+  background: linear-gradient(165deg, rgba(32, 24, 18, 0.96), rgba(14, 11, 9, 0.97));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 235, 184, 0.22);
+  color: #f6ebd1;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 11px;
+  display: none;
+}
+#l2xEvoPanel.open { display: block; }
+.evo-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(206, 166, 88, 0.28);
+  font-family: Georgia, serif;
+  color: #f4d079;
+  font-size: 12px;
+  font-weight: 700;
+}
+.evo-close {
+  border: 0;
+  background: transparent;
+  color: #cfb992;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.evo-modes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.evo-mode-btn {
+  padding: 6px 2px;
+  border-radius: 6px;
+  border: 1px solid rgba(200, 160, 82, 0.34);
+  background: rgba(255, 232, 180, 0.05);
+  color: #dfcfa9;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.evo-mode-btn.active {
+  border-color: #f6d57e;
+  background: linear-gradient(180deg, rgba(164, 118, 42, 0.72), rgba(92, 62, 20, 0.85));
+  color: #fff6dc;
+}
+.evo-toggles {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.evo-tgl {
+  flex: 1;
+  padding: 5px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(200, 160, 82, 0.3);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cab691;
+  font-size: 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.evo-tgl.on {
+  border-color: rgba(110, 214, 146, 0.65);
+  background: rgba(54, 128, 78, 0.28);
+  color: #d6ffe2;
+}
+.evo-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(206, 166, 88, 0.22);
+  color: #c8b38f;
+  font-size: 10px;
+}
+.evo-stats b { color: #f7e7c0; font-weight: 700; }
+@media (max-width: 700px) {
+  #l2xEvoWrap { left: 6px; top: 102px; bottom: auto; }
+  #l2xEvoBtn { font-size: 10px; padding: 4px 8px; }
+  #l2xEvoPanel { width: 232px; }
+  .l2CamBtn { min-width: 40px !important; height: 38px !important; }
+}
+</style>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
   <body>
     <div id="root"></div>
     <script>
@@ -8566,9 +8948,9 @@ window.L2XrolVolta=function(r,k){try{if(!r||!S||S.k!==k)return;var s=S;function 
 <script>/*<L2X_FX>*/
 /* L2X · efeitos visuais por skill (desenho original). Usa o mesmo canvas das particulas do jogo. */
 (function(){
-var FX=[],MAPA=window.L2X_FXMAPA||{},MAX=90;
+var FX=[],MAPA=window.L2X_FXMAPA||{},MAX=90;function __evoMaxFx(){return window.__L2X_EVO_FX_MAX||MAX}
 function agora(){return performance.now()/1000}
-function add(o){o.t0=agora()+(o.atraso||0);o.sd=Math.random()*1000;FX.push(o);if(FX.length>MAX)FX.splice(0,FX.length-MAX)}
+function add(o){o.t0=agora()+(o.atraso||0);o.sd=Math.random()*1000;FX.push(o);var __mx=__evoMaxFx();if(FX.length>__mx)FX.splice(0,FX.length-__mx)}
 function ent(A){return A&&A.rx!=null?{x:A.rx,y:A.ry}:null}
 function ligar(){var U=window.__L2Xua;if(!U||U.__l2xFx)return;U.__l2xFx=1;var d0=U.desenhar;U.desenhar=function(c){d0.call(U,c);try{desenhar(c)}catch(e){}}}
 setInterval(ligar,400);
@@ -8876,8 +9258,8 @@ setInterval(function(){monta();var j=$i("janelaAdm"),v=vis(j);if(j&&$i("admLancB
           targetZ: 22,
           yaw: 0,
           targetYaw: 0,
-          pitch: 0.78,
-          targetPitch: 0.78,
+          pitch: 0.48,
+          targetPitch: 0.48,
           zoom: 1,
           targetZoom: 1,
           viewportWidth: 1280,
@@ -8916,7 +9298,7 @@ setInterval(function(){monta();var j=$i("janelaAdm"),v=vis(j);if(j&&$i("admLancB
       ((this.state.targetZoom = a), l && ((this.state.zoom = a), this.recomputeBasis()));
     }
     reset() {
-      ((this.state.targetYaw = 0), (this.state.targetPitch = 0.78), (this.state.targetZoom = 1));
+      ((this.state.targetYaw = 0), (this.state.targetPitch = 0.48), (this.state.targetZoom = 1));
     }
     setTrauma(e) {
       this.state.trauma = yt(e, 0, 1);
@@ -9221,8 +9603,9 @@ setInterval(function(){monta();var j=$i("janelaAdm"),v=vis(j);if(j&&$i("admLancB
         ? (S.addColorStop(0, "#141028"), S.addColorStop(1, "#2b2042"))
         : (S.addColorStop(0, "#4f92db"), S.addColorStop(0.65, "#8ac6f2"), S.addColorStop(1, "#c3e6fc")),
       GLR && t.clearRect(0, 0, d, g),
-      (t.fillStyle = S),
-      t.fillRect(0, 0, d, l.interior && !l.ceu && !GLR ? g : Math.max(1, f + 2)));
+      ((!l.interior || l.ceu) && window.L2X_EVO_SKY && window.L2X_EVO_SKY(t, d, g, f, e.state.yaw, l, e.state.pitch)
+        ? 0
+        : (f > 2 ? ((t.fillStyle = S), t.fillRect(0, 0, d, l.interior && !l.ceu && !GLR ? g : Math.max(1, f + 2))) : 0)));
     let T = Math.floor(e.state.targetX / 32),
       _ = Math.floor(e.state.targetY / 32);
     if ((!l.interior || l.ceu) && f < g) {
@@ -9231,7 +9614,7 @@ setInterval(function(){monta();var j=$i("janelaAdm"),v=vis(j);if(j&&$i("admLancB
       let U = Math.max(0, f - 22),
         B = Math.min(g, Math.max(64, f + 80)),
         O = t.createLinearGradient(0, U, 0, B),
-        j = l.sombrio ? "43, 32, 66" : "185, 224, 248";
+        j = l.sombrio ? "32, 24, 54" : "36, 72, 118";
       (O.addColorStop(0, `rgba(${j}, 0.65)`),
         O.addColorStop(0.45, `rgba(${j}, 0.24)`),
         O.addColorStop(1, `rgba(${j}, 0)`),
@@ -12248,22 +12631,38 @@ precision highp float;
 precision mediump float;
 #endif
 uniform sampler2D uT; uniform vec3 uFog; uniform vec2 uFr; uniform vec3 uTint; uniform float uT0;
+uniform float uTime; uniform vec3 uDay; uniform float uQual;
 varying vec2 vUV; varying vec2 vW; varying vec2 vA;
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h2(i),h2(i+vec2(1.0,0.0)),f.x),mix(h2(i+vec2(0.0,1.0)),h2(i+vec2(1.0,1.0)),f.x),f.y);}
 void main(){
-  vec3 c=texture2D(uT,vUV).rgb*uTint;
+  vec4 tx=texture2D(uT,vUV);
+  vec3 c=tx.rgb*uTint;
   float d=length(vW);
-  if(uT0>0.5){
-    float amp=1.0-smoothstep(160.0,620.0,d);
-    float g=vn(vA*0.55)*0.5+vn(vA*1.3)*0.3+vn(vA*3.1)*0.2;
-    c*=1.0+(g-0.5)*0.22*amp;
+  float waterMask=smoothstep(0.05,0.16,c.b-max(c.r*1.08,c.g*0.92))*smoothstep(0.14,0.34,c.b);
+  if(waterMask>0.01 && uQual>0.5){
+    float w1=sin(vA.x*0.24+uTime*1.9+sin(vA.y*0.18-uTime*1.2));
+    float w2=cos(vA.y*0.31-uTime*2.3+vA.x*0.12);
+    float rip=w1*w2;
+    vec2 wuv=vUV+vec2(rip,w2)*0.0022*waterMask;
+    c=mix(c,texture2D(uT,clamp(wuv,0.001,0.999)).rgb*uTint,waterMask*0.65);
+    float glint=smoothstep(0.72,0.98,rip)*waterMask*(uQual>1.5?0.18:0.11);
+    c+=vec3(0.45,0.72,0.92)*glint+vec3(0.0,0.03,0.05)*waterMask*(0.5+0.5*w1);
   }
+  if(uT0>0.5 && uQual>0.5){
+    float amp=1.0-smoothstep(160.0,620.0,d);
+    float g=uQual>1.5?(vn(vA*0.55)*0.5+vn(vA*1.3)*0.3+vn(vA*3.1)*0.2):(vn(vA*0.65)*0.65+vn(vA*1.6)*0.35);
+    c*=1.0+(g-0.5)*0.22*amp*(1.0-waterMask*0.75);
+    float cld=vn(vA*0.0032+vec2(uTime*0.022,uTime*0.011));
+    c*=1.0-smoothstep(0.54,0.82,cld)*(uQual>1.5?0.13:0.08);
+  }
+  c*=uDay;
+  c=mix(c,c*vec3(0.82,0.90,1.10),0.26);
   float lu=dot(c,vec3(0.299,0.587,0.114));
-  c=mix(vec3(lu),c,1.13);
-  c=((c-0.5)*1.08+0.5)*1.03;
+  c=mix(vec3(lu),c,1.14);
+  c=((c-0.5)*1.09+0.5)*1.02;
   float f=smoothstep(uFr.x,uFr.y,d);
-  gl_FragColor=vec4(mix(c,uFog,f),1.0);
+  gl_FragColor=vec4(mix(c,uFog*uDay,f),1.0);
 }`;
         let pr = gl.createProgram();
         gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs));
@@ -12271,7 +12670,7 @@ void main(){
         gl.linkProgram(pr);
         if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
         gl.useProgram(pr);
-        for (let k of ["uCam", "uB", "uV", "uSh", "uTg", "uT", "uFog", "uFr", "uTint", "uT0"]) this.L[k] = gl.getUniformLocation(pr, k);
+        for (let k of ["uCam", "uB", "uV", "uSh", "uTg", "uT", "uFog", "uFr", "uTint", "uT0", "uTime", "uDay", "uQual"]) this.L[k] = gl.getUniformLocation(pr, k);
         this.L.aW = gl.getAttribLocation(pr, "aW");
         this.L.aUV = gl.getAttribLocation(pr, "aUV");
         this.buf = gl.createBuffer();
@@ -12339,12 +12738,12 @@ void main(){
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        if (this.aniso) gl.texParameterf(gl.TEXTURE_2D, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(L2XG.lite ? 2 : 4, gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+        if (this.aniso) gl.texParameterf(gl.TEXTURE_2D, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(L2XG.anisoMax || (L2XG.leve ? 1 : L2XG.lite ? 2 : 4), gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
       }
       let b = nivel * nivel * 5.4;
       this.bytes = (this.bytes || 0) - (ent ? ent.b : 0) + b;
       this.texs.set(k, { t: tx, u: this.n, lv: nivel, b });
-      let teto = L2XG._modo === "leve" ? 36e6 : L2XG._modo === "alto" ? 110e6 : 64e6;
+      let teto = L2XG.texCapBytes || (L2XG._modo === "leve" ? 18e6 : L2XG._modo === "alto" ? 88e6 : 42e6);
       while (this.bytes > teto && this.texs.size > 4) {
         let old = null;
         for (let [kk, v] of this.texs) if (v.u !== this.n && (!old || v.u < old[1].u)) old = [kk, v];
@@ -12403,7 +12802,7 @@ void main(){
       gl.uniform2f(L.uFr, R * 0.62, R * 0.98);
       gl.uniform3f(L.uFog, fg[0], fg[1], fg[2]);
       gl.uniform3f(L.uTint, 1, 1, 1);
-      gl.uniform1f(L.uT0, L2XG.detalhe === false ? 0 : 1);
+      gl.uniform1f(L.uT0, L2XG.detalhe === false ? 0 : 1); { let eu = window.__L2X_EVO_UNIF; gl.uniform1f(L.uTime, eu ? eu.time : tempo || 0); gl.uniform3f(L.uDay, eu ? eu.r : 1, eu ? eu.g : 1, eu ? eu.b : 1); gl.uniform1f(L.uQual, eu ? eu.qual : (L2XG.leve ? 0 : L2XG.lite ? 1 : 2)); }
       gl.uniform1i(L.uT, 0);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
@@ -12600,9 +12999,15 @@ void main(){
       let k = p.scale * (arv ? 1.06 : 1.2),
         ax = img.width * 0.5,
         ay = arv ? img.height * (78 / 86) : img.height * 0.84,
-        sw = arv ? Math.sin(U * 1.3 + wx * 0.05 + wy * 0.03) * 0.022 : 0;
+        sw = arv ? (Math.sin(U * 1.35 + wx * 0.045 + wy * 0.03) * 0.022 + Math.sin(U * 2.9 + wx * 0.09) * (L2XG.leve ? 0 : 0.009)) : 0;
       E.save();
       E.translate(p.x, p.y);
+      if (!L2XG.leve && k > 0.28) {
+        E.fillStyle = "rgba(8, 12, 14, " + (arv ? 0.28 : 0.22) + ")";
+        E.beginPath();
+        E.ellipse(3 * k, 1 * k, (arv ? 22 : 16) * k, (arv ? 8 : 6) * k, 0, 0, Math.PI * 2);
+        E.fill();
+      }
       if (sw) E.transform(1, 0, sw, 1, 0, 0);
       E.drawImage(img, -ax * k, -ay * k, img.width * k, img.height * k);
       E.restore();
@@ -12642,7 +13047,7 @@ void main(){
     var tt=L2XG.tt; if(!tt||!tt.desEnt) return false;
     var k=O.scale, s=giro(E,p);
     D.save();
-    try{ D.translate(O.x,O.y); D.scale(k,k); tt.desEnt(D,p,l,C,g,0,0); }
+    try{ if(window.L2X_EVO_RING) window.L2X_EVO_RING(D,p,O.x,O.y,k,l&&l.eu); D.translate(O.x,O.y); D.scale(k,k); tt.desEnt(D,p,l,C,g,0,0); }
     catch(e){ try{console.warn('L2X ent',e)}catch(_){} }
     finally{ D.restore(); volta(p,s); }
     return true;
@@ -12737,12 +13142,14 @@ void main(){
     var m=(pf&&pf.modoEfetivo)||'medio';
     if(L2XG._modo===m) return;
     L2XG._modo=m;
-    L2XG.escala=m==='leve'?.5:m==='medio'?.62:.72;
+    L2XG.escala=m==='leve'?.44:m==='medio'?.60:.80;
     L2XG.detalhe=m!=='leve';
-    L2XG.raioMax=130;
+    L2XG.raioMax=m==='leve'?44:m==='medio'?76:110;
     L2XG.lite=m!=='alto';
     L2XG.leve=m==='leve';
-    L2XG.intervalo=31;
+    L2XG.intervalo=m==='leve'?38:m==='medio'?26:16;
+    L2XG.texCapBytes=m==='leve'?18e6:m==='medio'?42e6:88e6;
+    L2XG.anisoMax=m==='leve'?1:m==='medio'?2:4;
     try{document.body.setAttribute('data-l2xq',m)}catch(e){}
   };
 
@@ -13299,6 +13706,880 @@ void main(){
   if(X.syncCamPadVisibility)X.syncCamPadVisibility();
 })();
 </script>
+
+<script id="l2x-evolution">/*<L2X_EVOLUTION>*/
+(function(){
+  'use strict';
+  if (window.L2X_EVO) return;
+
+  var CLIENT_KIND = '360';
+  var PROFILES = {
+    leve: {
+      id: 'leve', label: 'Baixo', dprMax: 0.9, webglScale: 0.44, texMB: 18,
+      raioMax: 44, intervalo: 38, aniso: 1, detalhe: false,
+      natureMax: 18, fxMax: 28, clouds: false, water: false, shafts: false,
+      dayCycle: false, resFloor: 0.36, frameStepMs: 33, rings: 'flat'
+    },
+    medio: {
+      id: 'medio', label: 'Médio', dprMax: 1.15, webglScale: 0.60, texMB: 42,
+      raioMax: 76, intervalo: 26, aniso: 2, detalhe: true,
+      natureMax: 42, fxMax: 64, clouds: true, water: true, shafts: false,
+      dayCycle: true, resFloor: 0.46, frameStepMs: 22, rings: 'glow'
+    },
+    alto: {
+      id: 'alto', label: 'Alto', dprMax: 1.5, webglScale: 0.80, texMB: 88,
+      raioMax: 110, intervalo: 16, aniso: 4, detalhe: true,
+      natureMax: 78, fxMax: 110, clouds: true, water: true, shafts: true,
+      dayCycle: true, resFloor: 0.56, frameStepMs: 14, rings: 'full'
+    }
+  };
+
+  function safeGet(k, def) {
+    try { var v = localStorage.getItem(k); return v === null ? def : v; } catch (e) { return def; }
+  }
+  function safeSet(k, v) {
+    try { localStorage.setItem(k, v); } catch (e) {}
+  }
+
+  /* ===== 360° ORBITAL MOONLIT FANTASY SKY PANORAMA (1 single drawImage per frame!) ===== */
+  var skyCache = {};
+  function getSkyCanvas(variant) {
+    if (skyCache[variant]) return skyCache[variant];
+    var W = 1600, H = 360;
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var g = cv.getContext('2d');
+    var dark = variant === 'dark';
+
+    // 1. Sky gradient (royal indigo/sapphire moonlit twilight matching Reference Image 1!)
+    var gr = g.createLinearGradient(0, 0, 0, H);
+    if (dark) {
+      gr.addColorStop(0.0, '#070516');
+      gr.addColorStop(0.55, '#151032');
+      gr.addColorStop(1.0, '#2c1f4a');
+    } else {
+      gr.addColorStop(0.0, '#061334');
+      gr.addColorStop(0.32, '#0f2c6a');
+      gr.addColorStop(0.68, '#1e509f');
+      gr.addColorStop(0.90, '#4479bd');
+      gr.addColorStop(1.0, '#729ec4');
+    }
+    g.fillStyle = gr;
+    g.fillRect(0, 0, W, H);
+
+    // 2. Deterministic twinkling starfield
+    var seed = 1337;
+    function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+    for (var i = 0; i < 160; i++) {
+      var sx = rnd() * W, sy = rnd() * H * 0.64, sr = 0.6 + rnd() * 1.4;
+      g.fillStyle = i % 9 === 0 ? 'rgba(185, 224, 255, ' + (0.45 + rnd() * 0.5).toFixed(2) + ')' : 'rgba(255, 250, 232, ' + (0.35 + rnd() * 0.55).toFixed(2) + ')';
+      g.beginPath();
+      g.arc(sx, sy, sr, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // 3. Soft drifting twilight cloud bands
+    for (var c = 0; c < 18; c++) {
+      var cx = rnd() * W, cy = H * (0.18 + rnd() * 0.42), cw = 120 + rnd() * 200, ch = 16 + rnd() * 26;
+      var cg = g.createRadialGradient(cx, cy, 4, cx, cy, cw * 0.5);
+      cg.addColorStop(0, dark ? 'rgba(92, 68, 148, 0.22)' : 'rgba(118, 168, 232, 0.22)');
+      cg.addColorStop(1, 'rgba(30, 60, 120, 0)');
+      g.fillStyle = cg;
+      g.beginPath();
+      g.ellipse(cx, cy, cw * 0.5, ch, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // 4. Radiant Full Moon + Atmospheric Halo (framed left of minimap matching Reference Image 1!)
+    var mx = W * 0.50, my = H * 0.28, mr = 39, mxScale = 0.72;
+    g.save();
+    g.translate(mx, my);
+    g.scale(mxScale, 1);
+    var mh = g.createRadialGradient(0, 0, mr * 0.4, 0, 0, mr * 4.6);
+    mh.addColorStop(0.0, dark ? 'rgba(206, 188, 255, 0.72)' : 'rgba(228, 244, 255, 0.82)');
+    mh.addColorStop(0.32, dark ? 'rgba(122, 92, 200, 0.30)' : 'rgba(124, 188, 255, 0.32)');
+    mh.addColorStop(1.0, 'rgba(16, 48, 112, 0)');
+    g.fillStyle = mh;
+    g.beginPath(); g.arc(0, 0, mr * 4.6, 0, Math.PI * 2); g.fill();
+
+    var mg = g.createRadialGradient(-9, -9, 3, 0, 0, mr);
+    mg.addColorStop(0, '#ffffff');
+    mg.addColorStop(0.68, dark ? '#dfd6ff' : '#eef6ff');
+    mg.addColorStop(1, dark ? '#9a8cc8' : '#b4d2f4');
+    g.fillStyle = mg;
+    g.beginPath(); g.arc(0, 0, mr, 0, Math.PI * 2); g.fill();
+
+    g.fillStyle = dark ? 'rgba(110, 96, 155, 0.20)' : 'rgba(120, 150, 195, 0.18)';
+    g.beginPath(); g.arc(-11, 7, 8, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(12, -5, 6, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(4, 14, 4.5, 0, Math.PI * 2); g.fill();
+    g.restore();
+
+    // 5. Seamless Far Mountain Range with subtle moonlit rim light (tiled periodicity for 360° wrap!)
+    function drawRidge(baseY, amp, freqA, freqB, phase, color, rimColor) {
+      g.fillStyle = color;
+      g.beginPath();
+      g.moveTo(0, H);
+      for (var x = 0; x <= W; x += 8) {
+        var a = (x / W) * Math.PI * 2;
+        var y = baseY
+          - Math.abs(Math.sin(a * freqA + phase)) * amp
+          - Math.sin(a * freqB + phase * 1.7) * (amp * 0.34)
+          - Math.cos(a * (freqA * 2) - phase) * (amp * 0.18);
+        g.lineTo(x, y);
+      }
+      g.lineTo(W, H);
+      g.closePath();
+      g.fill();
+      if (rimColor) {
+        g.strokeStyle = rimColor;
+        g.lineWidth = 1.6;
+        g.beginPath();
+        for (var rx = 0; rx <= W; rx += 8) {
+          var ra = (rx / W) * Math.PI * 2;
+          var ry = baseY
+            - Math.abs(Math.sin(ra * freqA + phase)) * amp
+            - Math.sin(ra * freqB + phase * 1.7) * (amp * 0.34)
+            - Math.cos(ra * (freqA * 2) - phase) * (amp * 0.18);
+          if (rx === 0) g.moveTo(rx, ry); else g.lineTo(rx, ry);
+        }
+        g.stroke();
+      }
+    }
+    drawRidge(H * 0.85, 102, 3, 7, 0.4, dark ? '#191432' : '#183d7f', dark ? 'rgba(130,115,190,0.32)' : 'rgba(128,186,255,0.36)');
+    drawRidge(H * 0.90, 70, 4, 11, 1.9, dark ? '#100c22' : '#102b5e', dark ? 'rgba(105,92,165,0.22)' : 'rgba(98,158,232,0.22)');
+
+    // 6. Distant Illuminated Medieval Castle clearly visible right of the Moon (Reference Image 1!)
+    var kx = W * 0.59, ky = H * 0.67;
+    // Warm golden castle aura
+    var ka = g.createRadialGradient(kx, ky + 12, 8, kx, ky + 12, 118);
+    ka.addColorStop(0, 'rgba(255, 208, 122, 0.42)');
+    ka.addColorStop(0.5, 'rgba(255, 174, 86, 0.16)');
+    ka.addColorStop(1, 'rgba(255, 160, 68, 0)');
+    g.fillStyle = ka;
+    g.beginPath(); g.arc(kx, ky + 12, 118, 0, Math.PI * 2); g.fill();
+
+    // Castle rampart base + towers & pointed spires
+    g.fillStyle = dark ? '#241b3c' : '#2a3c6a';
+    g.fillRect(kx - 56, ky + 34, 114, 52);
+    var towers = [
+      [-54, 12, 18, 48, 22], [-32, -4, 20, 62, 26], [-8, -28, 26, 84, 38],
+      [22, -10, 20, 66, 28], [44, 6, 18, 52, 24]
+    ];
+    for (var ti = 0; ti < towers.length; ti++) {
+      var tw = towers[ti], tx = kx + tw[0], ty = ky + tw[1], w = tw[2], h = tw[3], sp = tw[4];
+      g.fillStyle = dark ? '#281e42' : '#395287';
+      g.fillRect(tx, ty, w, h + 44);
+      g.fillStyle = dark ? '#41285c' : '#584488';
+      g.beginPath();
+      g.moveTo(tx - 4, ty);
+      g.lineTo(tx + w * 0.5, ty - sp);
+      g.lineTo(tx + w + 4, ty);
+      g.closePath();
+      g.fill();
+      // Subtle moonlit left edge on each spire
+      g.strokeStyle = 'rgba(255, 226, 162, 0.55)';
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(tx - 3, ty);
+      g.lineTo(tx + w * 0.5, ty - sp);
+      g.stroke();
+      // Warm lit golden windows
+      g.fillStyle = '#ffe08a';
+      for (var wy = ty + 8; wy < ty + 42; wy += 10) {
+        g.fillRect(tx + w * 0.5 - 2.2, wy, 4.4, 6.2);
+      }
+      g.fillStyle = '#ffaa4a';
+      g.fillRect(tx + w * 0.5 - 1.2, ty - sp - 5, 2.4, 6);
+    }
+
+    // Distant castle hill silhouette & glowing valley village lights
+    drawRidge(H * 0.96, 40, 5, 13, 2.7, dark ? '#0a0818' : '#0b1e42', null);
+    for (var vl = 0; vl < 64; vl++) {
+      var lx = kx - 260 + rnd() * 440, ly = H * (0.81 + rnd() * 0.14);
+      g.fillStyle = vl % 3 === 0 ? 'rgba(255, 230, 138, 0.90)' : 'rgba(255, 178, 92, 0.78)';
+      g.fillRect(lx, ly, 2.5, 2.5);
+    }
+
+    // Horizon mist feathering directly into ground plane
+    var fogG = g.createLinearGradient(0, H * 0.78, 0, H);
+    fogG.addColorStop(0, 'rgba(56, 98, 152, 0)');
+    fogG.addColorStop(1, dark ? 'rgba(30, 22, 52, 0.88)' : 'rgba(64, 110, 148, 0.65)');
+    g.fillStyle = fogG;
+    g.fillRect(0, H * 0.78, W, H * 0.22);
+
+    skyCache[variant] = cv;
+    return cv;
+  }
+
+  function getFeatheredSkyCanvas(variant) {
+    var key = variant + '_f';
+    if (skyCache[key]) return skyCache[key];
+    var src = getSkyCanvas(variant);
+    var cv = document.createElement('canvas');
+    cv.width = src.width; cv.height = src.height;
+    var g = cv.getContext('2d');
+    g.drawImage(src, 0, 0);
+    g.globalCompositeOperation = 'destination-in';
+    var m = g.createLinearGradient(0, 0, 0, cv.height);
+    m.addColorStop(0.0, 'rgba(0,0,0,1)');
+    m.addColorStop(0.70, 'rgba(0,0,0,0.96)');
+    m.addColorStop(0.88, 'rgba(0,0,0,0.48)');
+    m.addColorStop(1.0, 'rgba(0,0,0,0)');
+    g.fillStyle = m;
+    g.fillRect(0, 0, cv.width, cv.height);
+    skyCache[key] = cv;
+    return cv;
+  }
+
+  /* Called once per frame in L2X360.html right before drawing terrain — 1 single drawImage! */
+  window.L2X_EVO_SKY = function(ctx, w, h, horizonY, yaw, mapa, pitch) {
+    try {
+      if (!ctx) return false;
+      var p = typeof pitch === 'number' ? pitch : 0.48;
+      if (p > 0.96 && horizonY <= 2) return false;
+      var dark = !!(mapa && mapa.sombrio);
+      var feathered = horizonY <= 14;
+      var cv = feathered ? getFeatheredSkyCanvas(dark ? 'dark' : 'moon') : getSkyCanvas(dark ? 'dark' : 'moon');
+      var sw = cv.width, sh = cv.height;
+      var u = (((yaw || 0) / (Math.PI * 2)) % 1 + 1) % 1;
+      var tBand = Math.max(0, Math.min(1, (0.96 - p) / 0.34));
+      var scenicH = Math.round(h * 0.27 * Math.max(0.55, tBand));
+      var drawH = Math.max(horizonY > 2 ? horizonY + 34 : 0, scenicH);
+      if (drawH <= 4) return false;
+      var alpha = feathered ? Math.min(0.96, Math.max(0, tBand * 1.15)) : 1.0;
+      var cropW = Math.min(sw, Math.max(460, Math.round(sw * (w / Math.max(640, w * 1.35)))));
+      var srcX = Math.floor(u * sw);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      if (srcX + cropW <= sw) {
+        ctx.drawImage(cv, srcX, 0, cropW, sh, 0, 0, w, drawH);
+      } else {
+        var firstW = sw - srcX;
+        var firstDest = Math.round(w * (firstW / cropW));
+        ctx.drawImage(cv, srcX, 0, firstW, sh, 0, 0, firstDest + 1, drawH);
+        ctx.drawImage(cv, 0, 0, cropW - firstW, sh, firstDest, 0, w - firstDest, drawH);
+      }
+      ctx.restore();
+      return horizonY > 2;
+    } catch (e) {
+      return false;
+    }
+  };
+
+  /* ===== ZERO-GC CACHED GROUND AURA RING SPRITE (Hero & NPC Selection Rings!) ===== */
+  var ringCache = {};
+  function getRingSprite(kind) {
+    if (ringCache[kind]) return ringCache[kind];
+    var S = 128;
+    var cv = document.createElement('canvas');
+    cv.width = S; cv.height = S;
+    var g = cv.getContext('2d');
+    var c = S * 0.5;
+    if (kind === 'hero' || kind === 'hero2d') {
+      // Radiant golden sunburst hero ring (360) or crimson-gold aura ring (2D Reference Image 2!)
+      var is2d = kind === 'hero2d';
+      var rg = g.createRadialGradient(c, c, 10, c, c, 62);
+      if (is2d) {
+        rg.addColorStop(0.0, 'rgba(255, 120, 82, 0.24)');
+        rg.addColorStop(0.55, 'rgba(255, 92, 62, 0.44)');
+        rg.addColorStop(0.72, 'rgba(255, 220, 128, 0.94)');
+        rg.addColorStop(0.86, 'rgba(255, 72, 48, 0.34)');
+        rg.addColorStop(1.0, 'rgba(255, 64, 40, 0)');
+      } else {
+        rg.addColorStop(0.0, 'rgba(255, 236, 152, 0.48)');
+        rg.addColorStop(0.56, 'rgba(255, 198, 72, 0.64)');
+        rg.addColorStop(0.72, 'rgba(255, 250, 206, 0.98)');
+        rg.addColorStop(0.85, 'rgba(255, 168, 42, 0.38)');
+        rg.addColorStop(1.0, 'rgba(255, 160, 40, 0)');
+      }
+      g.fillStyle = rg;
+      g.beginPath(); g.arc(c, c, 62, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = is2d ? 'rgba(255, 232, 164, 0.94)' : 'rgba(255, 250, 214, 0.98)';
+      g.lineWidth = 3.0;
+      g.beginPath(); g.arc(c, c, 41, 0, Math.PI * 2); g.stroke();
+      if (!is2d) {
+        g.strokeStyle = 'rgba(255, 218, 108, 0.86)';
+        g.lineWidth = 2.0;
+        for (var i = 0; i < 8; i++) {
+          var a = i * (Math.PI / 4);
+          g.beginPath();
+          g.moveTo(c + Math.cos(a) * 33, c + Math.sin(a) * 33);
+          g.lineTo(c + Math.cos(a) * 56, c + Math.sin(a) * 56);
+          g.stroke();
+        }
+      }
+    } else if (kind === 'npc') {
+      var ng = g.createRadialGradient(c, c, 14, c, c, 54);
+      ng.addColorStop(0.0, 'rgba(255, 218, 110, 0.14)');
+      ng.addColorStop(0.66, 'rgba(255, 210, 96, 0.48)');
+      ng.addColorStop(0.79, 'rgba(255, 245, 178, 0.84)');
+      ng.addColorStop(1.0, 'rgba(255, 194, 72, 0)');
+      g.fillStyle = ng;
+      g.beginPath(); g.arc(c, c, 54, 0, Math.PI * 2); g.fill();
+    } else {
+      // Soft grounding contact shadow
+      var sg = g.createRadialGradient(c, c, 4, c, c, 52);
+      sg.addColorStop(0, 'rgba(6, 10, 14, 0.46)');
+      sg.addColorStop(0.65, 'rgba(6, 10, 14, 0.22)');
+      sg.addColorStop(1, 'rgba(6, 10, 14, 0)');
+      g.fillStyle = sg;
+      g.beginPath(); g.arc(c, c, 52, 0, Math.PI * 2); g.fill();
+    }
+    ringCache[kind] = cv;
+    return cv;
+  }
+
+  window.L2X_EVO_RING = function(ctx, p, x, y, scale, eu) {
+    try {
+      if (!ctx || !p || p.morto) return;
+      var q = state.profile.id;
+      var isPlayer = !!(
+        (eu && p.id !== undefined && p.id === eu.id) ||
+        p === eu || p.eu || p.ehJogador || p.jogador || p.local
+      );
+      var isNpc = !isPlayer && !!(p.tipo === 'npc' || p.npc || p.tipoNpc || p.servico || p.loja || p.funcao);
+      var sc = (scale || 1) * (p.ap && p.ap.escala ? p.ap.escala : 1);
+      var rw = (isPlayer ? (CLIENT_KIND === '2d' ? 54 : 84) : isNpc ? (CLIENT_KIND === '2d' ? 42 : 56) : 34) * sc;
+      var rh = rw * (CLIENT_KIND === '2d' ? 0.46 : 0.44);
+      if (q === 'leve') {
+        if (isPlayer) {
+          ctx.strokeStyle = CLIENT_KIND === '2d' ? 'rgba(255, 198, 96, 0.85)' : 'rgba(255, 232, 134, 0.88)';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.ellipse(x, y, rw * 0.46, rh * 0.46, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        return;
+      }
+      var spr = getRingSprite(isPlayer ? (CLIENT_KIND === '2d' ? 'hero2d' : 'hero') : isNpc ? 'npc' : 'shadow');
+      ctx.drawImage(spr, x - rw * 0.5, y - rh * 0.5, rw, rh);
+    } catch (e) {}
+  };
+
+  /* ===== HARDWARE DETECTOR ===== */
+  var gpuHint = '';
+  function getRendererHint() {
+    try {
+      var c = document.createElement('canvas');
+      var gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+      if (!gl) return '';
+      var ext = gl.getExtension('WEBGL_debug_renderer_info');
+      var name = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+      var lose = gl.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext();
+      return String(name || '');
+    } catch (e) { return ''; }
+  }
+
+  function detectHardware() {
+    var ua = navigator.userAgent || '';
+    var isAndroidWV = /Android/i.test(ua) && (/wv/i.test(ua) || /Version/d/i.test(ua) || !/Chrome//i.test(ua));
+    var mem = Number(navigator.deviceMemory || 0);
+    var cores = Number(navigator.hardwareConcurrency || 0);
+    if (!gpuHint) gpuHint = getRendererHint();
+    var lowGpu = /mali-4|mali-t6|mali-t7|mali-g31|adreno\s*(?:\(tm\)\s*)?(3\d\d|4\d\d|50\d)|powervr|videocore|swiftshader|llvmpipe|mesa/i.test(gpuHint);
+    var highGpu = /rtx|radeon\s*rx|apple\s*gpu|m[1-4]\s|adreno\s*(?:\(tm\)\s*)?(6[5-9]\d|7\d\d|8\d\d)|mali-g7[6-9]|mali-g71\d|immortalis/i.test(gpuHint);
+    var rec = 'medio';
+    if ((mem > 0 && mem <= 2.5) || lowGpu || (isAndroidWV && (mem === 0 || mem <= 3) && cores > 0 && cores <= 4)) {
+      rec = 'leve';
+    } else if ((mem >= 6 && (cores === 0 || cores >= 6) && (!gpuHint || highGpu || !isAndroidWV)) || (highGpu && (mem === 0 || mem >= 4))) {
+      rec = 'alto';
+    }
+    return { mem: mem, cores: cores, isAndroidWV: isAndroidWV, gpu: gpuHint, recommended: rec };
+  }
+
+  function queryParam(name) {
+    try {
+      var m = location.search.match(new RegExp('[?&]' + name + '=([^&]+)'));
+      return m ? decodeURIComponent(m[1]).toLowerCase() : '';
+    } catch (e) { return ''; }
+  }
+
+  var state = {
+    prefMode: 'auto',
+    mode: 'medio',
+    profile: PROFILES.medio,
+    natureOn: safeGet('l2x_evo_nature', '1') !== '0',
+    dayCycleOn: safeGet('l2x_evo_day', '1') !== '0',
+    dynamicScale: 0.60,
+    fps: 60,
+    frameMs: 16.7,
+    biome: 'forest',
+    phaseLabel: 'Dia',
+    dayR: 1.0,
+    dayG: 1.0,
+    dayB: 1.0,
+    dayGlow: 0.0,
+    paused: false,
+    activeParticles: 0,
+    panelOpen: false,
+    hw: null
+  };
+
+  var syncCh = null;
+  try {
+    if (window.BroadcastChannel) {
+      syncCh = new BroadcastChannel('l2x_evo_sync');
+      syncCh.onmessage = function(ev) {
+        var d = ev && ev.data;
+        if (d && d.type === 'profile' && d.mode && d.src !== CLIENT_KIND) {
+          applyProfile(d.mode, false, true);
+        }
+      };
+    }
+  } catch (e) {}
+
+  function detectBiome() {
+    var T = window.__L2Xtt;
+    var m = T && T.mapa;
+    var id = String((m && (m.id || m.nome)) || '').toLowerCase();
+    var dark = !!(m && m.sombrio);
+    if (/schuttgart|glacial|neve|ice|frost|snow/.test(id)) return 'snow';
+    if (/dion|goddard|deserto|desert|wasteland|sand/.test(id)) return 'desert';
+    if (dark || /dark|rune|sombri|cruma|abismo|catacomb|necro|crypt|caverna|torre/.test(id)) return 'dark';
+    return 'forest';
+  }
+
+  function computeDaylight(tSec) {
+    var p = ((tSec / 360) + 0.34) % 1;
+    if (p < 0.18) {
+      var t = p / 0.18;
+      return { r: 0.98 + 0.05 * t, g: 0.92 + 0.09 * t, b: 0.96 + 0.06 * t, glow: 0.11 * (1 - t), label: 'Alvorada' };
+    }
+    if (p < 0.62) return { r: 1.02, g: 1.01, b: 1.0, glow: 0, label: 'Dia' };
+    if (p < 0.80) {
+      var u = (p - 0.62) / 0.18;
+      var bell = Math.sin(u * Math.PI);
+      return { r: 1.02 + 0.07 * bell, g: 0.99 - 0.07 * u, b: 0.96 - 0.08 * u, glow: 0.16 * bell, label: 'Entardecer' };
+    }
+    var w = (p - 0.80) / 0.20;
+    var moon = Math.sin(w * Math.PI);
+    return { r: 0.92 - 0.04 * moon, g: 0.94 - 0.02 * moon, b: 1.01 + 0.05 * moon, glow: 0.21 * moon, label: 'Crepúsculo' };
+  }
+
+  function applyProfile(pref, broadcast, fromRemote) {
+    if (pref !== 'auto' && pref !== 'leve' && pref !== 'medio' && pref !== 'alto') pref = 'auto';
+    state.prefMode = pref;
+    if (!state.hw) state.hw = detectHardware();
+    var resolved = pref === 'auto' ? state.hw.recommended : pref;
+    var pf = PROFILES[resolved] || PROFILES.medio;
+    state.mode = resolved;
+    state.profile = pf;
+    state.dynamicScale = pf.webglScale;
+
+    if (!fromRemote) safeSet('l2x_gfx', pref);
+    if (broadcast && syncCh) {
+      try { syncCh.postMessage({ type: 'profile', mode: pref, src: CLIENT_KIND }); } catch (e) {}
+    }
+
+    try {
+      document.body.setAttribute('data-l2xq', resolved);
+      document.body.setAttribute('data-l2x-client', CLIENT_KIND);
+    } catch (e) {}
+
+    try {
+      var T = window.__L2Xtt;
+      if (T && typeof T.setQualidade === 'function' && (!T.perfilGrafico || T.perfilGrafico.modoEfetivo !== resolved)) {
+        T.setQualidade(pref, T.perfilGrafico ? T.perfilGrafico.motivo : undefined);
+      }
+    } catch (e) {}
+
+    try {
+      var G = window.__L2XG;
+      if (G) {
+        G._modo = resolved;
+        G.escala = state.dynamicScale;
+        G.detalhe = pf.detalhe;
+        G.raioMax = pf.raioMax;
+        G.lite = resolved !== 'alto';
+        G.leve = resolved === 'leve';
+        G.intervalo = pf.intervalo;
+        G.texCapBytes = pf.texMB * 1000000;
+        G.anisoMax = pf.aniso;
+      }
+    } catch (e) {}
+
+    window.__L2X_EVO_FX_MAX = pf.fxMax;
+    resizeNatureCanvas();
+    updateUI();
+  }
+
+  /* ===== ZERO-GC OBJECT-POOLED LIVING NATURE CANVAS ===== */
+  var MAX_POOL = 84;
+  var pX = new Float32Array(MAX_POOL);
+  var pY = new Float32Array(MAX_POOL);
+  var pVX = new Float32Array(MAX_POOL);
+  var pVY = new Float32Array(MAX_POOL);
+  var pSz = new Float32Array(MAX_POOL);
+  var pPh = new Float32Array(MAX_POOL);
+  var pRot = new Float32Array(MAX_POOL);
+  var pRSp = new Float32Array(MAX_POOL);
+  var pAl = new Float32Array(MAX_POOL);
+  var pKind = new Uint8Array(MAX_POOL); // 0=leaf, 1=pollen, 2=snow, 3=dust, 4=spore, 5=firefly, 6=sakura petal
+
+  var CLOUD_COUNT = 5;
+  var cX = new Float32Array(CLOUD_COUNT);
+  var cY = new Float32Array(CLOUD_COUNT);
+  var cW = new Float32Array(CLOUD_COUNT);
+  var cH = new Float32Array(CLOUD_COUNT);
+  var cSpd = new Float32Array(CLOUD_COUNT);
+
+  var nCv = null, nCtx = null, nW = 0, nH = 0, nDpr = 1;
+  var rafId = 0, lastT = performance.now(), accMs = 0, startSec = performance.now() / 1000;
+  var fpsFrames = 0, fpsSumMs = 0, fpsT0 = performance.now(), govT0 = performance.now();
+
+  function seedParticle(i, w, h, randomY) {
+    var b = state.biome;
+    pX[i] = Math.random() * w;
+    pY[i] = randomY ? Math.random() * h : -12 - Math.random() * 48;
+    pPh[i] = Math.random() * Math.PI * 2;
+    pRot[i] = Math.random() * Math.PI * 2;
+    pRSp[i] = (Math.random() - 0.5) * 2.2;
+    if (b === 'snow') {
+      pKind[i] = 2; pVX[i] = 10 + Math.random() * 18; pVY[i] = 22 + Math.random() * 30;
+      pSz[i] = 1.6 + Math.random() * 2.8; pAl[i] = 0.45 + Math.random() * 0.45;
+    } else if (b === 'desert') {
+      pKind[i] = 3; pY[i] = Math.random() * h; pVX[i] = 26 + Math.random() * 42; pVY[i] = 4 + Math.random() * 12;
+      pSz[i] = 1.4 + Math.random() * 2.4; pAl[i] = 0.25 + Math.random() * 0.35;
+    } else if (b === 'dark') {
+      pKind[i] = 4; pY[i] = Math.random() * h; pVX[i] = (Math.random() - 0.5) * 14; pVY[i] = -6 - Math.random() * 14;
+      pSz[i] = 1.8 + Math.random() * 2.6; pAl[i] = 0.35 + Math.random() * 0.45;
+    } else {
+      var r = Math.random();
+      if (CLIENT_KIND === '2d' && r < 0.26) {
+        pKind[i] = 6; // pink cherry-blossom sakura petals matching Top-Down Reference Image 2!
+        pVX[i] = 12 + Math.random() * 22; pVY[i] = 16 + Math.random() * 20;
+        pSz[i] = 3.2 + Math.random() * 2.8; pAl[i] = 0.72 + Math.random() * 0.22;
+      } else if (CLIENT_KIND === '360' && r < 0.34) {
+        pKind[i] = 5; // warm moonlit fireflies matching Orbital Reference Image 1!
+        pY[i] = h * (0.28 + Math.random() * 0.65);
+        pVX[i] = (Math.random() - 0.5) * 14; pVY[i] = (Math.random() - 0.5) * 9;
+        pSz[i] = 1.9 + Math.random() * 1.9; pAl[i] = 0.58 + Math.random() * 0.38;
+      } else if (r < 0.62) {
+        pKind[i] = 0; pVX[i] = 14 + Math.random() * 24; pVY[i] = 16 + Math.random() * 24;
+        pSz[i] = 3.2 + Math.random() * 3.4; pAl[i] = 0.62 + Math.random() * 0.3;
+      } else {
+        pKind[i] = 1; pY[i] = Math.random() * h; pVX[i] = 8 + Math.random() * 18; pVY[i] = -4 + Math.random() * 12;
+        pSz[i] = 1.2 + Math.random() * 1.8; pAl[i] = 0.32 + Math.random() * 0.36;
+      }
+    }
+  }
+
+  function seedClouds(w, h) {
+    for (var i = 0; i < CLOUD_COUNT; i++) {
+      cX[i] = Math.random() * w * 1.4 - w * 0.2;
+      cY[i] = (i / CLOUD_COUNT) * h + Math.random() * h * 0.14;
+      cW[i] = 180 + Math.random() * 240;
+      cH[i] = 70 + Math.random() * 90;
+      cSpd[i] = 8 + Math.random() * 9;
+    }
+  }
+
+  function ensureNatureCanvas() {
+    if (nCv && nCv.isConnected) return true;
+    if (!document.body) return false;
+    nCv = document.createElement('canvas');
+    nCv.id = 'l2xNatureCv';
+    nCv.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(nCv);
+    nCtx = nCv.getContext('2d', { alpha: true });
+    resizeNatureCanvas();
+    for (var i = 0; i < MAX_POOL; i++) seedParticle(i, Math.max(320, nW / nDpr), Math.max(240, nH / nDpr), true);
+    seedClouds(Math.max(320, nW / nDpr), Math.max(240, nH / nDpr));
+    return true;
+  }
+
+  function resizeNatureCanvas() {
+    if (!nCv || !nCtx) return;
+    var vw = window.innerWidth || 960;
+    var vh = window.innerHeight || 540;
+    var dpr = Math.min(window.devicePixelRatio || 1, state.profile.id === 'leve' ? 0.75 : state.profile.id === 'medio' ? 1.0 : 1.25);
+    nDpr = dpr;
+    nW = Math.max(1, Math.round(vw * dpr));
+    nH = Math.max(1, Math.round(vh * dpr));
+    if (nCv.width !== nW || nCv.height !== nH) {
+      nCv.width = nW;
+      nCv.height = nH;
+    }
+  }
+
+  function isMenuVisible() {
+    try {
+      var ids = ['telaLogin', 'telaSelecao', 'telaCriacao'];
+      for (var i = 0; i < ids.length; i++) {
+        var el = document.getElementById(ids[i]);
+        if (el && !el.classList.contains('oculto') && el.offsetParent !== null) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function renderNatureFrame(now) {
+    rafId = requestAnimationFrame(renderNatureFrame);
+    var dtMs = now - lastT;
+    if (dtMs <= 0 || dtMs > 500) dtMs = 16.7;
+    lastT = now;
+
+    fpsFrames++;
+    fpsSumMs += dtMs;
+    if (now - fpsT0 >= 900) {
+      state.frameMs = fpsSumMs / Math.max(1, fpsFrames);
+      state.fps = Math.max(1, Math.min(120, Math.round(1000 / Math.max(1, state.frameMs))));
+      fpsFrames = 0; fpsSumMs = 0; fpsT0 = now;
+      state.biome = detectBiome();
+      if (state.panelOpen) updateStatsText();
+    }
+
+    if (now - govT0 >= 2200) {
+      govT0 = now;
+      var pfG = state.profile;
+      var downTh = pfG.id === 'leve' ? 38 : pfG.id === 'medio' ? 25 : 19;
+      var upTh = pfG.id === 'leve' ? 22 : pfG.id === 'medio' ? 16 : 13;
+      var prev = state.dynamicScale;
+      if (state.frameMs > downTh) state.dynamicScale = Math.max(pfG.resFloor, state.dynamicScale - 0.04);
+      else if (state.frameMs < upTh) state.dynamicScale = Math.min(pfG.webglScale, state.dynamicScale + 0.02);
+      state.dynamicScale = Math.round(state.dynamicScale * 100) / 100;
+      if (state.dynamicScale !== prev && window.__L2XG) window.__L2XG.escala = state.dynamicScale;
+    }
+
+    if (document.hidden || state.paused) return;
+    if (!ensureNatureCanvas()) return;
+
+    var pf = state.profile;
+    accMs += dtMs;
+    if (accMs < pf.frameStepMs) return;
+    var dt = Math.min(0.08, accMs / 1000);
+    accMs = 0;
+
+    var tSec = now / 1000 - startSec;
+    if (state.dayCycleOn && pf.dayCycle) {
+      var dl = computeDaylight(tSec);
+      state.dayR = dl.r; state.dayG = dl.g; state.dayB = dl.b; state.dayGlow = dl.glow;
+      state.phaseLabel = dl.label;
+    } else {
+      state.dayR = 1.0; state.dayG = 1.0; state.dayB = 1.0; state.dayGlow = 0.0;
+      state.phaseLabel = 'Dia';
+    }
+
+    window.__L2X_EVO_UNIF = {
+      time: tSec, r: state.dayR, g: state.dayG, b: state.dayB,
+      qual: pf.id === 'leve' ? 0 : pf.id === 'medio' ? 1 : 2
+    };
+
+    var ctx = nCtx;
+    var vw = nW / nDpr;
+    var vh = nH / nDpr;
+    ctx.setTransform(nDpr, 0, 0, nDpr, 0, 0);
+    ctx.clearRect(0, 0, vw, vh);
+
+    if (!state.natureOn) { state.activeParticles = 0; return; }
+    var menuMode = isMenuVisible();
+
+    if (pf.clouds && !menuMode) {
+      ctx.fillStyle = state.biome === 'dark' ? 'rgba(10, 6, 22, 0.08)' : 'rgba(16, 24, 34, 0.055)';
+      for (var c = 0; c < CLOUD_COUNT; c++) {
+        cX[c] += cSpd[c] * dt;
+        if (cX[c] - cW[c] > vw + 80) { cX[c] = -cW[c] - 60; cY[c] = Math.random() * vh; }
+        ctx.beginPath();
+        ctx.ellipse(cX[c], cY[c], cW[c] * 0.5, cH[c] * 0.5, -0.18, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    if (pf.shafts && !menuMode && state.biome !== 'dark' && state.dayGlow < 0.14) {
+      ctx.save();
+      ctx.fillStyle = CLIENT_KIND === '360' ? 'rgba(180, 214, 255, 0.035)' : 'rgba(255, 236, 174, 0.044)';
+      for (var s = 0; s < 3; s++) {
+        var sx = vw * (0.20 + s * 0.30) + Math.sin(tSec * 0.18 + s) * 32;
+        ctx.beginPath();
+        ctx.moveTo(sx, 0); ctx.lineTo(sx + 88, 0); ctx.lineTo(sx - 120, vh); ctx.lineTo(sx - 230, vh);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (CLIENT_KIND === '2d' && pf.dayCycle && state.dayCycleOn && state.dayGlow > 0.01 && !menuMode) {
+      ctx.fillStyle = state.phaseLabel === 'Crepúsculo'
+        ? 'rgba(20, 34, 72, ' + (state.dayGlow * 0.50).toFixed(3) + ')'
+        : 'rgba(235, 146, 62, ' + (state.dayGlow * 0.42).toFixed(3) + ')';
+      ctx.fillRect(0, 0, vw, vh);
+    }
+
+    var count = Math.min(pf.natureMax, menuMode ? Math.min(28, pf.natureMax) : pf.natureMax);
+    state.activeParticles = count;
+    var gust = Math.sin(tSec * 0.55) * 14 + Math.sin(tSec * 1.4) * 6;
+
+    for (var i = 0; i < count; i++) {
+      pPh[i] += dt * 1.8;
+      var k = pKind[i];
+      pX[i] += (pVX[i] + (k === 0 || k === 2 || k === 6 ? gust * 0.65 : gust * 0.25)) * dt;
+      pY[i] += (pVY[i] + Math.sin(pPh[i]) * (k === 0 || k === 6 ? 11 : k === 5 ? 8 : 3)) * dt;
+      pRot[i] += pRSp[i] * dt;
+
+      if (pX[i] > vw + 26 || pX[i] < -26 || pY[i] > vh + 26 || pY[i] < -54) {
+        seedParticle(i, vw, vh, false);
+        continue;
+      }
+
+      var x = pX[i], y = pY[i], sz = pSz[i], a = pAl[i];
+      if (k === 0 || k === 6) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(pRot[i]);
+        ctx.scale(1, 0.55 + 0.35 * Math.sin(pPh[i] * 1.3));
+        ctx.globalAlpha = a;
+        ctx.fillStyle = k === 6 ? ((i & 1) === 0 ? '#ff94c8' : '#ffc2e2') : ((i & 3) === 0 ? '#e3b24c' : (i & 3) === 1 ? '#b8d95b' : '#6cb34f');
+        ctx.beginPath();
+        ctx.moveTo(-sz, 0);
+        ctx.quadraticCurveTo(0, -sz * 0.9, sz, 0);
+        ctx.quadraticCurveTo(0, sz * 0.9, -sz, 0);
+        ctx.fill();
+        ctx.restore();
+      } else if (k === 1) {
+        ctx.globalAlpha = a * (0.6 + 0.4 * Math.sin(pPh[i] * 2));
+        ctx.fillStyle = '#fff0b3';
+        ctx.beginPath(); ctx.arc(x, y, sz, 0, Math.PI * 2); ctx.fill();
+      } else if (k === 2) {
+        ctx.globalAlpha = a; ctx.fillStyle = '#eaf6ff';
+        ctx.beginPath(); ctx.arc(x, y, sz, 0, Math.PI * 2); ctx.fill();
+      } else if (k === 3) {
+        ctx.globalAlpha = a; ctx.fillStyle = '#e8c488';
+        ctx.beginPath(); ctx.arc(x, y, sz, 0, Math.PI * 2); ctx.fill();
+      } else if (k === 4) {
+        ctx.globalAlpha = a * (0.55 + 0.45 * Math.sin(pPh[i] * 1.7));
+        ctx.fillStyle = (i & 1) === 0 ? '#a97cff' : '#58e3b3';
+        ctx.beginPath(); ctx.arc(x, y, sz, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.globalAlpha = a * (0.45 + 0.55 * Math.sin(pPh[i] * 2.4));
+        ctx.fillStyle = '#ffe97d';
+        ctx.beginPath(); ctx.arc(x, y, sz, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ===== COMPACT MEDIEVAL EVO BADGE & PANEL ===== */
+  var uiWrap = null, uiBtn = null, uiPanel = null, uiStats = null;
+  function updateUI() {
+    if (!uiBtn || !uiPanel) return;
+    uiBtn.innerHTML = '<span class="evo-dot"></span><span>EVO · ' + state.profile.label + (state.prefMode === 'auto' ? ' (Auto)' : '') + '</span>';
+    var btns = uiPanel.querySelectorAll('.evo-mode-btn');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i].getAttribute('data-evo-mode') === state.prefMode);
+    var nBtn = uiPanel.querySelector('[data-evo-tgl="nature"]');
+    var dBtn = uiPanel.querySelector('[data-evo-tgl="day"]');
+    if (nBtn) nBtn.classList.toggle('on', state.natureOn);
+    if (dBtn) dBtn.classList.toggle('on', state.dayCycleOn);
+    updateStatsText();
+  }
+
+  function updateStatsText() {
+    if (!uiStats) return;
+    var bNames = { forest: 'Floresta', snow: 'Glacial', desert: 'Árido', dark: 'Sombrio' };
+    uiStats.innerHTML =
+      '<span>FPS: <b>' + state.fps + '</b></span>' +
+      '<span>Quadro: <b>' + state.frameMs.toFixed(1) + ' ms</b></span>' +
+      '<span>Bioma: <b>' + (bNames[state.biome] || 'Floresta') + '</b></span>' +
+      '<span>Luz: <b>' + state.phaseLabel + '</b></span>' +
+      '<span>Partículas: <b>' + state.activeParticles + '</b></span>' +
+      '<span>Escala: <b>' + Math.round(state.dynamicScale * 100) + '%</b></span>' +
+      (CLIENT_KIND === '360' ? '<span>VRAM: <b>' + state.profile.texMB + ' MB</b></span><span>Modo: <b>Orbital 360°</b></span>' : '<span>Motor: <b>Top-Down 2D</b></span><span>RAM: <b>' + (state.hw && state.hw.mem ? state.hw.mem + ' GB' : 'Auto') + '</b></span>');
+  }
+
+  function mountUI() {
+    if (uiWrap || !document.body) return;
+    uiWrap = document.createElement('div');
+    uiWrap.id = 'l2xEvoWrap';
+    uiWrap.innerHTML =
+      '<div id="l2xEvoPanel" role="dialog" aria-label="Configurações Gráficas L2X Evolution">' +
+        '<div class="evo-head"><span>L2X Evolution</span><button type="button" class="evo-close" aria-label="Fechar">×</button></div>' +
+        '<div class="evo-modes">' +
+          '<button type="button" class="evo-mode-btn" data-evo-mode="auto">AUTO</button>' +
+          '<button type="button" class="evo-mode-btn" data-evo-mode="leve">BAIXO</button>' +
+          '<button type="button" class="evo-mode-btn" data-evo-mode="medio">MÉDIO</button>' +
+          '<button type="button" class="evo-mode-btn" data-evo-mode="alto">ALTO</button>' +
+        '</div>' +
+        '<div class="evo-toggles">' +
+          '<button type="button" class="evo-tgl" data-evo-tgl="nature">Natureza Viva</button>' +
+          '<button type="button" class="evo-tgl" data-evo-tgl="day">Ciclo Solar</button>' +
+        '</div>' +
+        '<div class="evo-stats" id="l2xEvoStats"></div>' +
+      '</div>' +
+      '<button type="button" id="l2xEvoBtn" aria-label="Abrir perfil gráfico L2X Evolution"></button>';
+    document.body.appendChild(uiWrap);
+    uiBtn = document.getElementById('l2xEvoBtn');
+    uiPanel = document.getElementById('l2xEvoPanel');
+    uiStats = document.getElementById('l2xEvoStats');
+    uiBtn.addEventListener('click', function() { state.panelOpen = !state.panelOpen; uiPanel.classList.toggle('open', state.panelOpen); if (state.panelOpen) updateStatsText(); });
+    uiPanel.querySelector('.evo-close').addEventListener('click', function() { state.panelOpen = false; uiPanel.classList.remove('open'); });
+    var modeBtns = uiPanel.querySelectorAll('.evo-mode-btn');
+    for (var i = 0; i < modeBtns.length; i++) modeBtns[i].addEventListener('click', function() { applyProfile(this.getAttribute('data-evo-mode'), true, false); });
+    uiPanel.querySelector('[data-evo-tgl="nature"]').addEventListener('click', function() { state.natureOn = !state.natureOn; safeSet('l2x_evo_nature', state.natureOn ? '1' : '0'); updateUI(); });
+    uiPanel.querySelector('[data-evo-tgl="day"]').addEventListener('click', function() { state.dayCycleOn = !state.dayCycleOn; safeSet('l2x_evo_day', state.dayCycleOn ? '1' : '0'); updateUI(); });
+    updateUI();
+  }
+
+  window.addEventListener('message', function(ev) {
+    var d = ev && ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'l2x-evo-set') {
+      if (d.mode) applyProfile(d.mode, false, false);
+      if (typeof d.nature === 'boolean') { state.natureOn = d.nature; updateUI(); }
+      if (typeof d.dayCycle === 'boolean') { state.dayCycleOn = d.dayCycle; updateUI(); }
+    }
+    if (d.type === 'l2x-evo-stats' && ev.source && ev.source.postMessage) {
+      try { ev.source.postMessage({ type: 'l2x-evo-stats-reply', client: CLIENT_KIND, stats: window.L2X_EVO.getStats() }, '*'); } catch (e) {}
+    }
+  });
+
+  window.addEventListener('resize', resizeNatureCanvas, { passive: true });
+  document.addEventListener('visibilitychange', function() { state.paused = document.hidden; if (!document.hidden) lastT = performance.now(); });
+
+  window.L2X_EVO = {
+    version: '1.1.0',
+    clientKind: CLIENT_KIND,
+    setProfile: function(m) { applyProfile(m, true, false); },
+    getProfile: function() { return state.profile; },
+    setNature: function(on) { state.natureOn = !!on; safeSet('l2x_evo_nature', state.natureOn ? '1' : '0'); updateUI(); },
+    setDayCycle: function(on) { state.dayCycleOn = !!on; safeSet('l2x_evo_day', state.dayCycleOn ? '1' : '0'); updateUI(); },
+    detectHardware: detectHardware,
+    pause: function() { state.paused = true; },
+    resume: function() { state.paused = false; lastT = performance.now(); },
+    getStats: function() {
+      return {
+        client: CLIENT_KIND, prefMode: state.prefMode, mode: state.mode, fps: state.fps,
+        frameMs: Math.round(state.frameMs * 10) / 10, biome: state.biome, phaseLabel: state.phaseLabel,
+        activeParticles: state.activeParticles, dynamicScale: state.dynamicScale,
+        texBudgetMB: state.profile.texMB, natureOn: state.natureOn, dayCycleOn: state.dayCycleOn
+      };
+    }
+  };
+
+  function boot() {
+    state.hw = detectHardware();
+    var qEvo = queryParam('evo');
+    var initial = (qEvo === 'auto' || qEvo === 'leve' || qEvo === 'medio' || qEvo === 'alto')
+      ? qEvo : (safeGet('l2x_gfx', 'auto') || 'auto');
+    ensureNatureCanvas();
+    mountUI();
+    applyProfile(initial, false, false);
+    if (!rafId) rafId = requestAnimationFrame(renderNatureFrame);
+    var tries = 0;
+    var iv = setInterval(function() {
+      tries++;
+      if (window.__L2Xtt || window.__L2XG) {
+        applyProfile(state.prefMode, false, true);
+        if (window.__L2Xtt && window.__L2XG) clearInterval(iv);
+      }
+      if (tries > 40) clearInterval(iv);
+    }, 300);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+/*</L2X_EVOLUTION>*/</script>
 </body>
 </html>
 
