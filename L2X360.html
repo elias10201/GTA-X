@@ -4,7 +4,7 @@
     <!-- L2X (c) 2026 Elias. Todos os direitos reservados. Copia proibida. -->
     <script>/* ---- L2X · escudo comprado/dropado: so aparece na mao quando equipado com arma de uma mao ---- */
 window.L2X_UMAMAO_C={espada:1,adaga:1,rapieira:1,machado:1,martelo:1};window.L2XcomEscudo=function(m,a){if(m==="espada_escudo")return true;return!!(a&&a.escudoId&&L2X_UMAMAO_C[m])};window.L2XescGrade=function(id){var g=String(id||"").replace(/^escudo_/,"").split("+")[0].toUpperCase();return/^(NG|D|C|B|A|S)$/.test(g)?g:"NG"};</script>
-<script>const VERSAO_CLIENTE='f3577860305e';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
+<script>const VERSAO_CLIENTE='c54ba419e406';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
     <script>(function(){try{
 /* Carregador do APK: se o aparelho já baixou uma versão mais nova do servidor, roda ela (mesmos saves). */
 if(window.__L2X_FILHO__||location.protocol.indexOf('http')===0||(location.protocol==='file:'&&!window.cordova))return;
@@ -4652,13 +4652,13 @@ function L2XdkNomeMat(m){return j[m]?j[m].nome:m}
 function L2XdkDar(pl,m,q,mob,raro){var M=pl.p.mat=pl.p.mat||{};M[m]=(M[m]||0)+q;Ce(pl,{k:"i",nome:L2XdkNomeMat(m)+(q>1?" x"+q:""),id:mob.id,raro:raro?1:0})}
 
 /* ===== L2X Lancamentos: kits agendados pelo ADM (roupa pronta, ADM escolhe recursos, drop e data) ===== */
-var L2XLANC_KITS={natal:{nome:"Kit Papai Noel",rotulo:"\uD83C\uDF85 KIT PAPAI NOEL",pref:"nt_",base:"abismo",basePref:"ab_",forca:1.07,mat:"natal_mat",matNome:"Floco de Neve M\u00E1gico",estilos:{heavy:"Guerreiro Pesado",light:"Guerreiro Leve",robe:"Mago"},desc:"vermelho escuro, ouro e pelo branco, com gorro de Papai Noel"}};
+var L2XLANC_KITS={natal:{nome:"Kit Papai Noel",rotulo:"\uD83C\uDF85 KIT PAPAI NOEL",padrao:Date.UTC(2026,11,25,3,0),pref:"nt_",base:"abismo",basePref:"ab_",forca:1.07,mat:"natal_mat",matNome:"Floco de Neve M\u00E1gico",estilos:{heavy:"Guerreiro Pesado",light:"Guerreiro Leve",robe:"Mago"},desc:"vermelho escuro, ouro e pelo branco, com gorro de Papai Noel"}};
 var L2XLANC_D=null,L2XLANC_T=0;
 function L2XlancPad(n){return(n<10?"0":"")+n}
 function L2XlancFmt(ts){if(!ts)return"-";var d=new Date(ts-108e5);return L2XlancPad(d.getUTCDate())+"/"+L2XlancPad(d.getUTCMonth()+1)+"/"+d.getUTCFullYear()+" "+L2XlancPad(d.getUTCHours())+":"+L2XlancPad(d.getUTCMinutes())}
 function L2XlancIso(ts){if(!ts)return"";return new Date(ts-108e5).toISOString().slice(0,16)}
 function L2XlancLe(s){var m=/^(\d{4})-(\d{1,2})-(\d{1,2})[T ](\d{1,2}):(\d{2})$/.exec(String(s||"").trim());if(!m)return 0;return Date.UTC(+m[1],+m[2]-1,+m[3],+m[4]+3,+m[5])}
-function L2XlancCfg(k){var d=L2XLANC_D,K=L2XLANC_KITS[k];if(!d||!K)return null;if(!d.lancamentos||typeof d.lancamentos!="object")d.lancamentos={};var c=d.lancamentos[k];if(!c||typeof c!="object")c=d.lancamentos[k]={data:0,fim:0,matNome:K.matNome,qtd:500,qtdArma:600,nMin:76,nMax:999,chance:15,qMin:1,qMax:3,anunciado:0};return c}
+function L2XlancCfg(k){var d=L2XLANC_D,K=L2XLANC_KITS[k];if(!d||!K)return null;if(!d.lancamentos||typeof d.lancamentos!="object")d.lancamentos={};var c=d.lancamentos[k];if(!c||typeof c!="object")c=d.lancamentos[k]={data:0,fim:0,matNome:K.matNome,qtd:500,qtdArma:600,nMin:76,nMax:999,chance:15,qMin:1,qMax:3,anunciado:0};if(!c.v2){c.v2=1;if(!c.data&&K.padrao){c.data=K.padrao;c.anunciado=0}}return c}
 function L2XlancAtivo(k){var c=L2XLANC_D&&L2XLANC_D.lancamentos&&L2XLANC_D.lancamentos[k];if(!c||!c.data)return false;var t=Date.now();return t>=c.data&&(!c.fim||t<c.fim)}
 function L2XlancIdKit(id){id=String(id||"");for(var k in L2XLANC_KITS)if(id.indexOf(k+"_")===0||id==="escudo_"+k||/^(colar|brinco|anel)_/.test(id)&&id.slice(-k.length-1)==="_"+k)return k;return null}
 function L2XlancCatKit(id){id=String(id||"");for(var k in L2XLANC_KITS)if(id.indexOf(L2XLANC_KITS[k].pref)===0)return k;return null}
@@ -5228,13 +5228,13 @@ function L2XdkNomeMat(m){return oe[m]?oe[m].nome:m}
 function L2XdkDar(pl,m,q,mob,raro){var M=pl.p.mat=pl.p.mat||{};M[m]=(M[m]||0)+q;N(pl,{k:"i",nome:L2XdkNomeMat(m)+(q>1?" x"+q:""),id:mob.id,raro:raro?1:0})}
 
 /* ===== L2X Lancamentos: kits agendados pelo ADM (roupa pronta, ADM escolhe recursos, drop e data) ===== */
-var L2XLANC_KITS={natal:{nome:"Kit Papai Noel",rotulo:"\uD83C\uDF85 KIT PAPAI NOEL",pref:"nt_",base:"abismo",basePref:"ab_",forca:1.07,mat:"natal_mat",matNome:"Floco de Neve M\u00E1gico",estilos:{heavy:"Guerreiro Pesado",light:"Guerreiro Leve",robe:"Mago"},desc:"vermelho escuro, ouro e pelo branco, com gorro de Papai Noel"}};
+var L2XLANC_KITS={natal:{nome:"Kit Papai Noel",rotulo:"\uD83C\uDF85 KIT PAPAI NOEL",padrao:Date.UTC(2026,11,25,3,0),pref:"nt_",base:"abismo",basePref:"ab_",forca:1.07,mat:"natal_mat",matNome:"Floco de Neve M\u00E1gico",estilos:{heavy:"Guerreiro Pesado",light:"Guerreiro Leve",robe:"Mago"},desc:"vermelho escuro, ouro e pelo branco, com gorro de Papai Noel"}};
 var L2XLANC_D=null,L2XLANC_T=0;
 function L2XlancPad(n){return(n<10?"0":"")+n}
 function L2XlancFmt(ts){if(!ts)return"-";var d=new Date(ts-108e5);return L2XlancPad(d.getUTCDate())+"/"+L2XlancPad(d.getUTCMonth()+1)+"/"+d.getUTCFullYear()+" "+L2XlancPad(d.getUTCHours())+":"+L2XlancPad(d.getUTCMinutes())}
 function L2XlancIso(ts){if(!ts)return"";return new Date(ts-108e5).toISOString().slice(0,16)}
 function L2XlancLe(s){var m=/^(\d{4})-(\d{1,2})-(\d{1,2})[T ](\d{1,2}):(\d{2})$/.exec(String(s||"").trim());if(!m)return 0;return Date.UTC(+m[1],+m[2]-1,+m[3],+m[4]+3,+m[5])}
-function L2XlancCfg(k){var d=L2XLANC_D,K=L2XLANC_KITS[k];if(!d||!K)return null;if(!d.lancamentos||typeof d.lancamentos!="object")d.lancamentos={};var c=d.lancamentos[k];if(!c||typeof c!="object")c=d.lancamentos[k]={data:0,fim:0,matNome:K.matNome,qtd:500,qtdArma:600,nMin:76,nMax:999,chance:15,qMin:1,qMax:3,anunciado:0};return c}
+function L2XlancCfg(k){var d=L2XLANC_D,K=L2XLANC_KITS[k];if(!d||!K)return null;if(!d.lancamentos||typeof d.lancamentos!="object")d.lancamentos={};var c=d.lancamentos[k];if(!c||typeof c!="object")c=d.lancamentos[k]={data:0,fim:0,matNome:K.matNome,qtd:500,qtdArma:600,nMin:76,nMax:999,chance:15,qMin:1,qMax:3,anunciado:0};if(!c.v2){c.v2=1;if(!c.data&&K.padrao){c.data=K.padrao;c.anunciado=0}}return c}
 function L2XlancAtivo(k){var c=L2XLANC_D&&L2XLANC_D.lancamentos&&L2XLANC_D.lancamentos[k];if(!c||!c.data)return false;var t=Date.now();return t>=c.data&&(!c.fim||t<c.fim)}
 function L2XlancIdKit(id){id=String(id||"");for(var k in L2XLANC_KITS)if(id.indexOf(k+"_")===0||id==="escudo_"+k||/^(colar|brinco|anel)_/.test(id)&&id.slice(-k.length-1)==="_"+k)return k;return null}
 function L2XlancCatKit(id){id=String(id||"");for(var k in L2XLANC_KITS)if(id.indexOf(L2XLANC_KITS[k].pref)===0)return k;return null}
