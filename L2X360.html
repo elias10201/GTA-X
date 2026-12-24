@@ -4,7 +4,7 @@
     <!-- L2X (c) 2026 Elias. Todos os direitos reservados. Copia proibida. -->
     <script>/* ---- L2X · escudo comprado/dropado: so aparece na mao quando equipado com arma de uma mao ---- */
 window.L2X_UMAMAO_C={espada:1,adaga:1,rapieira:1,machado:1,martelo:1};window.L2XcomEscudo=function(m,a){if(m==="espada_escudo")return true;return!!(a&&a.escudoId&&L2X_UMAMAO_C[m])};window.L2XescGrade=function(id){var g=String(id||"").replace(/^escudo_/,"").split("+")[0].toUpperCase();return/^(NG|D|C|B|A|S)$/.test(g)?g:"NG"};</script>
-<script>const VERSAO_CLIENTE='c54ba419e406';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
+<script>const VERSAO_CLIENTE='c71c291d4ffc';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
     <script>(function(){try{
 /* Carregador do APK: se o aparelho já baixou uma versão mais nova do servidor, roda ela (mesmos saves). */
 if(window.__L2X_FILHO__||location.protocol.indexOf('http')===0||(location.protocol==='file:'&&!window.cordova))return;
@@ -13299,6 +13299,24 @@ void main(){
   if(X.syncCamPadVisibility)X.syncCamPadVisibility();
 })();
 </script>
+<script>/*<L2X_ADMMEM>*/(function(){
+/* Painel ADM: enquanto o painel estiver aberto, "Dar item" (e os outros campos) ficam onde voce deixou:
+   mesmo jogador, mesmo filtro (ex.: Grade S), mesmo item, mesma quantidade e mesma posicao da tela. */
+var M=null,IDS=["admDarPara","admDarGrade","admDarItem","admDarQtd","admEncPara","admEncSlot","admEncNivel","admXpPara","admXpQtd"],trava=0;
+function $(i){return document.getElementById(i)}
+function aberto(){var j=$("janelaAdm");return j&&!j.classList.contains("oculto")}
+function guarda(){var j=$("janelaAdm"),l=$("admLista");if(!j)return;M=M||{};IDS.forEach(function(i){var e=$(i);if(e)M[i]=e.value});M.sj=j.scrollTop;M.sl=l?l.scrollTop:0}
+function volta(){if(!M||!aberto())return;trava=1;try{
+  var g=$("admDarGrade");if(g&&M.admDarGrade!=null&&g.value!==M.admDarGrade){g.value=M.admDarGrade;g.dispatchEvent(new Event("change",{bubbles:true}))}
+  IDS.forEach(function(i){var e=$(i);if(!e||M[i]==null||i==="admDarGrade")return;if(e.tagName==="SELECT"){if([].some.call(e.options,function(o){return o.value===M[i]}))e.value=M[i]}else e.value=M[i]});
+  var j=$("janelaAdm"),l=$("admLista"),sj=M.sj,sl=M.sl;var f=function(){if(j&&sj!=null)j.scrollTop=sj;if(l&&sl!=null)l.scrollTop=sl};f();requestAnimationFrame(f);setTimeout(f,60)
+}catch(e){}trava=0}
+function liga(){var j=$("janelaAdm"),l=$("admLista");if(!j||!l||j.__mem)return;j.__mem=1;
+  j.addEventListener("pointerdown",guarda,true);j.addEventListener("change",function(){if(!trava)guarda()},true);j.addEventListener("input",function(){if(!trava)guarda()},true);
+  j.addEventListener("scroll",function(){if(!trava&&M&&aberto()&&j.scrollTop>0)M.sj=j.scrollTop},{passive:true});
+  new MutationObserver(function(){if(aberto())volta()}).observe(l,{childList:true});
+  new MutationObserver(function(){if(!aberto())M=null}).observe(j,{attributes:true,attributeFilter:["class"]})}
+setInterval(liga,1000)})();/*</L2X_ADMMEM>*/</script>
 </body>
 </html>
 

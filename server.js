@@ -442,6 +442,32 @@ schedulePersistedRestart();
     } catch (e) { console.error('Projeto GoD 2D: falha ao salvar:', e.message); }
   }
 
+
+// ---- Carregador leve do atualizador (APK/celular) ----
+// O app instalado guarda o jogo baixado no localStorage, que tem limite de ~5 milhões de caracteres
+// (junto com o save offline). O jogo passou de 4 milhões, então às vezes não cabia mais e a
+// atualização falhava ("Não deu para baixar a atualização agora"). Agora /god/api/latest manda um
+// carregador pequeno (cabe sempre); ele baixa o jogo completo (?full=1), guarda no IndexedDB
+// (sem esse limite) e abre o jogo. Os apps já instalados atualizam sozinhos, sem APK novo.
+function carregadorLeve(req, versao, rotaCompleta) {
+  const base = REDIRECIONAR_PARA || ('https://' + String(req.get('host') || ''));
+  const enche = '/*' + 'L2X'.repeat(34000) + '*/';
+  return '<!doctype html>\n<html lang="pt-BR">\n<head>\n<meta charset="UTF-8" />\n' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />\n' +
+    '<style>html,body{margin:0;height:100%;background:#140f12;color:#f3e6c8;font:16px sans-serif}#l2xMsg{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}#l2xMsg button{font:bold 16px sans-serif;padding:12px 22px;border:0;border-radius:10px;background:#c8963e;color:#241912}</style>\n' +
+    '</head>\n<body><div id="l2xMsg"><b>L2X</b><span id="l2xTxt">Carregando o jogo...</span></div>\n<script>/* carregador leve · nucleoServidor · __VERSAO_CLIENTE__ */\n(function(){\n' +
+    'var V=' + JSON.stringify(String(versao)) + ',URL=' + JSON.stringify(base + rotaCompleta + '?full=1&v=' + encodeURIComponent(String(versao))) + ';\n' +
+    'function txt(t,bt){var e=document.getElementById("l2xTxt");if(e)e.textContent=t;if(bt&&!document.getElementById("l2xBt")){var b=document.createElement("button");b.id="l2xBt";b.textContent="Tentar de novo";b.onclick=function(){location.reload()};document.getElementById("l2xMsg").appendChild(b)}}\n' +
+    'function abre(h){h=h.replace("<head>","<head><script>window.__L2X_FILHO__=1;<\\/script>");document.open();document.write(h);document.close()}\n' +
+    'function banco(cb){try{var r=indexedDB.open("l2x_jogo",1);r.onupgradeneeded=function(){r.result.createObjectStore("html")};r.onsuccess=function(){cb(r.result)};r.onerror=function(){cb(null)}}catch(e){cb(null)}}\n' +
+    'function le(db,k,cb){if(!db)return cb(null);try{var q=db.transaction("html","readonly").objectStore("html").get(k);q.onsuccess=function(){cb(q.result||null)};q.onerror=function(){cb(null)}}catch(e){cb(null)}}\n' +
+    'function grava(db,h){if(!db)return;try{var o=db.transaction("html","readwrite").objectStore("html");o.put(h,V);o.put(h,"ultimo")}catch(e){}}\n' +
+    'function bom(h){return typeof h==="string"&&h.length>100000&&h.indexOf("nucleoServidor")>=0&&h.indexOf("/*<NUCLEO>*/")>=0}\n' +
+    'banco(function(db){le(db,V,function(h){if(bom(h))return abre(h);txt("Baixando a nova vers\\u00E3o do jogo...");\n' +
+    ' fetch(URL,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(h){if(!bom(h))throw 0;grava(db,h);abre(h)})\n' +
+    ' .catch(function(){le(db,"ultimo",function(u){if(bom(u))return abre(u);txt("Sem conex\\u00E3o com o servidor. Verifique a internet.",1)})})})});\n' +
+    '})();</script>\n<script>' + enche + '</script>\n</body>\n</html>\n';
+}
   app.get(['/god', '/god/'], (_req, res) => { res.set('Cache-Control', 'no-cache'); res.type('html').sendFile(arquivoHtml); });
   // Atualizador do GoD 2D (mesmo esquema do Distrito X): o hash muda quando o god2d.html publicado muda.
   // A versão embutida no cliente não entra no hash, para o atualizador não entrar em ciclo.
@@ -456,8 +482,11 @@ schedulePersistedRestart();
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
     try { res.json({ ok: true, ...infoAtualizacaoGod() }); } catch (e) { res.status(404).json({ ok: false, error: 'god2d.html não encontrado no servidor.' }); }
   });
-  app.get('/god/api/latest', (_req, res) => {
+  app.get('/god/api/latest', (req, res) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate'); res.set('Pragma', 'no-cache');
+    if (req.query.full !== '1') {
+      try { return res.type('html').send(carregadorLeve(req, infoAtualizacaoGod().version, '/god/api/latest')); } catch (e) { /* cai no arquivo completo */ }
+    }
     res.set('Content-Disposition', 'attachment; filename="god2d.html"');
     res.type('html').sendFile(arquivoHtml);
   });
@@ -480,9 +509,12 @@ schedulePersistedRestart();
     if (!arquivo360) return res.status(404).json({ ok: false, error: 'L2X360.html não encontrado no servidor.' });
     try { res.json({ ok: true, ...infoAtualizacao360() }); } catch (e) { res.status(500).json({ ok: false, error: 'falha ao ler L2X360.html' }); }
   });
-  app.get('/god360/api/latest', (_req, res) => {
+  app.get('/god360/api/latest', (req, res) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate'); res.set('Pragma', 'no-cache');
     if (!arquivo360) return res.status(404).send('L2X360.html não encontrado no servidor.');
+    if (req.query.full !== '1') {
+      try { return res.type('html').send(carregadorLeve(req, infoAtualizacao360().version, '/god360/api/latest')); } catch (e) { /* cai no arquivo completo */ }
+    }
     res.set('Content-Disposition', 'attachment; filename="L2X360.html"');
     res.type('html').sendFile(arquivo360);
   });
