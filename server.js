@@ -25,6 +25,23 @@ if (REDIRECIONAR_PARA) {
     if (paginasJogo.has(req.path)) return res.redirect(302, REDIRECIONAR_PARA + '/god');
     next();
   });
+  // Atualizador dos APKs antigos (que ainda perguntam aqui): busca a versão e o jogo direto do
+  // servidor novo. Assim eles sempre recebem o jogo atual, mesmo que este servidor não seja atualizado.
+  const rotasAtualizador = new Set(['/god/api/version', '/god/api/latest', '/god360/api/version', '/god360/api/latest']);
+  app.use(async (req, res, next) => {
+    if (req.method !== 'GET' || !rotasAtualizador.has(req.path) || typeof fetch !== 'function') return next();
+    try {
+      const i = String(req.originalUrl || '').indexOf('?');
+      const q = i >= 0 ? String(req.originalUrl).slice(i) : '';
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 25000);
+      const r = await fetch(REDIRECIONAR_PARA + req.path + q, { headers: { 'cache-control': 'no-cache' }, signal: ctl.signal });
+      clearTimeout(tm);
+      if (!r.ok) return next();
+      const corpo = Buffer.from(await r.arrayBuffer());
+      res.set('Cache-Control', 'no-store, no-cache, must-revalidate'); res.set('Pragma', 'no-cache');
+      res.type(r.headers.get('content-type') || 'application/octet-stream').send(corpo);
+    } catch (e) { next(); }
+  });
   console.log('MUDANÇA DE SERVIDOR ativa: o jogo agora fica em ' + REDIRECIONAR_PARA);
 }
 app.set('trust proxy', 1);
