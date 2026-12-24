@@ -120,6 +120,57 @@ app.get(['/painel', '/painel.html'], (_req, res) => {
   res.type('html').sendFile(file);
 });
 app.use('/data', (_req, res) => res.status(404).send('Not found'));
+// ---- L2X 360° FECHADO: com FECHAR_360 diferente de 0 (padrão), o 360 mostra só a tela de encerrado.
+// Para reabrir: crie a variável FECHAR_360=0 no Coolify e faça Redeploy (os apps 360 voltam sozinhos).
+const FECHAR_360 = String(process.env.FECHAR_360 == null ? '1' : process.env.FECHAR_360).trim() !== '0';
+function baseServidor(req) { return REDIRECIONAR_PARA || ('https://' + req.get('host')); }
+function paginaFechado360(req) {
+  const base = baseServidor(req);
+  const corpo = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>L2X 360° encerrado</title>
+<style>html,body{margin:0;height:100%;background:#140f12;color:#f3e6d0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#3a1c22 0%,#140f12 70%)}
+.c{max-width:520px;margin:20px;padding:26px 24px;text-align:center;border:2px solid #b8913f;border-radius:18px;background:rgba(20,14,16,.92);box-shadow:0 0 40px rgba(0,0,0,.6)}
+h1{margin:6px 0 4px;font-family:Georgia,serif;letter-spacing:4px;color:#f0c860;font-size:30px}h2{margin:0 0 14px;font-size:18px;color:#ff8a7a}
+p{line-height:1.5;margin:8px 0;color:#e6d6bc}.b{display:inline-block;margin-top:16px;padding:12px 22px;border-radius:12px;background:linear-gradient(#f0c860,#b8862a);color:#2a1a08;font-weight:800;text-decoration:none}
+.n{font-size:12px;color:#9c8a70;margin-top:14px}</style></head><body><div class="c">
+<div style="font-size:34px">👑</div><h1>L2X</h1><h2>A versão 360° foi encerrada</h2>
+<p>Obrigado por jogar o L2X 360°! Essa versão foi fechada e não dá mais para entrar por aqui.</p>
+<p>Continue no <b>L2X normal</b>: é o mesmo mundo, com a <b>mesma conta, personagem e itens</b>.</p>
+<a class="b" href="${base}/god">Jogar o L2X normal</a>
+<p class="n">Se você usa o app L2X 360°, pode instalar o app L2X normal.</p></div>
+<script>(function(){var BASE=${JSON.stringify(base)},VER=window.__VERSAO_CLIENTE__;
+function verificar(){fetch(BASE+'/god360/api/version',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+ if(!j||!j.ok||!j.version||j.version===VER)return;
+ if(location.protocol.indexOf('http')===0&&!window.__L2X_FILHO__){location.reload();return}
+ return fetch(BASE+(j.updateUrl||'/god360/api/latest'),{cache:'no-store'}).then(function(r){return r.text()}).then(function(h){
+  if(h.length<1e5||h.indexOf('nucleoServidor')<0||h.indexOf('__VERSAO_CLIENTE__')<0)return;
+  try{localStorage.setItem('l2x_html',h);localStorage.setItem('l2x_html_ver',String(j.version))}catch(e){return}
+  try{(window.top||window).location.reload()}catch(e){location.reload()}})}).catch(function(){})}
+setTimeout(verificar,3000);setInterval(verificar,60000)})();</script>
+<!-- nucleoServidor __VERSAO_CLIENTE__ (marcas para o atualizador dos apps) -->
+`;
+  const ver = 'fechado' + crypto.createHash('sha256').update(corpo).digest('hex').slice(0, 5);
+  const preench = '\n<!--' + ' '.repeat(102400) + '-->\n';
+  return { versao: ver, html: corpo.replace('<head>', '<head><script>window.__VERSAO_CLIENTE__=' + JSON.stringify(ver) + ';</script>') + preench + '</body></html>' };
+}
+if (FECHAR_360) {
+  app.use((req, res, next) => {
+    if (req.method !== 'GET') return next();
+    const p = req.path;
+    if (p === '/god360' || p === '/god360/' || p === '/L2X360.html' || p === '/l2x360.html' || p === '/god360/api/latest') {
+      res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+      return res.type('html').send(paginaFechado360(req).html);
+    }
+    if (p === '/god360/api/version') {
+      res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+      const f = paginaFechado360(req);
+      return res.json({ ok: true, version: f.versao, checksum: f.versao, size: f.html.length, updateUrl: '/god360/api/latest', mandatory: true, releaseNotes: 'A versão 360° foi encerrada. Jogue o L2X normal.' });
+    }
+    next();
+  });
+  console.log('L2X 360° FECHADO: /god360 mostra a tela de encerrado (para reabrir: FECHAR_360=0).');
+}
 app.use(express.static(__dirname));
 if (fs.existsSync(path.join(__dirname, 'public'))) app.use(express.static(path.join(__dirname, 'public')));
 if (fs.existsSync(path.join(__dirname, 'www'))) app.use(express.static(path.join(__dirname, 'www')));
