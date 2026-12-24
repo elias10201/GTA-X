@@ -4,7 +4,7 @@
     <!-- L2X (c) 2026 Elias. Todos os direitos reservados. Copia proibida. -->
     <script>/* ---- L2X · escudo comprado/dropado: so aparece na mao quando equipado com arma de uma mao ---- */
 window.L2X_UMAMAO_C={espada:1,adaga:1,rapieira:1,machado:1,martelo:1};window.L2XcomEscudo=function(m,a){if(m==="espada_escudo")return true;return!!(a&&a.escudoId&&L2X_UMAMAO_C[m])};window.L2XescGrade=function(id){var g=String(id||"").replace(/^escudo_/,"").split("+")[0].toUpperCase();return/^(NG|D|C|B|A|S)$/.test(g)?g:"NG"};</script>
-<script>const VERSAO_CLIENTE='ee12962345da';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
+<script>const VERSAO_CLIENTE='6c8cda5a0cf1';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
     <script>(function(){try{
 /* Carregador do APK: se o aparelho já baixou uma versão mais nova do servidor, roda ela (mesmos saves). */
 if(window.__L2X_FILHO__||location.protocol.indexOf('http')===0||(location.protocol==='file:'&&!window.cordova))return;
@@ -8947,6 +8947,156 @@ var oCab=window.L2XtrajeCabeca;
 window.L2XtrajeCabeca=function(e,a,q){if(ativo()&&a&&a.chave&&String(a.chave).indexOf("npc_")===0&&!(a.armaduraId)){try{e.save();gorro(e,q.Ye,q.pa,q.D?-1:1,a.topo==="careca"?(a.pele||"#f4c694"):a.cabelo);e.restore();return true}catch(x){}}return oCab?oCab(e,a,q):false};
 })();
 /*</L2X_TEMA_NATAL>*/</script>
+<script>
+/*<L2X_MUSICA_NATAL>*/
+/* L2X · Música de Natal por mapa (feita na hora com Web Audio, sem arquivos de áudio).
+   Cidades: canções natalinas alegres (uma por cidade). Castelos: solenes. Áreas de drop: calmas.
+   Áreas fortes, Catacumbas e bosses: Natal em suspense (tom menor, tambor e cordas graves).
+   Só toca no período do tema de Natal (15/12 a 01/01). Respeita o "Silenciar" e o volume do jogo,
+   e tem liga/desliga e volume próprios em Gráficos & Controles. Todas as melodias são de domínio público. */
+(function(){
+var KEY_ON='l2x_musica_natal_v1',KEY_VOL='l2x_musica_natal_vol_v1';
+function ls(k,d){try{var v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function natal(){try{return window.L2XtemaNatalAtivo?!!window.L2XtemaNatalAtivo():false}catch(e){return false}}
+function ligada(){return ls(KEY_ON,'1')!=='0'}
+function volMus(){var v=parseFloat(ls(KEY_VOL,'0.6'));return isFinite(v)?Math.max(0,Math.min(1,v)):.6}
+function volJogo(){if(ls('l2x_audio_mudo_v1','0')==='1')return 0;var v=parseFloat(ls('l2x_audio_vol_v1','0.65'));return isFinite(v)?Math.max(0,Math.min(1,v)):.65}
+// ---------- notas ----------
+var NI={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function midi(n){var m=/^([A-G])([#b]?)(-?\d)$/.exec(n);if(!m)return 0;return 12*(+m[3]+1)+NI[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)}
+function hz(m){return 440*Math.pow(2,(m-69)/12)}
+function seq(txt){return txt.trim().split(/\s+/).map(function(t){var p=t.split('/');return[p[0]==='r'?0:midi(p[0]),+p[1]]})}
+var Q={'':[0,4,7],m:[0,3,7],'7':[0,4,7,10],'5':[0,7]};
+function acordes(txt){return txt.trim().split(/\s+/).map(function(t){var m=/^([A-G][#b]?)(m|7|5)?$/.exec(t);var r=midi(m[1]+'3');return{r:r,q:Q[m[2]||'']}})}
+// ---------- canções (domínio público) ----------
+var S={};
+S.jingle={nome:'Jingle Bells',bpm:132,bar:4,inst:'sino',sinos:1,
+ mel:seq('E5/1 E5/1 E5/2 E5/1 E5/1 E5/2 E5/1 G5/1 C5/1.5 D5/0.5 E5/4 F5/1 F5/1 F5/1.5 F5/0.5 F5/1 E5/1 E5/1 E5/0.5 E5/0.5 E5/1 D5/1 D5/1 E5/1 D5/2 G5/2 '+
+  'E5/1 E5/1 E5/2 E5/1 E5/1 E5/2 E5/1 G5/1 C5/1.5 D5/0.5 E5/4 F5/1 F5/1 F5/1.5 F5/0.5 F5/1 E5/1 E5/1 E5/0.5 E5/0.5 G5/1 G5/1 F5/1 D5/1 C5/4'),
+ ac:acordes('C C C C F C D7 G C C C C F C G7 C')};
+S.deck={nome:'Deck the Halls',bpm:120,bar:4,inst:'sino',sinos:1,
+ mel:seq('G5/1.5 F5/0.5 E5/1 D5/1 C5/1 D5/1 E5/1 C5/1 D5/0.5 E5/0.5 F5/0.5 D5/0.5 E5/1.5 D5/0.5 C5/1 B4/1 C5/2 '+
+  'G5/1.5 F5/0.5 E5/1 D5/1 C5/1 D5/1 E5/1 C5/1 D5/0.5 E5/0.5 F5/0.5 D5/0.5 E5/1.5 D5/0.5 C5/1 B4/1 C5/2 '+
+  'D5/1.5 E5/0.5 F5/1 D5/1 E5/1.5 F5/0.5 G5/1 D5/1 E5/0.5 F#5/0.5 G5/1 A5/0.5 B5/0.5 C6/1 B5/1 A5/1 G5/2 '+
+  'G5/1.5 F5/0.5 E5/1 D5/1 C5/1 D5/1 E5/1 C5/1 A5/0.5 A5/0.5 A5/0.5 A5/0.5 G5/1.5 F5/0.5 E5/1 D5/1 C5/2'),
+ ac:acordes('C C G C C C G C G D G G C C F C')};
+S.wewish={nome:'We Wish You a Merry Christmas',bpm:150,bar:3,inst:'caixinha',sinos:1,
+ mel:seq('r/2 D5/1 G5/1 G5/0.5 A5/0.5 G5/0.5 F#5/0.5 E5/1 E5/1 E5/1 A5/1 A5/0.5 B5/0.5 A5/0.5 G5/0.5 F#5/1 D5/1 D5/1 B5/1 B5/0.5 C6/0.5 B5/0.5 A5/0.5 G5/1 E5/1 D5/0.5 D5/0.5 E5/1 A5/1 F#5/1 G5/2 r/1'),
+ ac:acordes('G G C A D B C D G')};
+S.tannen={nome:'O Tannenbaum',bpm:96,bar:3,inst:'caixinha',sinos:0,
+ mel:seq('r/2 G4/1 C5/0.75 C5/0.25 C5/1.5 D5/0.5 E5/0.75 E5/0.25 E5/1.5 E5/0.5 D5/0.5 E5/0.5 F5/1 B4/1 D5/1 C5/2 '+
+  'G5/0.5 G5/0.5 E5/0.5 A5/1.5 G5/0.5 G5/0.5 F5/0.5 F5/1.5 F5/0.5 F5/0.5 D5/0.5 G5/1.5 F5/0.5 F5/0.5 E5/0.5 E5/1.5 E5/3'),
+ ac:acordes('C5 C5 C5 C5 C5 C5 C5 C5 C5 C5')};
+S.joy={nome:'Joy to the World',bpm:110,bar:4,inst:'sino',sinos:1,
+ mel:seq('C6/1 B5/0.75 A5/0.25 G5/1.5 F5/0.5 E5/1 D5/1 C5/1.5 G5/0.5 A5/1.5 A5/0.5 B5/1.5 B5/0.5 C6/3 C6/0.5 C6/0.5 B5/0.5 A5/0.5 G5/0.5 G5/0.75 F5/0.25 E5/0.5 C6/0.5 C6/0.5 B5/0.5 A5/0.5 G5/0.5 G5/0.75 F5/0.25 E5/0.5 '+
+  'E5/0.5 E5/0.5 E5/0.5 E5/0.25 F5/0.25 G5/1.5 F5/0.25 E5/0.25 D5/0.5 D5/0.5 D5/0.5 D5/0.25 E5/0.25 F5/1.5 E5/0.25 D5/0.25 C5/0.5 C6/1 A5/0.5 G5/0.75 F5/0.25 E5/0.5 F5/0.5 E5/1 D5/1 C5/3 r/1'),
+ ac:acordes('C5 C5 C5 C5 C5 C5 C5 C5 C5 C5 C5 C5 C5 C5 C5')};
+S.wenc={nome:'Good King Wenceslas',bpm:116,bar:4,inst:'caixinha',sinos:0,
+ mel:seq('G4/1 G4/1 G4/1 A4/1 G4/1 G4/1 D4/2 E4/1 D4/1 E4/1 F#4/1 G4/2 G4/2 G4/1 G4/1 G4/1 A4/1 G4/1 G4/1 D4/2 E4/1 D4/1 E4/1 F#4/1 G4/2 G4/2 '+
+  'D5/1 C5/1 B4/1 A4/1 B4/1 A4/1 G4/2 E4/1 D4/1 E4/1 F#4/1 G4/2 G4/2 D4/1 D4/1 E4/1 F#4/1 G4/1 G4/1 A4/2 D5/1 C5/1 B4/1 A4/1 G4/2 C5/2 G4/4'),
+ ac:acordes('G5'),oit:12};
+S.adeste={nome:'Adeste Fideles',bpm:92,bar:4,inst:'orgao',sinos:0,
+ mel:seq('r/3 G4/1 G4/2 D4/1 G4/1 A4/2 D4/2 B4/1 A4/1 B4/1 C5/1 B4/2 A4/1 G4/1 G4/2 F#4/1 E4/1 F#4/1 G4/1 A4/1 B4/1 F#4/2 E4/1.5 D4/0.5 D4/4 '+
+  'D5/2 C5/1 B4/1 C5/2 B4/2 A4/1 B4/1 G4/1 A4/1 F#4/1.5 E4/0.5 D4/1 G4/1 G4/1 F#4/1 G4/1 A4/1 G4/2 D4/1 B4/1 B4/1 A4/1 B4/1 C5/1 B4/2 A4/1 B4/1 C5/1 B4/1 A4/1 G4/1 F#4/2 G4/1 C5/1 B4/2 A4/1.5 G4/0.5 G4/4'),
+ ac:acordes('G5 G5 G5 G5 G5 G5 G5 G5 G5 G5 G5 G5 G5 G5 G5 G5 G5 G5'),oit:12};
+S.silent={nome:'Noite Feliz',bpm:84,bar:3,inst:'caixinha',sinos:0,
+ mel:seq('G5/1.5 A5/0.5 G5/1 E5/3 G5/1.5 A5/0.5 G5/1 E5/3 D6/2 D6/1 B5/3 C6/2 C6/1 G5/3 A5/2 A5/1 C6/1.5 B5/0.5 A5/1 G5/1.5 A5/0.5 G5/1 E5/3 A5/2 A5/1 C6/1.5 B5/0.5 A5/1 G5/1.5 A5/0.5 G5/1 E5/3 '+
+  'D6/2 D6/1 F6/1.5 D6/0.5 B5/1 C6/3 E6/3 C6/1 G5/1 E5/1 G5/1.5 F5/0.5 D5/1 C5/3 r/3'),
+ ac:acordes('C C C C G G C C F F C C F F C C G G C C C G C C')};
+// suspense
+S.godrest={nome:'God Rest Ye Merry Gentlemen (suspense)',bpm:84,bar:4,inst:'cordas',susp:1,
+ mel:seq('E4/1 E4/1 B4/1 B4/1 A4/1 G4/1 F#4/1 E4/1 D4/1 E4/1 F#4/1 G4/1 A4/1 B4/3 r/1 E4/1 E4/1 B4/1 B4/1 A4/1 G4/1 F#4/1 E4/1 D4/1 E4/1 F#4/1 G4/1 A4/1 B4/3 r/1 '+
+  'B4/1 C5/1 A4/1 B4/1 C5/1 D5/1 E5/1 B4/1 A4/1 G4/1 E4/1 F#4/1 G4/2 E4/1 G4/1 F#4/1 E4/1 D4/2 E4/1 F#4/1 G4/1 A4/1 B4/1 C5/1 B4/1 A4/1 G4/1 F#4/1 E4/4'),
+ ac:acordes('E5 E5 D5 B5 E5 E5 D5 B5 C5 G5 A5 B5 E5 C5 B5 E5 E5')};
+S.carol={nome:'Carol of the Bells (suspense)',bpm:168,bar:3,inst:'sinoEscuro',susp:2,ost:1};
+var CAROL_OST=seq('Bb4/1 A4/0.5 Bb4/0.5 G4/1'),CAROL_BAIXO=['G2','F2','Eb2','D2'],CAROL_ALTO=['D5','C5','Bb4','A4'];
+var MAPA={talking_island:'jingle',gludio:'deck',dion:'wewish',floran:'tannen',giran:'joy',heine:'wenc',oren:'jingle',aden:'adeste',goddard:'deck',rune:'wewish',schuttgart:'joy',
+ olimpiada:'wenc',arena_x1:'wenc',drop_iniciante:'tannen',drop_grade_d:'wenc',drop_grade_c:'silent',drop_grade_b:'silent',
+ drop_grade_a:'godrest',drop_grade_s:'godrest',drop_god:'godrest',catacumbas:'carol'};
+function musicaDoMapa(r){r=String(r||'');if(MAPA[r])return MAPA[r];if(r.indexOf('boss_')===0)return'carol';if(r.indexOf('salao_')===0)return'adeste';if(r.indexOf('topo_')===0)return'silent';if(r.indexOf('drop_')===0)return'silent';return'jingle'}
+// ---------- áudio ----------
+var ctx=null,mestre=null,rev=null,revG=null,seco=null,ruido=null,atual=null,timer=null;
+function contexto(){if(ctx)return ctx;var A=window.AudioContext||window.webkitAudioContext;if(!A)return null;try{ctx=new A()}catch(e){return null}
+ mestre=ctx.createGain();mestre.gain.value=0;var comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;mestre.connect(comp);comp.connect(ctx.destination);
+ seco=ctx.createGain();seco.gain.value=1;seco.connect(mestre);
+ rev=ctx.createConvolver();var n=Math.floor(ctx.sampleRate*2.2),b=ctx.createBuffer(2,n,ctx.sampleRate);for(var c=0;c<2;c++){var d=b.getChannelData(c);for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}rev.buffer=b;revG=ctx.createGain();revG.gain.value=.28;rev.connect(revG);revG.connect(mestre);
+ var rn=Math.floor(ctx.sampleRate*.3),rb=ctx.createBuffer(1,rn,ctx.sampleRate),rd=rb.getChannelData(0);for(i=0;i<rn;i++)rd[i]=Math.random()*2-1;ruido=rb;return ctx}
+function saida(g,r){g.connect(seco);if(r)g.connect(rev)}
+function env(g,t,a,pico,dur,rel){g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(pico,t+a);g.gain.setTargetAtTime(0.0001,t+Math.max(a,dur),rel)}
+function osc(tipo,f,t,dur,pico,a,rel,filtro,r){var o=ctx.createOscillator(),g=ctx.createGain();o.type=tipo;o.frequency.setValueAtTime(f,t);var no=o;if(filtro){var fl=ctx.createBiquadFilter();fl.type='lowpass';fl.frequency.value=filtro;o.connect(fl);no=fl}no.connect(g);env(g,t,a,pico,dur,rel);saida(g,r);o.start(t);o.stop(t+dur+rel*6+.05);return o}
+var INST={
+ sino:function(f,t,d,v){osc('sine',f,t,.02,.32*v,.004,.55,0,1);osc('sine',f*2.76,t,.01,.07*v,.002,.18,0,1);osc('sine',f*5.4,t,.01,.03*v,.002,.08,0,1);osc('triangle',f,t,d*.8,.08*v,.01,.15,2400,1)},
+ caixinha:function(f,t,d,v){osc('triangle',f,t,.02,.3*v,.003,.35,0,1);osc('sine',f*2,t,.01,.08*v,.002,.12,0,1);osc('sine',f*4.2,t,.01,.025*v,.001,.05,0,1)},
+ orgao:function(f,t,d,v){osc('sine',f,t,d*.9,.16*v,.04,.18,0,1);osc('sine',f*2,t,d*.9,.08*v,.04,.18,0,1);osc('triangle',f*3,t,d*.9,.03*v,.05,.15,3000,1)},
+ cordas:function(f,t,d,v){var o=osc('sawtooth',f,t,d*.95,.11*v,.09,.3,1300,1),o2=osc('sawtooth',f*1.004,t,d*.95,.08*v,.11,.3,1100,1);var l=ctx.createOscillator(),lg=ctx.createGain();l.frequency.value=5.2;lg.gain.value=f*.006;l.connect(lg);lg.connect(o.frequency);lg.connect(o2.frequency);l.start(t);l.stop(t+d+2)},
+ sinoEscuro:function(f,t,d,v){osc('sine',f,t,.02,.28*v,.003,.7,0,1);osc('sine',f*2.4,t,.01,.08*v,.002,.25,0,1);osc('sine',f*3.9,t,.01,.04*v,.002,.12,0,1)}
+};
+function baixo(f,t,d,v,susp){osc(susp?'sawtooth':'triangle',f,t,d*.7,(susp?.13:.18)*v,.01,susp?.25:.12,susp?380:900,0)}
+function pad(ms,t,d,v,susp){ms.forEach(function(m){osc(susp?'sawtooth':'triangle',hz(m),t,d*.98,(susp?.035:.03)*v,susp?.4:.2,.5,susp?700:1500,1)})}
+function sinoTreno(t,v){var s=ctx.createBufferSource();s.buffer=ruido;var hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=7000;var g=ctx.createGain();env(g,t,.003,.07*v,.02,.04);s.connect(hp);hp.connect(g);saida(g,1);s.start(t);s.stop(t+.25)}
+function tambor(t,v,forte){var o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(forte?90:70,t);o.frequency.exponentialRampToValueAtTime(38,t+.35);env(g,t,.005,(forte?.5:.32)*v,.05,.18);o.connect(g);saida(g,1);o.start(t);o.stop(t+1.2);
+ var s=ctx.createBufferSource();s.buffer=ruido;var lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;var g2=ctx.createGain();env(g2,t,.002,.12*v,.01,.05);s.connect(lp);lp.connect(g2);saida(g2,1);s.start(t);s.stop(t+.3)}
+function drone(t,d,m,v){osc('sawtooth',hz(m),t,d,.05*v,1.2,1.5,260,1);osc('sine',hz(m-12),t,d,.07*v,1.2,1.5,0,0)}
+// ---------- sequenciador ----------
+function montar(s){if(s.ev)return s.ev;var ev=[],t=0,bar=s.bar,ox=s.oit||0;
+ s.mel.forEach(function(n){if(n[0])ev.push({t:t,k:'n',m:n[0]+ox,d:n[1]});t+=n[1]});
+ var nComp=Math.ceil(t/bar);s.loop=(nComp+1)*bar;var ac=s.ac||[];
+ for(var c=0;c<=nComp;c++)ev.push({t:c*bar,k:'c',A:ac.length?ac[c<nComp?c%ac.length:0]:null,fim:c===nComp});
+ ev.sort(function(x,y){return x.t-y.t});s.ev=ev;return ev}
+function novoTocador(id){var s=S[id];if(!s)return null;var P={id:id,s:s,bt:60/s.bpm,t0:ctx.currentTime+.15,i:0,volta:0,compasso:0,proxComp:0};if(!s.ost)montar(s);return P}
+function tocarComp(s,A,t,bt,fim){var bar=s.bar,b;
+ if(A){var r=A.r,fifth=r+7;for(b=0;b<bar;b++){if(s.susp){if(b===0||b===2)baixo(hz(r-12),t+b*bt,bt*2,1,1)}else baixo(hz((b%2===0?r:fifth)-12),t+b*bt,bt,.9,0)}
+  pad(A.q.map(function(q){return r+q+12}),t,bar*bt,fim?.6:1,s.susp)}
+ if(s.sinos&&!fim)for(b=0;b<bar*2;b++)sinoTreno(t+b*bt/2,b%2?.6:1);
+ if(s.susp){tambor(t,.9,true);if(bar===4)tambor(t+2*bt,.5,false)}}
+function agenda(P,ate){var s=P.s,bt=P.bt;
+ if(s.ost){// Carol of the Bells: ostinato + baixo descendo + linha alta + tambor
+  while(P.t0+P.proxComp*bt<ate){var c=P.compasso,t=P.t0+P.proxComp*bt,sec=Math.floor(c/8)%4,ib=c%4;
+   var tt=t;CAROL_OST.forEach(function(n){INST.sinoEscuro(hz(n[0]+(sec===3?12:0)),tt,n[1]*bt,sec===0?.7:1);tt+=n[1]*bt});
+   if(sec>=1)baixo(hz(midi(CAROL_BAIXO[ib])),t,3*bt,1,1);
+   if(sec>=1&&ib===0)drone(t,12*bt,midi('G2'),.9);
+   if(sec>=2)INST.cordas(hz(midi(CAROL_ALTO[ib])),t,3*bt,.8);
+   tambor(t,1,sec>=2);if(sec>=2)tambor(t+2*bt,.6,false);
+   P.compasso++;P.proxComp+=3}
+  return}
+ var ev=s.ev;
+ while(true){var e=ev[P.i],t=P.t0+(P.volta*s.loop+e.t)*bt;if(t>=ate)break;
+  if(e.k==='n')(INST[s.inst]||INST.sino)(hz(e.m),t,e.d*bt,1);else tocarComp(s,e.A,t,bt,e.fim);
+  P.i++;if(P.i>=ev.length){P.i=0;P.volta++}}}
+function alvoVolume(){return natal()&&ligada()&&!document.hidden?volJogo()*volMus()*.55:0}
+var desejada=null,trocaEm=0;
+function regiaoAtual(){try{var J=window.__jogo&&window.__jogo.jogo;if(!J)return null;var st=document.body&&document.body.dataset.state;if(st&&st!=='playing'&&st!=='gameover')return null;return J.regiao||null}catch(e){return null}}
+function tique(){
+ var vol=alvoVolume(),r=regiaoAtual(),id=(vol>0&&r)?musicaDoMapa(r):null;
+ if(!ctx){if(!id)return;if(!contexto())return}
+ if(ctx.state==='suspended'){ctx.resume().catch(function(){});}
+ var agora=ctx.currentTime;
+ if(id!==desejada){desejada=id;trocaEm=agora;mestre.gain.setTargetAtTime(0.0001,agora,.35)}
+ if(atual&&atual.id!==desejada&&agora-trocaEm>1.2)atual=null;
+ if(!atual&&desejada&&(agora-trocaEm>1.2||trocaEm===0)){atual=novoTocador(desejada)}
+ if(atual&&atual.id===desejada){mestre.gain.setTargetAtTime(vol,agora,.6);agenda(atual,agora+.5)}
+}
+function iniciar(){if(timer)return;timer=setInterval(tique,120)}
+function destravar(){if(!natal())return;if(contexto()&&ctx.state==='suspended')ctx.resume().catch(function(){})}
+['pointerdown','touchstart','keydown','click'].forEach(function(ev){window.addEventListener(ev,destravar,{passive:true})});
+document.addEventListener('visibilitychange',function(){if(ctx&&mestre)mestre.gain.setTargetAtTime(document.hidden?0.0001:alvoVolume(),ctx.currentTime,.1)});
+iniciar();
+// ---------- liga/desliga em Gráficos & Controles ----------
+window.L2XmusicaNatalToggle=function(){lsSet(KEY_ON,ligada()?'0':'1');destravar();var b=document.getElementById('l2xMusNatBt');if(b)b.textContent=ligada()?'Desligar música':'Ligar música'};
+window.L2XmusicaNatalVol=function(v){lsSet(KEY_VOL,String(Math.max(0,Math.min(1,v/100))));destravar()};
+window.L2XmusicaNatalAgora=function(){var r=regiaoAtual();return r?(S[musicaDoMapa(r)]||{}).nome:null};
+window.L2XmusicaNatalTeste=function(id,seg){var sr=44100,velho=[ctx,mestre,rev,revG,seco,ruido];ctx=null;var A=window.AudioContext;window.AudioContext=function(){return new OfflineAudioContext(2,Math.ceil(sr*seg),sr)};var oc=contexto();window.AudioContext=A;mestre.gain.value=.5;var P=novoTocador(id);P.t0=.05;agenda(P,seg);var pr=oc.startRendering();ctx=velho[0];mestre=velho[1];rev=velho[2];revG=velho[3];seco=velho[4];ruido=velho[5];return pr.then(function(buf){var L=buf.getChannelData(0),R=buf.getChannelData(1),n=L.length,o=new Int16Array(n*2);for(var i=0;i<n;i++){o[2*i]=Math.max(-1,Math.min(1,L[i]))*32767;o[2*i+1]=Math.max(-1,Math.min(1,R[i]))*32767}var u=new Uint8Array(o.buffer),s='';for(i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)})};
+window.L2XmusicaNatalMapa=musicaDoMapa;window.L2XmusicaNatalCancoes=S;
+var antBg=window.L2XbgBloco;
+window.L2XbgBloco=function(){var h='';try{h=antBg?antBg.apply(this,arguments):''}catch(e){h=''}if(!natal())return h;
+ var tocando=window.L2XmusicaNatalAgora();
+ return h+'<div class="l2CfgBloco"><h5>\uD83C\uDF84 M\u00FAsica de Natal</h5><p class="nota">Cada mapa tem sua m\u00FAsica natalina; nas \u00E1reas fortes e nos bosses ela fica em suspense.'+(tocando?' Tocando agora: <b>'+tocando+'</b>.':'')+' Segue o volume e o "Silenciar" do jogo.</p>'+
+  '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="l2xMusNatBt" type="button" class="botao sec mini" onclick="L2XmusicaNatalToggle()">'+(ligada()?'Desligar m\u00FAsica':'Ligar m\u00FAsica')+'</button>'+
+  '<input type="range" min="0" max="100" value="'+Math.round(volMus()*100)+'" aria-label="Volume da m\u00FAsica de Natal" oninput="L2XmusicaNatalVol(+this.value)" style="flex:1;min-width:120px"></div></div>'};
+})();
+/*</L2X_MUSICA_NATAL>*/
+</script>
 </body>
 </html>
 
