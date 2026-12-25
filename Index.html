@@ -4,7 +4,7 @@
     <!-- L2X (c) 2026 Elias. Todos os direitos reservados. Copia proibida. -->
     <script>/* ---- L2X · escudo comprado/dropado: so aparece na mao quando equipado com arma de uma mao ---- */
 window.L2X_UMAMAO_C={espada:1,adaga:1,rapieira:1,machado:1,martelo:1};window.L2XcomEscudo=function(m,a){if(m==="espada_escudo")return true;return!!(a&&a.escudoId&&L2X_UMAMAO_C[m])};window.L2XescGrade=function(id){var g=String(id||"").replace(/^escudo_/,"").split("+")[0].toUpperCase();return/^(NG|D|C|B|A|S)$/.test(g)?g:"NG"};</script>
-<script>const VERSAO_CLIENTE='049f4acc665b';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
+<script>const VERSAO_CLIENTE='9914816248b8';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
     <script>(function(){try{
 /* Carregador do APK: se o aparelho já baixou uma versão mais nova do servidor, roda ela (mesmos saves). */
 if(window.__L2X_FILHO__||location.protocol.indexOf('http')===0||(location.protocol==='file:'&&!window.cordova))return;
@@ -9173,12 +9173,12 @@ css.textContent=
 '#alvoJanela{padding-right:62px}'+
 '#alvoEngr{position:absolute;top:3px;right:33px;width:26px;height:26px;border:2px solid #1a1311;border-radius:7px;background:linear-gradient(#5a4330,#3a2a1e);color:#ffe9b0;font-size:14px;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}'+
 '#alvoEngr.oculto{display:none}#alvoJanela.l2xAcoes #alvoEngr{background:linear-gradient(#f0c860,#b8862a);color:#2a1a08}'+
-'#barraSkills2{position:fixed!important;bottom:auto!important;transform:none!important;margin:0!important;z-index:31}'+
+'#barraSkills2{position:absolute!important;right:auto!important;bottom:auto!important;transform:none!important;margin:0!important}'+
 '#barraSkills2.oculto2{display:none!important}'+
 '#barraSkills2 button.acao2{background:radial-gradient(circle at 35% 30%,#6a5a3a,#2a2014)}'+
 '#barraSkills2 button.acao2 .sk-ico{font-size:clamp(16px,3.2vh,22px);line-height:1}'+
 '#barraSkills2 button .sk-key{opacity:.85}'+
-'#l2xFerrBt{position:fixed;z-index:32;width:34px;height:34px;border-radius:10px;border:2.5px solid #1a1311;background:linear-gradient(#5a4330,#2a1e14);color:#ffe9b0;font-size:18px;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 3px 0 #1a1311}'+
+'#l2xFerrBt{position:absolute;width:34px;height:34px;border-radius:10px;border:2.5px solid #1a1311;background:linear-gradient(#5a4330,#2a1e14);color:#ffe9b0;font-size:18px;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 3px 0 #1a1311}'+
 '#l2xFerrBt.oculto{display:none}'+
 '#l2xFerrJan,#l2xEscolha{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}'+
 '#l2xFerrJan.oculto,#l2xEscolha.oculto{display:none}'+
@@ -9226,10 +9226,12 @@ function desenhar(){var b=J(),d=b&&b.dados,b1=$('barraSkills');if(!d||!b1)return
    bt.addEventListener('contextmenu',function(e){e.preventDefault()});
    bar.appendChild(bt)})(T)}}
  posicionar()}
-function posicionar(){var b1=$('barraSkills');if(!bar||!b1)return;var r=b1.getBoundingClientRect(),vis=r.width>0&&r.height>0&&getComputedStyle(b1).display!=='none'&&getComputedStyle(b1).visibility!=='hidden';
+function noMesmoLugar(b1){var pai=b1.parentNode;if(!pai)return;if(bar.parentNode!==pai)pai.insertBefore(bar,b1);if(ferr&&ferr.parentNode!==pai)pai.insertBefore(ferr,b1);var z=getComputedStyle(b1).zIndex;bar.style.zIndex=z;if(ferr)ferr.style.zIndex=z}
+function posicionar(){var b1=$('barraSkills');if(!bar||!b1)return;noMesmoLugar(b1);var r=b1.getBoundingClientRect(),vis=r.width>0&&r.height>0&&getComputedStyle(b1).display!=='none'&&getComputedStyle(b1).visibility!=='hidden';
  bar.classList.toggle('oculto2',!vis||!mostrar2());ferr&&ferr.classList.toggle('oculto',!vis);if(!vis)return;
- var h=bar.offsetHeight||r.height;if(mostrar2()){bar.style.left=Math.round(r.left)+'px';bar.style.top=Math.round(r.top-h-6)+'px';bar.style.width=Math.round(r.width)+'px';bar.style.boxSizing='border-box';bar.style.justifyContent=getComputedStyle(b1).justifyContent}
- if(ferr){var topo=mostrar2()?r.top-h-6:r.top;ferr.style.left=Math.round(r.left-40)+'px';ferr.style.top=Math.round(topo+(mostrar2()?(h-34)/2:(r.height-34)/2))+'px';if(r.left<44){ferr.style.left=Math.round(r.right+6)+'px'}}}
+ var op=bar.offsetParent||document.body,rp=op.getBoundingClientRect(),ox=rp.left-op.scrollLeft+(op.clientLeft||0),oy=rp.top-op.scrollTop+(op.clientTop||0);
+ var h=bar.offsetHeight||r.height;if(mostrar2()){bar.style.left=Math.round(r.left-ox)+'px';bar.style.top=Math.round(r.top-h-6-oy)+'px';bar.style.width=Math.round(r.width)+'px';bar.style.boxSizing='border-box';bar.style.justifyContent=getComputedStyle(b1).justifyContent}
+ if(ferr){var topo=mostrar2()?r.top-h-6:r.top;ferr.style.left=Math.round(r.left-40-ox)+'px';ferr.style.top=Math.round(topo+(mostrar2()?(h-34)/2:(r.height-34)/2)-oy)+'px';if(r.left<44){ferr.style.left=Math.round(r.right+6-ox)+'px'}}}
 function recargas(){if(!bar||bar.classList.contains('oculto2'))return;var b=J(),st=b&&b.st,de=window.L2Xde;if(!st||!de)return;var agora=window.L2Xd?L2Xd():0,ei=window.L2Xei||{},mp=st.mp;
  for(var i=0;i<bar.children.length;i++){var B=bar.children[i],id=B.dataset.id;if(!id)continue;var sk=de.SKILLS_GOD_POR_ID[id];if(!sk)continue;var cus=Number(B.dataset.mp||0);mp!=null&&B.classList.toggle('sem-mp',mp<cus);
   var r=Math.max(st.recargas&&st.recargas[id]||0,Math.max(0,(ei[id]||0)-agora)),el=B.querySelector('i');if(el){var tot=Math.max(.5,sk.mec.recargaSeg),h=r>.05?Math.min(100,r/tot*100).toFixed(1)+'%':'0%';if(el.style.height!==h)el.style.height=h;var tx=r>=1?String(Math.ceil(r)):r>.05?r.toFixed(1):'';if(el.textContent!==tx)el.textContent=tx}}}
