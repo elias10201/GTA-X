@@ -4,7 +4,7 @@
     <!-- L2X (c) 2026 Elias. Todos os direitos reservados. Copia proibida. -->
     <script>/* ---- L2X · escudo comprado/dropado: so aparece na mao quando equipado com arma de uma mao ---- */
 window.L2X_UMAMAO_C={espada:1,adaga:1,rapieira:1,machado:1,martelo:1};window.L2XcomEscudo=function(m,a){if(m==="espada_escudo")return true;return!!(a&&a.escudoId&&L2X_UMAMAO_C[m])};window.L2XescGrade=function(id){var g=String(id||"").replace(/^escudo_/,"").split("+")[0].toUpperCase();return/^(NG|D|C|B|A|S)$/.test(g)?g:"NG"};</script>
-<script>const VERSAO_CLIENTE='510595c781f5';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
+<script>const VERSAO_CLIENTE='0fbbca12d79e';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
     <script>(function(){try{
 /* Carregador do APK: se o aparelho já baixou uma versão mais nova do servidor, roda ela (mesmos saves). */
 if(window.__L2X_FILHO__||location.protocol.indexOf('http')===0||(location.protocol==='file:'&&!window.cordova))return;
@@ -11982,7 +11982,21 @@ function rocha(e,x,y,r,t,i){var fl=Math.sin(t*.8+i)*6;y+=fl;e.fillStyle='rgba(0,
 function piso(e,px,py,tipo){var x=px*T,y=py*T,v=hs(px,py);e.fillStyle=tipo==='ponte'?(v<.5?'#3a3046':'#342a40'):['#3d3349','#383044','#41374e','#352d40'][Math.floor(v*4)];e.fillRect(x,y,T,T);
  e.strokeStyle='rgba(10,5,15,.55)';e.lineWidth=1.5;if(tipo==='ponte'){e.strokeRect(x+1,y+1,T-2,T-2)}else{e.strokeRect(x+1,y+1,T/2-1,T/2-1);e.strokeRect(x+T/2,y+1,T/2-1,T/2-1);e.strokeRect(x+1,y+T/2,T-2,T/2-1)}
  e.fillStyle='rgba(255,255,255,.04)';e.fillRect(x+2,y+2,T-4,3)}
+var ISOC=1.25;
+function paredeIso(e,a,x,y,alt,px,py,leste){var prof=a.id==='ponte'?0:60+hs(px,9)*90;e.save();
+ if(leste)e.transform(0,1,ISOC,ISOC,x,0);else e.transform(1,0,ISOC,ISOC,-ISOC*y,y-ISOC*y);
+ var u=leste?py*T:x,v=leste?0:y;
+ e.fillStyle=leste?'#1a1324':'#231a2e';e.fillRect(u,v,T,alt);e.fillStyle=leste?'#221a2c':'#2c2238';e.fillRect(u,v,T,5);e.strokeStyle='#0b0610';e.lineWidth=1.5;e.strokeRect(u,v,T,alt);
+ if(prof){e.fillStyle=leste?'#110b17':'#16101e';e.beginPath();e.moveTo(u,v+alt);e.lineTo(u+T,v+alt);e.lineTo(u+T*.5+(hs(px,1)-.5)*10,v+alt+prof);e.closePath();e.fill();
+  if(hs(px,py+(leste?7:0))<.12){e.fillStyle='rgba(180,90,255,.7)';e.fillRect(u+T*.4,v+alt,4,prof*.9)}}
+ e.restore()}
 function plataformasR(e,t,x0,y0,x1,y1){
+ if(window.L2X_ISO){x0=Math.max(0,x0-9);y0=Math.max(0,y0-4);
+  for(var qy=y0;qy<y1;qy++)for(var qx=x0;qx<x1;qx++){var a0=dentro(qx,qy);if(!a0)continue;var al=a0.id==='ponte'?16:30;
+   if(!dentro(qx,qy+1))paredeIso(e,a0,qx*T,(qy+1)*T,al,qx,qy,false);
+   if(!dentro(qx+1,qy))paredeIso(e,a0,(qx+1)*T,qy*T,al,qx,qy,true)}
+  for(var qy2=y0;qy2<y1;qy2++)for(var qx2=x0;qx2<x1;qx2++){var b0=dentro(qx2,qy2);if(b0)piso(e,qx2,qy2,b0.id)}
+  return}
  // paredes de pedra (lado sul) e penhasco por baixo
  for(var py=y0;py<y1;py++)for(var px=x0;px<x1;px++){var a=dentro(px,py);if(!a)continue;if(dentro(px,py+1))continue;
   var x=px*T,y=(py+1)*T,alt=a.id==='ponte'?16:30;e.fillStyle='#231a2e';e.fillRect(x,y,T,alt);e.fillStyle='#2c2238';e.fillRect(x,y,T,5);e.strokeStyle='#0b0610';e.lineWidth=1.5;e.strokeRect(x,y,T,alt);
@@ -12035,15 +12049,15 @@ function castelo(e,x,y,t){// muralha com torres e portao de rosto de demonio (fu
 
 /* objetos com caixa (x0,y0,x1,y1 em px) para s\u00F3 desenhar no peda\u00E7o que cruza */
 var OBJ=null;
-function objetos(){if(OBJ)return OBJ;var O=[],t=0;function add(bx,f){O.push({b:bx,f:f})}
- add([6*T-110,40*T-240,6*T+110,40*T+40],function(e){portal(e,6.5*T,40*T+26,t)});
- [[3,40],[10,40],[3,48],[10,48],[14,38],[27,38],[14,51],[27,51],[37,34],[53,34],[37,48],[53,48],[56,16],[74,16],[56,30],[74,30],[84,6],[106,6],[84,20],[106,20],[90,20],[100,20]].forEach(function(p,i){var x=p[0]*T+16,y=p[1]*T+16;add([x-40,y-80,x+40,y+20],function(e){braseiro(e,x,y,t,i)})});
- [[45,41],[41,37],[49,37]].forEach(function(p){add([p[0]*T-40,p[1]*T-130,p[0]*T+40,p[1]*T+20],function(e){obelisco(e,p[0]*T,p[1]*T,false,t)})});
- add([65.5*T-40,23*T-140,65.5*T+40,23*T+20],function(e){obelisco(e,65.5*T,23*T,true,t)});
- add([95*T-440,4*T-380,95*T+440,4*T+20],function(e){castelo(e,95*T,4*T+8,t)});
+function objetos(){if(OBJ)return OBJ;var O=[],t=0;function add(bx,f,k,fx,fy){O.push({b:bx,f:f,k:k,fx:fx,fy:fy})}
+ add([6*T-110,40*T-240,6*T+110,40*T+40],function(e){portal(e,6.5*T,40*T+26,t)},'portal',6.5*T,40*T+26);
+ [[3,40],[10,40],[3,48],[10,48],[14,38],[27,38],[14,51],[27,51],[37,34],[53,34],[37,48],[53,48],[56,16],[74,16],[56,30],[74,30],[84,6],[106,6],[84,20],[106,20],[90,20],[100,20]].forEach(function(p,i){var x=p[0]*T+16,y=p[1]*T+16;add([x-40,y-80,x+40,y+20],function(e){braseiro(e,x,y,t,i)},'braseiro',x,y)});
+ [[45,41],[41,37],[49,37]].forEach(function(p){add([p[0]*T-40,p[1]*T-130,p[0]*T+40,p[1]*T+20],function(e){obelisco(e,p[0]*T,p[1]*T,false,t)},'obelisco',p[0]*T,p[1]*T)});
+ add([65.5*T-40,23*T-140,65.5*T+40,23*T+20],function(e){obelisco(e,65.5*T,23*T,true,t)},'cristal',65.5*T,23*T);
+ add([95*T-440,4*T-380,95*T+440,4*T+20],function(e){castelo(e,95*T,4*T+8,t)},'castelo',95*T,4*T+8);
  [[45,41,7,1],[95,13.5,8,1.3],[65.5,23,4,.8]].forEach(function(c){add([c[0]*T-c[2]*T-12,c[1]*T-c[2]*T*.7,c[0]*T+c[2]*T+12,c[1]*T+c[2]*T*.7],function(e){circulo(e,c[0]*T,c[1]*T,c[2]*T,0,c[3])})});
- [[13,38,15],[55,15,21],[81,3,6],[103,3,6],[28,43,9],[47,24,8],[76,19,5],[2,40,9]].forEach(function(g){add([g[0]*T-8,g[1]*T-24,g[0]*T+g[2]*T+8,g[1]*T+4],function(e){grade(e,g[0]*T,g[1]*T,g[2]*T)})});
- [[16,52],[24,52],[31,47],[58,31],[66,31],[73,31],[78,23],[86,27],[96,27],[104,27],[40,50],[50,50],[4,49],[9,49]].forEach(function(p){var x=p[0]*T+16,y=p[1]*T+4;add([x-14,y-6,x+14,y+54],function(e){estandarte(e,x,y,t)})});
+ [[13,38,15],[55,15,21],[81,3,6],[103,3,6],[28,43,9],[47,24,8],[76,19,5],[2,40,9]].forEach(function(g){add([g[0]*T-8,g[1]*T-24,g[0]*T+g[2]*T+8,g[1]*T+4],function(e){grade(e,g[0]*T,g[1]*T,g[2]*T)},'grade',g[0]*T,g[1]*T)});
+ [[16,52],[24,52],[31,47],[58,31],[66,31],[73,31],[78,23],[86,27],[96,27],[104,27],[40,50],[50,50],[4,49],[9,49]].forEach(function(p){var x=p[0]*T+16,y=p[1]*T+4;add([x-14,y-6,x+14,y+54],function(e){estandarte(e,x,y,t)},'estandarte',x,p[1]*T)});
  [[13,40,8,20,40],[28,52,36,58,30],[76,30,88,44,60],[108,12,113,30,40],[55,16,48,4,40],[82,4,70,-4,30]].forEach(function(c){add([Math.min(c[0],c[2])*T-20,Math.min(c[1],c[3])*T-20,Math.max(c[0],c[2])*T+20,Math.max(c[1],c[3])*T+c[4]+20],function(e){corrente(e,c[0]*T,c[1]*T,c[2]*T,c[3]*T,c[4])})});
  return OBJ=O}
 /* abismo: degrad\u00EA + brilhos + rios de lava, em coordenadas do mundo */
@@ -12061,9 +12075,17 @@ window.L2XtemploChunk=function(R,n,cx,cy,Ti,F){var x0=cx*Ti*F,y0=cy*Ti*F,x1=x0+T
  O.forEach(function(o){if(o.f.toString().indexOf('corrente(')<0)return;var b=o.b;if(b[2]<x0||b[0]>x1||b[3]<y0||b[1]>y1)return;try{o.f(n)}catch(e){}});
  var tx0=Math.max(0,Math.floor(x0/T)-1),ty0=Math.max(0,Math.floor(y0/T)-6),tx1=Math.min(W,Math.ceil(x1/T)+1),ty1=Math.min(H,Math.ceil(y1/T)+1);
  plataformasR(n,0,tx0,ty0,tx1,ty1);
- O.forEach(function(o){if(o.f.toString().indexOf('corrente(')>=0)return;var b=o.b;if(b[2]<x0||b[0]>x1||b[3]<y0||b[1]>y1)return;try{o.f(n)}catch(e){}});
+ var ISO=!!window.L2X_ISO;
+ O.forEach(function(o){if(o.f.toString().indexOf('corrente(')>=0)return;
+  if(ISO&&ALTOS[o.k])return;
+  if(ISO&&(o.k==='grade'||o.k==='estandarte')){var y0b=o.fy,bx=[o.b[0]-60,o.b[1]-60,o.b[2]+90,o.b[3]+90];if(bx[2]<x0||bx[0]>x1||bx[3]<y0||bx[1]>y1)return;n.save();n.transform(1,0,ISOC,ISOC,-ISOC*y0b,y0b-ISOC*y0b);try{o.f(n)}catch(e){}n.restore();return}
+  var b=o.b;if(b[2]<x0||b[0]>x1||b[3]<y0||b[1]>y1)return;try{o.f(n)}catch(e){}});
  n.restore();return true};
 window.L2XtemploDentro=dentro;
+var ALTOS={portal:1,braseiro:1,obelisco:1,cristal:1,castelo:1};
+/* 2.5D: objetos altos desenhados de p\u00E9 (o L2X360 ordena pela profundidade) */
+window.L2XtemploAltos=function(){return objetos().filter(function(o){return ALTOS[o.k]})};
+window.L2XtemploDesenha=function(e,o,t){if(o.k==='portal')portal(e,o.fx,o.fy,t);else if(o.k==='braseiro')braseiro(e,o.fx,o.fy,t,Math.round(o.fx/7));else if(o.k==='obelisco')obelisco(e,o.fx,o.fy,false,t);else if(o.k==='cristal')obelisco(e,o.fx,o.fy,true,t);else if(o.k==='castelo')castelo(e,o.fx,o.fy,t)};
 })();
 /*</L2X_TEMPLO_CLI>*/
 
