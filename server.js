@@ -120,9 +120,9 @@ app.get(['/painel', '/painel.html'], (_req, res) => {
   res.type('html').sendFile(file);
 });
 app.use('/data', (_req, res) => res.status(404).send('Not found'));
-// ---- L2X 360° FECHADO: com FECHAR_360 diferente de 0 (padrão), o 360 mostra só a tela de encerrado.
-// Para reabrir: crie a variável FECHAR_360=0 no Coolify e faça Redeploy (os apps 360 voltam sozinhos).
-const FECHAR_360 = String(process.env.FECHAR_360 == null ? '1' : process.env.FECHAR_360).trim() !== '0';
+// ---- L2X 360° (versão 2.5D): ABERTO por padrão. Mesmo mundo e mesmas contas do /god.
+// Para fechar de novo: crie a variável FECHAR_360=1 no Coolify e faça Redeploy (mostra a tela de encerrado).
+const FECHAR_360 = String(process.env.FECHAR_360 == null ? '0' : process.env.FECHAR_360).trim() === '1';
 function baseServidor(req) { return REDIRECIONAR_PARA || ('https://' + req.get('host')); }
 function paginaFechado360(req) {
   const base = baseServidor(req);
@@ -169,7 +169,7 @@ if (FECHAR_360) {
     }
     next();
   });
-  console.log('L2X 360° FECHADO: /god360 mostra a tela de encerrado (para reabrir: FECHAR_360=0).');
+  console.log('L2X 360° FECHADO: /god360 mostra a tela de encerrado (para reabrir: apague FECHAR_360 ou use FECHAR_360=0).');
 }
 app.use(express.static(__dirname));
 if (fs.existsSync(path.join(__dirname, 'public'))) app.use(express.static(path.join(__dirname, 'public')));
