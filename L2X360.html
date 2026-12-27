@@ -4,7 +4,7 @@
     <!-- L2X (c) 2026 Elias. Todos os direitos reservados. Copia proibida. -->
     <script>/* ---- L2X · escudo comprado/dropado: so aparece na mao quando equipado com arma de uma mao ---- */
 window.L2X_UMAMAO_C={espada:1,adaga:1,rapieira:1,machado:1,martelo:1};window.L2XcomEscudo=function(m,a){if(m==="espada_escudo")return true;return!!(a&&a.escudoId&&L2X_UMAMAO_C[m])};window.L2XescGrade=function(id){var g=String(id||"").replace(/^escudo_/,"").split("+")[0].toUpperCase();return/^(NG|D|C|B|A|S)$/.test(g)?g:"NG"};</script>
-<script>const VERSAO_CLIENTE='441c8d3f1dce';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
+<script>const VERSAO_CLIENTE='87a8f04de972';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
     <script>(function(){try{
 /* Carregador do APK: se o aparelho já baixou uma versão mais nova do servidor, roda ela (mesmos saves). */
 if(window.__L2X_FILHO__||location.protocol.indexOf('http')===0||(location.protocol==='file:'&&!window.cordova))return;
@@ -7615,7 +7615,7 @@ window.L2Xescudo=function(e,a,t,o,i,n){var G=gradeDe(n);if(!G)return false;e.sav
 /* L2X · tela personalizável: mover itens do HUD, ligar/desligar analógico, tamanho dos botões */
 (function(){
 var KEY='l2x_hud_v1';
-var ITENS=[['painelEu','Seu status'],['topoControlesDir','Botões do topo'],['cantoDir','Mapa'],['btnChat','Botão do chat'],['joy','Analógico'],['btnPocao','Poção HP'],['btnPocaoMp','Poção MP'],['btnPocaoCp','Poção CP'],['btnAtaque','Ataque'],['alvoJanela','Alvo'],['partyHud','Grupo'],['buffHud','Buffs'],['missaoHud','Missão'],['euStatus','Efeitos'],['euServitor','Invocação'],['barraConjuracao','Conjuração'],['btnPvp','Botão PvP']];
+var ITENS=[['painelEu','Seu status'],['topoControlesDir','Botões do topo'],['cantoDir','Mapa'],['btnChat','Botão do chat'],['joy','Analógico'],['btnPocao','Poção HP'],['btnPocaoMp','Poção MP'],['btnPocaoCp','Poção CP'],['btnAtaque','Ataque'],['alvoJanela','Alvo'],['partyHud','Grupo'],['buffHud','Buffs'],['missaoHud','Missão'],['euStatus','Efeitos'],['euServitor','Invocação'],['barraConjuracao','Conjuração'],['btnPvp','Botão PvP'],['barraSkills2','2ª barra de habilidades'],['l2xFerrBt','Engrenagem da 2ª barra']];
 var BOTOES=[];
 var est={pos:{},tamPos:{},joy:true,tam:0};
 try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object'){est.pos=s.pos||{};est.tamPos=s.tamPos||{};est.joy=s.joy!==false;est.tam=0}}catch(e){}
@@ -7657,7 +7657,7 @@ css.textContent='body.l2xSemJoy #joy{display:none!important}'+
 '#l2xEdit{position:fixed;inset:0;z-index:99999;background:rgba(10,6,4,.35);touch-action:none;font-family:inherit}'+
 '#l2xEdit .l2xBx{position:absolute;border:2px dashed #ffd966;background:rgba(255,217,102,.12);border-radius:8px;box-sizing:border-box;touch-action:none}'+
 '#barraSkills{min-height:52px;min-width:180px}'+
-'#l2xEdit .l2xBx.ativo{background:rgba(255,217,102,.3);border-style:solid}'+
+'#l2xEdit .l2xBx.ativo{background:rgba(255,217,102,.3);border-style:solid}'+'#l2xEdit .l2xBarra{z-index:10!important}'+
 '#l2xEdit .l2xBx span{position:absolute;left:0;top:-18px;font:700 11px sans-serif;color:#1a1311;background:#ffd966;border-radius:4px;padding:1px 5px;white-space:nowrap}'+
 '#l2xEdit .l2xCtl{position:absolute;right:2px;bottom:2px;display:flex;align-items:center;gap:2px;z-index:2}'+
 '#l2xEdit .l2xCtl button{width:22px;height:22px;margin:0;padding:0;border:1px solid #1a1311;border-radius:5px;background:#e0a43c;color:#1a1311;font:900 16px/18px sans-serif}'+
@@ -10983,8 +10983,8 @@ function noMesmoLugar(b1){var pai=b1.parentNode;if(!pai)return;if(bar.parentNode
 function posicionar(){var b1=$('barraSkills');if(!bar||!b1)return;noMesmoLugar(b1);var r=b1.getBoundingClientRect(),vis=r.width>0&&r.height>0&&getComputedStyle(b1).display!=='none'&&getComputedStyle(b1).visibility!=='hidden';
  bar.classList.toggle('oculto2',!vis||!mostrar2());ferr&&ferr.classList.toggle('oculto',!vis);if(!vis)return;
  var op=bar.offsetParent||document.body,rp=op.getBoundingClientRect(),ox=rp.left-op.scrollLeft+(op.clientLeft||0),oy=rp.top-op.scrollTop+(op.clientTop||0);
- var h=bar.offsetHeight||r.height;if(mostrar2()){var PS=window.L2Xb2Pos&&L2Xb2Pos();if(PS){bar.style.left=Math.round(Math.max(0,Math.min(innerWidth-r.width,PS.x*innerWidth))-ox)+'px';bar.style.top=Math.round(Math.max(0,Math.min(innerHeight-h,PS.y*innerHeight))-oy)+'px'}else{bar.style.left=Math.round(r.left-ox)+'px';bar.style.top=Math.round(r.top-h-6-oy)+'px'}bar.style.width=Math.round(r.width)+'px';bar.style.boxSizing='border-box';bar.style.justifyContent=getComputedStyle(b1).justifyContent}
- if(window.L2Xb2Alca)try{L2Xb2Alca(bar,mostrar2())}catch(_e){}if(ferr&&mostrar2()&&window.L2Xb2Pos&&L2Xb2Pos()){var rb=bar.getBoundingClientRect();ferr.style.left=Math.round((rb.left<44?rb.right+6:rb.left-40)-ox)+'px';ferr.style.top=Math.round(rb.top+(h-34)/2-oy)+'px'}else if(ferr){var topo=mostrar2()?r.top-h-6:r.top;ferr.style.left=Math.round(r.left-40-ox)+'px';ferr.style.top=Math.round(topo+(mostrar2()?(h-34)/2:(r.height-34)/2)-oy)+'px';if(r.left<44){ferr.style.left=Math.round(r.right+6-ox)+'px'}}}
+ var h=bar.offsetHeight||r.height;if(mostrar2()){bar.style.left=Math.round(r.left-ox)+'px';bar.style.top=Math.round(r.top-h-6-oy)+'px';bar.style.width=Math.round(r.width)+'px';bar.style.boxSizing='border-box';bar.style.justifyContent=getComputedStyle(b1).justifyContent}
+ if(ferr){var topo=mostrar2()?r.top-h-6:r.top;ferr.style.left=Math.round(r.left-40-ox)+'px';ferr.style.top=Math.round(topo+(mostrar2()?(h-34)/2:(r.height-34)/2)-oy)+'px';if(r.left<44){ferr.style.left=Math.round(r.right+6-ox)+'px'}}}
 function recargas(){if(!bar||bar.classList.contains('oculto2'))return;var b=J(),st=b&&b.st,de=window.L2Xde;if(!st||!de)return;var agora=window.L2Xd?L2Xd():0,ei=window.L2Xei||{},mp=st.mp;
  for(var i=0;i<bar.children.length;i++){var B=bar.children[i],id=B.dataset.id;if(!id)continue;var sk=de.SKILLS_GOD_POR_ID[id];if(!sk)continue;var cus=Number(B.dataset.mp||0);mp!=null&&B.classList.toggle('sem-mp',mp<cus);
   var r=Math.max(st.recargas&&st.recargas[id]||0,Math.max(0,(ei[id]||0)-agora)),el=B.querySelector('i');if(el){var tot=Math.max(.5,sk.mec.recargaSeg),h=r>.05?Math.min(100,r/tot*100).toFixed(1)+'%':'0%';if(el.style.height!==h)el.style.height=h;var tx=r>=1?String(Math.ceil(r)):r>.05?r.toFixed(1):'';if(el.textContent!==tx)el.textContent=tx}}}
@@ -11008,7 +11008,7 @@ function abrirFerr(){var c=caixa('l2xFerrJan'),alvo=alvoJogador(),h='<div class=
  c.innerHTML=h;c.classList.remove('oculto');
  c.onclick=function(e){var t=e.target.closest('button');if(t){if(t.dataset.f){c.classList.add('oculto');return}if(t.dataset.a){c.classList.add('oculto');usarAcao(t.dataset.a)}}};
  var ck=$('l2xMostra2');if(ck)ck.onchange=function(){try{localStorage.setItem('l2x_barra2_mostrar',ck.checked?'1':'0')}catch(e){}posicionar()}}
-window.L2Xbarra2={pos:posicionar,ler:ler,definir:function(T,v){var a=ler();if(!a)return;v=String(v||'');if(v)for(var i=0;i<12;i++)if(a[i]===v)a[i]='';a[T]=v;salvar(a);chaveDesenho='';try{desenhar()}catch(e){}}};
+window.L2Xbarra2={ler:ler,definir:function(T,v){var a=ler();if(!a)return;v=String(v||'');if(v)for(var i=0;i<12;i++)if(a[i]===v)a[i]='';a[T]=v;salvar(a);chaveDesenho='';try{desenhar()}catch(e){}}};
 /* ---------- teclado (PC): Shift + 1…= ---------- */
 var CODES=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0','Minus','Equal'];
 window.addEventListener('keydown',function(e){if(!e.shiftKey||e.ctrlKey||e.altKey||e.metaKey)return;var t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;var i=CODES.indexOf(e.code);if(i<0||!bar||bar.classList.contains('oculto2'))return;var b=J();if(!b||!b.dados)return;e.preventDefault();usar((ler()||[])[i]||'')},true);
@@ -11308,27 +11308,6 @@ window.L2XbgBloco=function(){var h='';try{h=antBg?antBg.apply(this,arguments):''
   '<input type="range" min="0" max="100" value="'+Math.round(volMus()*100)+'" aria-label="Volume da m\u00FAsica" oninput="L2XmusicaVol(+this.value)" style="flex:1;min-width:120px"></div></div>'};
 })();
 /*</L2X_MUSICA>*/
-</script>
-<script>
-/* L2X — Barra 2 de slots móvel: arraste pela alça ✥ para qualquer lugar da tela; toque duas vezes na alça para voltar ao lugar padrão */
-(function(){
-var CH="l2x_barra2_pos";
-window.L2Xb2Pos=function(){try{var v=JSON.parse(localStorage.getItem(CH)||"null");if(v&&isFinite(v.x)&&isFinite(v.y))return v}catch(e){}return null};
-var alca=null,arr=null,ultToque=0;
-function cria(){alca=document.createElement("div");alca.id="l2xB2Alca";alca.textContent="\u2725";alca.title="Arraste para mover a Barra 2 (toque duas vezes para voltar ao lugar)";
- alca.style.cssText="position:fixed;z-index:58;width:26px;height:26px;border-radius:50%;background:rgba(18,10,26,.85);border:1.5px solid #c9a24a;color:#ffe7a0;font:bold 15px/24px sans-serif;text-align:center;touch-action:none;user-select:none;cursor:grab;display:none";
- document.body.appendChild(alca);
- alca.addEventListener("pointerdown",function(e){e.preventDefault();e.stopPropagation();var t=performance.now();if(t-ultToque<350){try{localStorage.removeItem(CH)}catch(_){}ultToque=0;re();return}ultToque=t;
-  var bar=document.getElementById("barraSkills2");if(!bar)return;var r=bar.getBoundingClientRect();arr={dx:e.clientX-r.left,dy:e.clientY-r.top,w:r.width,h:r.height};try{alca.setPointerCapture(e.pointerId)}catch(_){}});
- alca.addEventListener("pointermove",function(e){if(!arr)return;e.preventDefault();e.stopPropagation();var x=Math.max(0,Math.min(innerWidth-arr.w,e.clientX-arr.dx)),y=Math.max(0,Math.min(innerHeight-arr.h,e.clientY-arr.dy));try{localStorage.setItem(CH,JSON.stringify({x:x/innerWidth,y:y/innerHeight}))}catch(_){}re()});
- function solta(e){if(arr){e.stopPropagation();arr=null}}
- alca.addEventListener("pointerup",solta);alca.addEventListener("pointercancel",solta)}
-function re(){try{window.L2Xbarra2&&L2Xbarra2.pos&&L2Xbarra2.pos()}catch(e){}}
-window.L2Xb2Alca=function(bar,vis){if(!alca){if(!document.body)return;cria()}if(!vis||bar.classList.contains("oculto2")){alca.style.display="none";return}var r=bar.getBoundingClientRect();if(!r.width){alca.style.display="none";return}
- alca.style.display="block";var y=r.top-30;if(y<2)y=r.bottom+4;alca.style.left=Math.round(r.left+4)+"px";alca.style.top=Math.round(y)+"px"};
-setInterval(re,1500);
-})();
-
 </script>
 <script>
 /*<L2X_BELZ_KIT>*/
