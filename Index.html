@@ -4,7 +4,7 @@
     <!-- L2X (c) 2026 Elias. Todos os direitos reservados. Copia proibida. -->
     <script>/* ---- L2X · escudo comprado/dropado: so aparece na mao quando equipado com arma de uma mao ---- */
 window.L2X_UMAMAO_C={espada:1,adaga:1,rapieira:1,machado:1,martelo:1};window.L2XcomEscudo=function(m,a){if(m==="espada_escudo")return true;return!!(a&&a.escudoId&&L2X_UMAMAO_C[m])};window.L2XescGrade=function(id){var g=String(id||"").replace(/^escudo_/,"").split("+")[0].toUpperCase();return/^(NG|D|C|B|A|S)$/.test(g)?g:"NG"};</script>
-<script>const VERSAO_CLIENTE='9de5d3c34c22';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
+<script>const VERSAO_CLIENTE='3b0797740c0f';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
     <script>(function(){try{
 /* Carregador do APK: se o aparelho já baixou uma versão mais nova do servidor, roda ela (mesmos saves). */
 if(window.__L2X_FILHO__||location.protocol.indexOf('http')===0||(location.protocol==='file:'&&!window.cordova))return;
@@ -5705,7 +5705,7 @@ function L2XM_rampa(arr,f){f=Math.max(0,Math.min(.9999,f))*(arr.length-1);let i=
 function L2XM_dist(R,x,y,pred,r){let bx=Math.floor(x),by=Math.floor(y),m=9;for(let yy=by-r;yy<=by+r;yy++)for(let xx=bx-r;xx<=bx+r;xx++){if(!pred(R.tipo(xx,yy)))continue;let dx=Math.max(xx-x,0,x-xx-1),dy=Math.max(yy-y,0,y-yy-1),q=Math.sqrt(dx*dx+dy*dy);q<m&&(m=q)}return m}
 function L2XM_pedra(R){let e=R.estiloAtual?R.estiloAtual():null,b=R.mapa&&R.mapa.estilo&&un[R.mapa.estilo]?e.pedra:"#b3a998",c=L2XM_rgb(b);return(c[0]*.3+c[1]*.59+c[2]*.11)<140?Xa(b,.22):b}
 function L2XM_pedraTile(R,k){let b=L2XM_pedra(R),key=b+k,c=(L2XM._pc||(L2XM._pc={}))[key];if(c)return c;c=L2XM._pc[key]=eo(F,F);let n=c.getContext("2d"),mort=Xa(b,-.28);n.fillStyle=mort,n.fillRect(0,0,F,F);for(let r=0;r<2;r++){let y=r*16,off=r?8:0;for(let x0=-off;x0<F;x0+=16){let a=Math.max(0,x0),z=Math.min(F,x0+16),w=z-a;if(w<4)continue;let h=_t(k*7+r,x0+8,81),cc=Xa(b,-.04+h*.2);n.fillStyle=cc,n.beginPath(),n.roundRect(a+.9,y+.9,w-1.8,14.2,3),n.fill(),n.fillStyle="rgba(255,255,255,0.16)",n.fillRect(a+2.4,y+1.8,w-4.8,1.6),n.fillStyle="rgba(0,0,0,0.12)",n.fillRect(a+2,y+12.6,w-4,1.6),h<.06&&(n.strokeStyle="rgba(40,30,25,0.22)",n.lineWidth=.7,n.beginPath(),n.moveTo(a+3,y+5),n.lineTo(a+w*.5,y+8),n.lineTo(a+w-3,y+6),n.stroke())}}return c}
-function L2XM_chunk(R,n,cx,cy){
+window.L2XM_chunk=L2XM_chunk;function L2XM_chunk(R,n,cx,cy){
  const S=4,B=2,N=Ti*S+B*2,T0x=cx*Ti,T0y=cy*Ti,pal=L2XM_pal(R),inter=!!R.mapa.interior,ceu=!!R.mapa.ceu;
  const nat=k=>k===Co.GRAMA||k===Co.TERRA||k===Co.AGUA||k===-1&&!inter;
  const terra=k=>k!==Co.AGUA&&k!==Co.PONTE&&k!==-1;
