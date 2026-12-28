@@ -4,7 +4,7 @@
     <!-- L2X (c) 2026 Elias. Todos os direitos reservados. Copia proibida. -->
     <script>/* ---- L2X · escudo comprado/dropado: so aparece na mao quando equipado com arma de uma mao ---- */
 window.L2X_UMAMAO_C={espada:1,adaga:1,rapieira:1,machado:1,martelo:1};window.L2XcomEscudo=function(m,a){if(m==="espada_escudo")return true;return!!(a&&a.escudoId&&L2X_UMAMAO_C[m])};window.L2XescGrade=function(id){var g=String(id||"").replace(/^escudo_/,"").split("+")[0].toUpperCase();return/^(NG|D|C|B|A|S)$/.test(g)?g:"NG"};</script>
-<script>const VERSAO_CLIENTE='2c6b6a2c2cee';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
+<script>const VERSAO_CLIENTE='6a748199dfff';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
     <script>(function(){try{
 /* Carregador do APK: se o aparelho já baixou uma versão mais nova do servidor, roda ela (mesmos saves). */
 if(window.__L2X_FILHO__||location.protocol.indexOf('http')===0||(location.protocol==='file:'&&!window.cordova))return;
@@ -5495,6 +5495,12 @@ function L2XtBotIA(a,dt){if(!a.tvt||L2XT.fase!=="luta")return false;var ia=a._ia
  var visao=true;try{visao=xe(X[a.regiao],a.x,a.y,alvo.x,alvo.y)}catch(e){}
  if(dist>alc||!visao){var lg=dist>alc+70;L2XbotMover(a,alvo.x+(lg?ia.offx||0:0),alvo.y+(lg?ia.offy||0:0),dt)}else a.estado="parado";try{L2XbotCombo(a,alvo,dist,visao)}catch(e){}return true}
 
+/* Bots do painel x TvT: /botdel e /botlimpar nao tiram bots que estao lutando no TvT; eles saem quando o evento acaba */
+var L2XT_REMFIM={};
+if(typeof L2XbotRemover==="function"){L2XbotRemover=(function(o){return function(id){var q=re.get(id);if(q&&q.tvt&&L2XT.fase!=="off"){L2XT_REMFIM[id]=1;return}return o.apply(this,arguments)}})(L2XbotRemover)}
+L2XtFim=(function(o){return function(){var r=o.apply(this,arguments);var ids=Object.keys(L2XT_REMFIM);L2XT_REMFIM={};ids.forEach(function(id){try{L2XbotRemover(id)}catch(e){}});return r}})(L2XtFim);
+if(typeof L2XbotCmd==="function"){L2XbotCmd=(function(o){return function(r,n,e,t){var antes=Object.keys(L2XT_REMFIM).length,res=o.apply(this,arguments),dep=Object.keys(L2XT_REMFIM).length-antes;if(dep>0&&typeof t==="function")t("\u23F3 "+dep+" bot(s) est\u00E3o lutando no TvT agora: saem sozinhos quando o evento acabar.");return res}})(L2XbotCmd)}
+
 L2XolPodeAtacar=(function(o){return function(a,i){if(L2XtBloq(a,i))return false;return o(a,i)}})(L2XolPodeAtacar);
 
 
@@ -7184,6 +7190,12 @@ function L2XtBotIA(a,dt){if(!a.tvt||L2XT.fase!=="luta")return false;var ia=a._ia
  var visao=true;try{visao=xe(f[a.regiao],a.x,a.y,alvo.x,alvo.y)}catch(e){}
  if(dist>alc||!visao){var lg=dist>alc+70;L2XbotMover(a,alvo.x+(lg?ia.offx||0:0),alvo.y+(lg?ia.offy||0:0),dt)}else a.estado="parado";try{L2XbotCombo(a,alvo,dist,visao)}catch(e){}return true}
 
+/* Bots do painel x TvT: /botdel e /botlimpar nao tiram bots que estao lutando no TvT; eles saem quando o evento acaba */
+var L2XT_REMFIM={};
+if(typeof L2XbotRemover==="function"){L2XbotRemover=(function(o){return function(id){var q=A.get(id);if(q&&q.tvt&&L2XT.fase!=="off"){L2XT_REMFIM[id]=1;return}return o.apply(this,arguments)}})(L2XbotRemover)}
+L2XtFim=(function(o){return function(){var r=o.apply(this,arguments);var ids=Object.keys(L2XT_REMFIM);L2XT_REMFIM={};ids.forEach(function(id){try{L2XbotRemover(id)}catch(e){}});return r}})(L2XtFim);
+if(typeof L2XbotCmd==="function"){L2XbotCmd=(function(o){return function(r,n,e,t){var antes=Object.keys(L2XT_REMFIM).length,res=o.apply(this,arguments),dep=Object.keys(L2XT_REMFIM).length-antes;if(dep>0&&typeof t==="function")t("\u23F3 "+dep+" bot(s) est\u00E3o lutando no TvT agora: saem sozinhos quando o evento acabar.");return res}})(L2XbotCmd)}
+
 L2XolPodeAtacar=(function(o){return function(a,i){if(L2XtBloq(a,i))return false;return o(a,i)}})(L2XolPodeAtacar);
 
 
@@ -7737,7 +7749,7 @@ function L2XbotsTick(dt){if(!L2XBOT.iniciado){L2XBOT.iniciado=!0;var ids=[],mx=g
 function L2XbotCls(c){return ga[c]&&ga[c].nome||c}
 function L2XbotCmd(r,n,e,t){
  if(r==="/botadd"){var nv=parseInt(n[0],10),q=Math.max(1,Math.min(30,parseInt(n[1],10)||1));if(!(nv>=1&&nv<=150))return t("Use: /botadd NIVEL QUANTIDADE [nome1,nome2,...] (nível 1 a 150, até 30 por vez)."),!0;
-  if(L2XbotLista().length+q>60)return t("Limite de 60 bots no servidor."),!0;var resto=n.slice(2),enc=L2XbotEncDe(25);if(resto.length&&L2XbotEncLe(resto[0])){enc=L2XbotEncLe(resto[0]);resto=resto.slice(1)}var nomes=String(resto.join(" ")||"").split(/[,;\s]+/).filter(Boolean),feitos=[];
+  if(L2XbotLista().filter(function(x){var q2=A.get(x);return!(q2&&q2.tvtTemp)}).length+q>60)return t("Limite de 60 bots no servidor."),!0;var resto=n.slice(2),enc=L2XbotEncDe(25);if(resto.length&&L2XbotEncLe(resto[0])){enc=L2XbotEncLe(resto[0]);resto=resto.slice(1)}var nomes=String(resto.join(" ")||"").split(/[,;\s]+/).filter(Boolean),feitos=[];
   for(var i=0;i<q;i++){var b2=L2XbotCriar(nv,nomes[i],enc);feitos.push(b2.p.nome+" ("+L2XbotCls(b2.p.classe)+")")}
   t("\uD83E\uDD16 "+q+" bot(s) Nv "+nv+" ("+L2XbotEncTxt(enc)+") na Arena X1: "+feitos.join(", "));L2XbotPainel(e);return!0}
  if(r==="/botlista"){var L=L2XbotLista().map(function(id){var p=g.personagens[id],a=A.get(id);return p?p.nome+" Nv"+p.nivel+" "+L2XbotCls(p.classe)+" · "+(p.pvpVitorias||0)+" PvP"+(a&&a.morto?" (morto)":a&&a._ia&&a._ia.fase==="cidade"?" (buffando)":""):null}).filter(Boolean);t(L.length?"\uD83E\uDD16 Bots ("+L.length+"): "+L.join(" | "):"Nenhum bot.");L2XbotPainel(e);return!0}
