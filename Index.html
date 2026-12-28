@@ -4,7 +4,7 @@
     <!-- L2X (c) 2026 Elias. Todos os direitos reservados. Copia proibida. -->
     <script>/* ---- L2X · escudo comprado/dropado: so aparece na mao quando equipado com arma de uma mao ---- */
 window.L2X_UMAMAO_C={espada:1,adaga:1,rapieira:1,machado:1,martelo:1};window.L2XcomEscudo=function(m,a){if(m==="espada_escudo")return true;return!!(a&&a.escudoId&&L2X_UMAMAO_C[m])};window.L2XescGrade=function(id){var g=String(id||"").replace(/^escudo_/,"").split("+")[0].toUpperCase();return/^(NG|D|C|B|A|S)$/.test(g)?g:"NG"};</script>
-<script>const VERSAO_CLIENTE='02eb6129f1aa';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
+<script>const VERSAO_CLIENTE='7b595b3fd31b';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
     <script>(function(){try{
 /* Carregador do APK: se o aparelho já baixou uma versão mais nova do servidor, roda ela (mesmos saves). */
 if(window.__L2X_FILHO__||location.protocol.indexOf('http')===0||(location.protocol==='file:'&&!window.cordova))return;
@@ -5371,7 +5371,7 @@ L2XdkDialogo=(function(o){return function(a,npc,texto,acoes){var id=L2XdkRecAt,r
 
 
 /* ---------- TvT: Time Vermelho x Time Azul (10 contra 10 por luta, v\u00E1rias lutas ao mesmo tempo) ---------- */
-var L2XT={fase:"off",ate:0,prep:0,regs:[],lutas:[],ult:0,env:0,chave:"",lugares:null,npcs:[]};
+var L2XT={fase:"off",ate:0,prep:0,mem:{},regInfo:{},regs:[],lutas:[],ult:0,env:0,chave:"",lugares:null,npcs:[]};
 var L2XT_HORAS=[14,18,22],L2XT_PREP=10e3,L2XT_REG=3*60e3,L2XT_LUTA=10*60e3,L2XT_MAPA="olimpiada",L2XT_MAX=10;
 function L2XtBr(){var d=new Date(Date.now()-3*3600e3);return{h:d.getUTCHours(),m:d.getUTCMinutes(),dia:Math.floor((Date.now()-3*3600e3)/86400e3)}}
 function L2XtCidades(){var l=[];for(var r in Le){var R=Le[r];if(R&&(R.tipo==="Cidade"||R.tipo==="Vila")&&X[r])l.push(r)}return l}
@@ -5393,16 +5393,16 @@ function L2XtAbrir(minReg){if(L2XT.fase!=="off")return false;L2XT.fase="registro
  L2XtCidades().forEach(function(reg){var m=X[reg],x=m.inicio.x+64,y=m.inicio.y+16;if(!zt(m,x,y,9)){x=m.inicio.x;y=m.inicio.y+48}L2XtPoeNpc(reg,x,y)});
  L2XtChatTodos("\u2694 TvT ABERTO! Fale com o Gerente do TvT em qualquer cidade para se registrar. A luta come\u00E7a em "+Math.round((L2XT.ate-Date.now())/60e3)+" minutos. Pr\u00EAmio: Medalhas de Prata e Bronze!");
  var e=L2XtEstado(null);e.anuncio="abriu";L2XtTodos(e);return true}
-function L2XtRegistra(a){if(L2XT.fase!=="registro")return Ha(a,"O registro do TvT n\u00E3o est\u00E1 aberto agora.");if(a.bot)return;if(a.olimpLuta)return Ha(a,"Voc\u00EA est\u00E1 numa luta da Olimp\u00EDada.");if(L2XT.regs.indexOf(a.id)<0)L2XT.regs.push(a.id);Ha(a,"\u2694 Voc\u00EA est\u00E1 registrado no TvT! Quando o registro fechar, voc\u00EA ser\u00E1 levado sozinho para a sua luta. Inscritos: "+L2XT.regs.length+".");$(a.sid,L2XtEstado(a))}
+function L2XtRegistra(a){if(L2XT.fase!=="registro")return Ha(a,"O registro do TvT n\u00E3o est\u00E1 aberto agora.");if(a.bot)return;if(a.olimpLuta)return Ha(a,"Voc\u00EA est\u00E1 numa luta da Olimp\u00EDada.");if(L2XT.regs.indexOf(a.id)<0)L2XT.regs.push(a.id);L2XT.regInfo[a.id]={nivel:a.p.nivel||1,nome:a.p.nome};Ha(a,"\u2694 Voc\u00EA est\u00E1 registrado no TvT! Quando o registro fechar, voc\u00EA ser\u00E1 levado sozinho para a sua luta. Inscritos: "+L2XT.regs.length+".");$(a.sid,L2XtEstado(a))}
 function L2XtSai(a){var i=L2XT.regs.indexOf(a.id);if(i>=0)L2XT.regs.splice(i,1);Ha(a,"Voc\u00EA saiu do registro do TvT.");$(a.sid,L2XtEstado(a))}
-function L2XtComeca(adm){var ps=[];L2XT.regs.forEach(function(id){var pl=re.get(id);if(pl&&pl.sid&&!pl.bot&&!pl.olimpLuta)ps.push(pl)});L2XtTiraNpcs(true);
- var nReal=ps.length;if(L2XtBotsOn()&&(nReal>=1||adm)){var alvoN=Math.max(1,Math.ceil(nReal/(L2XT_MAX*2)))*L2XT_MAX*2,bots=[];for(var bq of re.values())if(bq.bot&&!bq.tvt)bots.push(bq);for(var kb=bots.length-1;kb>0;kb--){var jb=Math.floor(Math.random()*(kb+1)),tb=bots[kb];bots[kb]=bots[jb];bots[jb]=tb}while(ps.length<alvoN&&bots.length)ps.push(bots.pop())}
+function L2XtComeca(adm){var ps=[];L2XT.mem={};L2XT.regs.forEach(function(id){var pl=re.get(id);if(pl&&!pl.bot&&!pl.olimpLuta)ps.push(pl);else if(!pl&&L2XT.regInfo[id])ps.push({id:id,fora:1,p:{nivel:L2XT.regInfo[id].nivel,nome:L2XT.regInfo[id].nome}})});L2XtTiraNpcs(true);
+ var nReal=ps.length;if(L2XtBotsOn()&&(nReal>=1||adm)){var alvoN=Math.max(1,Math.ceil(nReal/(L2XT_MAX*2)))*L2XT_MAX*2,bots=[];for(var bq of re.values())if(bq.bot&&!bq.tvt)bots.push(bq);for(var kb=bots.length-1;kb>0;kb--){var jb=Math.floor(Math.random()*(kb+1)),tb=bots[kb];bots[kb]=bots[jb];bots[jb]=tb}while(ps.length<alvoN&&bots.length)ps.push(bots.pop());if(ps.length<alvoN&&typeof L2XbotCriar==="function"){var soma=0;ps.forEach(function(q){soma+=q.p.nivel||1});var lvM=Math.round(soma/Math.max(1,ps.length))||80;for(var tb2=0;ps.length<alvoN&&tb2<40;tb2++){try{var nb=L2XbotCriar(Math.max(20,Math.min(150,lvM-5+Math.floor(Math.random()*11))),null,10);if(nb){nb.tvtTemp=1;ps.push(nb)}}catch(e){break}}}}
  if(ps.length<2){L2XT.fase="off";L2XT.regs=[];L2XtChatTodos("\u2694 O TvT foi cancelado: precisa de pelo menos 2 jogadores registrados.");L2XtTodos(L2XtEstado(null));return}
  for(var k=ps.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1)),tmp=ps[k];ps[k]=ps[j];ps[j]=tmp}
  var grupos=[];for(var g=0;g<ps.length;g+=L2XT_MAX*2)grupos.push(ps.slice(g,g+L2XT_MAX*2));if(grupos.length>1&&grupos[grupos.length-1].length<2)grupos[grupos.length-1].unshift(grupos[grupos.length-2].pop());
  var lug=L2XtLugares(),m=X[L2XT_MAPA];L2XT.lutas=[];L2XT.fase="luta";L2XT.prep=Date.now()+L2XT_PREP;L2XT.ate=L2XT.prep+L2XT_LUTA;L2XT.regs=[];
  grupos.forEach(function(gr,n){gr.sort(function(x,y){return(y.p.nivel||1)-(x.p.nivel||1)});var lu={n:n,lugar:lug[n%lug.length],pontos:[0,0],ids:[]};L2XT.lutas.push(lu);
-  gr.forEach(function(pl,i){var time=(i%4===0||i%4===3)?0:1;pl.tvt={luta:n,time:time,kills:0,mortes:0,volta:{reg:pl.regiao,x:pl.x,y:pl.y}};lu.ids.push(pl.id);if(pl.bot&&pl._ia){pl._ia.alvo=null;pl._ia.fase="luta";pl._ia.tvtBuff=0;pl.alvoJ=null;pl.atacando=!1}if(pl.morto){pl.morto=!1;pl.hp=pl.a.hpMax}Ka(pl,L2XT_MAPA,m.vila.tx*32+16,m.vila.ty*32+16,70);$(pl.sid,{t:"eu",eu:K(pl)});
+  gr.forEach(function(pl,i){var time=(i%4===0||i%4===3)?0:1;var rec={luta:n,time:time,kills:0,mortes:0,nome:pl.p.nome,bot:pl.bot?1:0,volta:pl.fora?null:{reg:pl.regiao,x:pl.x,y:pl.y}};L2XT.mem[pl.id]=rec;lu.ids.push(pl.id);if(pl.fora)return;pl.tvt=rec;if(pl.bot&&pl._ia){pl._ia.alvo=null;pl._ia.fase="luta";pl._ia.tvtBuff=0;pl.alvoJ=null;pl.atacando=!1}if(pl.morto){pl.morto=!1;pl.hp=pl.a.hpMax}Ka(pl,L2XT_MAPA,m.vila.tx*32+16,m.vila.ty*32+16,70);$(pl.sid,{t:"eu",eu:K(pl)});
    Ha(pl,"\u2694 TvT come\u00E7ou! Voc\u00EA est\u00E1 no "+(time===0?"\uD83D\uDD34 TIME VERMELHO":"\uD83D\uDD35 TIME AZUL")+" da luta "+(n+1)+" de "+grupos.length+". Voc\u00EA tem 10 segundos aqui no meio para pegar buffs (Assistente de Novatos); depois vai sozinho para o lado do seu time e come\u00E7a o mata-mata. Morreu? Volta em 5s aqui no meio sem perder os buffs.")})});
  L2XtPoeNpc(L2XT_MAPA,m.vila.tx*32+16+96,m.vila.ty*32+16+64);
  L2XtChatTodos("\u2694 TvT: "+ps.length+" lutadores"+(ps.length>nReal?" ("+(ps.length-nReal)+" bots completando os times)":"")+" em "+grupos.length+" luta"+(grupos.length>1?"s":"")+" de at\u00E9 10 contra 10. 10 segundos para pegar buffs!");if(0)L2XtChatTodos("\u2694 TvT come\u00E7ou com "+ps.length+" jogadores em "+grupos.length+" luta"+(grupos.length>1?"s":"")+" de at\u00E9 10 contra 10!");var e=L2XtEstado(null);e.anuncio="luta";L2XtTodos(e);L2XtEnvia()}
@@ -5414,17 +5414,23 @@ function L2XtMorte(v,k){try{if(L2XT.fase!=="luta"||!v||!k||!v.tvt||!k.tvt||v.tvt
  lu.ids.forEach(function(id){var pl=re.get(id);if(pl&&pl.sid){Ha(pl,txt);$(pl.sid,L2XtEstado(pl))}});Ha(v,"Voc\u00EA morreu! Em 5 segundos volta na \u00E1rea segura do meio.");return true}catch(e){return false}}
 function L2XtRevive(pl,ondeReg,x,y){pl.morto=!1;pl.hp=pl.a.hpMax;pl.mp=pl.a.mpMax;pl.cp=pl.a.cpMax;pl.tvtRev=0;Ka(pl,ondeReg,x,y,30);$(pl.sid,{t:"corrigir",x:pl.x,y:pl.y,reviveu:1});Re(pl,{k:"r",id:pl.id});$(pl.sid,{t:"eu",eu:K(pl)})}
 function L2XtSorteio(){return 1+Math.floor(Math.random()*7)}
-function L2XtFim(cancelado){var lutas=L2XT.lutas;L2XT.fase="off";L2XtTiraNpcs(false);var resumo=[];
- lutas.forEach(function(lu){var todos=lu.ids.map(function(id){return re.get(id)}).filter(function(pl){return pl&&pl.tvt});todos.forEach(function(pl){if(!pl.bot)return;var v=pl.tvt.volta;pl.tvt=null;if(pl._ia){pl._ia.alvo=null;pl._ia.fase="luta"}pl.alvoJ=null;pl.atacando=!1;if(pl.regiao===L2XT_MAPA&&v&&X[v.reg])L2XtRevive(pl,v.reg,v.x,v.y);else if(pl.morto){pl.morto=!1;pl.hp=pl.a.hpMax}});var ps=todos.filter(function(pl){return!pl.bot});
-  ps.sort(function(x,y){return(y.tvt.kills-x.tvt.kills)||(x.tvt.mortes-y.tvt.mortes)});
-  var venc=lu.pontos[0]>lu.pontos[1]?0:lu.pontos[1]>lu.pontos[0]?1:-1;resumo.push("Luta "+(lu.n+1)+": \uD83D\uDD34 "+lu.pontos[0]+" x "+lu.pontos[1]+" \uD83D\uDD35"+(ps[0]?" \u00B7 quem mais matou: "+ps[0].p.nome+" ("+ps[0].tvt.kills+")":""));
-  ps.forEach(function(pl,i){var pr,br;if(cancelado){pr=0;br=0}else if(i<3&&pl.tvt.kills>0){var mult=i===0?3:i===1?2:1;pr=L2XtSorteio()*mult;br=L2XtSorteio()*mult}else if(venc>=0&&pl.tvt.time!==venc){pr=1;br=1}else{pr=2;br=2}
-   var M=pl.p.mat=pl.p.mat||{};M.medalha_prata=(M.medalha_prata|0)+pr;M.medalha_bronze=(M.medalha_bronze|0)+br;
-   var info={t:"tvtFim",pos:i+1,de:ps.length,kills:pl.tvt.kills,mortes:pl.tvt.mortes,prata:pr,bronze:br,time:pl.tvt.time,venc:venc,placar:lu.pontos.slice()};
-   if(!cancelado)Ha(pl,"\uD83C\uDFC6 TvT acabou! Voc\u00EA ficou em "+(i+1)+"\u00BA com "+pl.tvt.kills+" abates e ganhou "+pr+" Medalha"+(pr>1?"s":"")+" de Prata e "+br+" de Bronze.");
-   var v=pl.tvt.volta;pl.tvt=null;if(pl.regiao===L2XT_MAPA){var vm=v&&X[v.reg];if(vm)L2XtRevive(pl,v.reg,v.x,v.y);else if(pl.morto)L2XtRevive(pl,pl.regiao,pl.x,pl.y)}else if(pl.morto){pl.morto=!1;pl.hp=pl.a.hpMax}
+function L2XtFim(cancelado){var lutas=L2XT.lutas;L2XT.fase="off";L2XT.prep=0;L2XtTiraNpcs(false);var resumo=[];
+ lutas.forEach(function(lu){var todos=lu.ids.map(function(id){return{id:id,rec:L2XT.mem[id],pl:re.get(id)}}).filter(function(x){return x.rec});
+  todos.forEach(function(x){var pl=x.pl;if(!pl||!pl.bot)return;var v=x.rec.volta;pl.tvt=null;if(pl._ia){pl._ia.alvo=null;pl._ia.fase="luta"}pl.alvoJ=null;pl.atacando=!1;if(pl.tvtTemp){try{L2XbotRemover(pl.id)}catch(e){}return}if(pl.regiao===L2XT_MAPA&&v&&X[v.reg])L2XtRevive(pl,v.reg,v.x,v.y);else if(pl.morto){pl.morto=!1;pl.hp=pl.a.hpMax}});
+  var ps=todos.filter(function(x){return!x.rec.bot});ps.sort(function(x,y){return(y.rec.kills-x.rec.kills)||(x.rec.mortes-y.rec.mortes)});
+  var venc=lu.pontos[0]>lu.pontos[1]?0:lu.pontos[1]>lu.pontos[0]?1:-1;resumo.push("Luta "+(lu.n+1)+": \uD83D\uDD34 "+lu.pontos[0]+" x "+lu.pontos[1]+" \uD83D\uDD35"+(ps[0]?" \u00B7 quem mais matou: "+ps[0].rec.nome+" ("+ps[0].rec.kills+")":""));
+  ps.forEach(function(x,i){var rec=x.rec,pl=x.pl,pr,br;if(cancelado){pr=0;br=0}else if(i<3&&rec.kills>0){var mult=i===0?3:i===1?2:1;pr=L2XtSorteio()*mult;br=L2XtSorteio()*mult}else if(venc>=0&&rec.time!==venc){pr=1;br=1}else{pr=2;br=2}
+   var P0=pl?pl.p:(W.personagens&&W.personagens[x.id]);if(P0){var M=P0.mat=P0.mat||{};M.medalha_prata=(M.medalha_prata|0)+pr;M.medalha_bronze=(M.medalha_bronze|0)+br;pe=!0}
+   if(!pl)return;var info={t:"tvtFim",pos:i+1,de:ps.length,kills:rec.kills,mortes:rec.mortes,prata:pr,bronze:br,time:rec.time,venc:venc,placar:lu.pontos.slice()};
+   if(!cancelado)Ha(pl,"\uD83C\uDFC6 TvT acabou! Voc\u00EA ficou em "+(i+1)+"\u00BA com "+rec.kills+" abates e ganhou "+pr+" Medalha"+(pr>1?"s":"")+" de Prata e "+br+" de Bronze.");
+   var v=rec.volta;pl.tvt=null;if(pl.regiao===L2XT_MAPA){var vm=v&&X[v.reg];if(vm)L2XtRevive(pl,v.reg,v.x,v.y);else{var gi=X.giran;if(gi)L2XtRevive(pl,"giran",gi.inicio.x,gi.inicio.y);else if(pl.morto)L2XtRevive(pl,pl.regiao,pl.x,pl.y)}}else if(pl.morto){pl.morto=!1;pl.hp=pl.a.hpMax}
    if(pl.sid){$(pl.sid,info);$(pl.sid,{t:"eu",eu:K(pl)})}})});
- L2XT.lutas=[];L2XT.regs=[];if(resumo.length)L2XtChatTodos((cancelado?"\u2694 TvT encerrado pelo ADM. ":"\u2694 TvT terminou! ")+resumo.join(" | "));L2XtTodos(L2XtEstado(null))}
+ L2XT.lutas=[];L2XT.regs=[];L2XT.mem={};L2XT.regInfo={};if(resumo.length)L2XtChatTodos((cancelado?"\u2694 TvT encerrado pelo ADM. ":"\u2694 TvT terminou! ")+resumo.join(" | "));L2XtTodos(L2XtEstado(null))}
+/* quem caiu ou saiu do jogo durante o TvT volta direto para dentro da luta quando entrar de novo */
+function L2XtVolta(a){if(!a||a.bot||!a.p||a.tvt||L2XT.fase!=="luta")return;var rec=L2XT.mem[a.id];if(!rec||rec.bot)return;var lu=L2XT.lutas[rec.luta];if(!lu)return;
+ a.tvt=rec;if(!rec.volta||rec.volta.reg===L2XT_MAPA)rec.volta={reg:a.regiao===L2XT_MAPA?"giran":a.regiao,x:a.regiao===L2XT_MAPA&&X.giran?X.giran.inicio.x:a.x,y:a.regiao===L2XT_MAPA&&X.giran?X.giran.inicio.y:a.y};
+ var m=X[L2XT_MAPA];if(a.morto){a.morto=!1;a.hp=a.a.hpMax}if(L2XT.prep&&Date.now()<L2XT.prep){Ka(a,L2XT_MAPA,m.vila.tx*32+16,m.vila.ty*32+16,70);$(a.sid,{t:"eu",eu:K(a)})}else L2XtVaiLado(a);
+ Ha(a,"\u2694 Voc\u00EA voltou para o TvT! Est\u00E1 no "+(rec.time===0?"\uD83D\uDD34 TIME VERMELHO":"\uD83D\uDD35 TIME AZUL")+" da luta "+(lu.n+1)+".");var e=L2XtEstado(a);e.anuncio=L2XT.prep&&Date.now()<L2XT.prep?"luta":"valendo";$(a.sid,e)}
 function L2XtTick(){var t=Date.now();if(Math.abs(t-L2XT.ult)<500)return;L2XT.ult=t;try{var br0=L2XtBr(),ch=br0.dia+":"+br0.h;
  if(br0.m===0&&L2XT_HORAS.indexOf(br0.h)>=0&&L2XT.chave!==ch){L2XT.chave=ch;if(L2XT.fase==="off")L2XtAbrir()}
  if(L2XT.fase==="registro"&&t>=L2XT.ate)L2XtComeca();
@@ -5547,7 +5553,7 @@ function L2XdPegar(a,e){var D=L2XdEst(a);if(!D)return;var id=String(e&&e.id||"")
  if(id==="bonus"){if(D.bonus)return;for(var k=0;k<L2XDIA.length;k++)if(!D.pego[L2XDIA[k].id])return Ha(a,"Receba as 4 miss\u00F5es do dia primeiro.");D.bonus=1;var pb=L2XdPremio(a,1);L2XdDar(a,pb);Ha(a,"\uD83C\uDF81 B\u00F4nus das miss\u00F5es di\u00E1rias: +"+pb.adena.toLocaleString("pt-BR")+" adena"+(pb.xp?" e +"+pb.xp+"% de XP do n\u00EDvel":"")+"!");return L2XdEnv(a)}
  var m=null;for(var k=0;k<L2XDIA.length;k++)if(L2XDIA[k].id===id)m=L2XDIA[k];if(!m||D.pego[id])return L2XdEnv(a);if((D.n[id]|0)<m.qtd){Ha(a,"Essa miss\u00E3o ainda n\u00E3o terminou.");return L2XdEnv(a)}
  D.pego[id]=1;var pr=L2XdPremio(a,0);L2XdDar(a,pr);Ha(a,"\uD83D\uDCDC "+m.nome+": +"+pr.adena.toLocaleString("pt-BR")+" adena"+(pr.xp?" e +"+pr.xp+"% de XP do n\u00EDvel":"")+".");L2XdEnv(a)}
-function L2XdMsg(a,e){if(!e)return!1;L2XdTick(a);if(e.t==="diarias"){L2XdEnv(a);return!0}if(e.t==="diariaPegar"){L2XdPegar(a,e);return!0}if(e.t==="eventoEst"){try{$(a.sid,L2XeEst())}catch(x){}return!0}if(e.t==="tvtEst"){try{$(a.sid,L2XtEstado(a))}catch(x){}return!0}return!1}
+function L2XdMsg(a,e){if(!e)return!1;L2XdTick(a);try{L2XtVolta(a)}catch(x){}if(e.t==="diarias"){L2XdEnv(a);return!0}if(e.t==="diariaPegar"){L2XdPegar(a,e);return!0}if(e.t==="eventoEst"){try{$(a.sid,L2XeEst())}catch(x){}return!0}if(e.t==="tvtEst"){try{$(a.sid,L2XtEstado(a))}catch(x){}return!0}return!1}
 
 
 /* ===== L2X Belzebuth: Conjunto Belzebuth (drop s\u00F3 do chef\u00E3o), Templo das Trevas, chef\u00E3o e hor\u00E1rios dos bosses ===== */
@@ -7019,7 +7025,7 @@ L2XdkDialogo=(function(o){return function(a,npc,texto,acoes){var id=L2XdkRecAt,r
 
 
 /* ---------- TvT: Time Vermelho x Time Azul (10 contra 10 por luta, v\u00E1rias lutas ao mesmo tempo) ---------- */
-var L2XT={fase:"off",ate:0,prep:0,regs:[],lutas:[],ult:0,env:0,chave:"",lugares:null,npcs:[]};
+var L2XT={fase:"off",ate:0,prep:0,mem:{},regInfo:{},regs:[],lutas:[],ult:0,env:0,chave:"",lugares:null,npcs:[]};
 var L2XT_HORAS=[14,18,22],L2XT_PREP=10e3,L2XT_REG=3*60e3,L2XT_LUTA=10*60e3,L2XT_MAPA="olimpiada",L2XT_MAX=10;
 function L2XtBr(){var d=new Date(Date.now()-3*3600e3);return{h:d.getUTCHours(),m:d.getUTCMinutes(),dia:Math.floor((Date.now()-3*3600e3)/86400e3)}}
 function L2XtCidades(){var l=[];for(var r in Aa){var R=Aa[r];if(R&&(R.tipo==="Cidade"||R.tipo==="Vila")&&f[r])l.push(r)}return l}
@@ -7041,16 +7047,16 @@ function L2XtAbrir(minReg){if(L2XT.fase!=="off")return false;L2XT.fase="registro
  L2XtCidades().forEach(function(reg){var m=f[reg],x=m.inicio.x+64,y=m.inicio.y+16;if(!Fa(m,x,y,9)){x=m.inicio.x;y=m.inicio.y+48}L2XtPoeNpc(reg,x,y)});
  L2XtChatTodos("\u2694 TvT ABERTO! Fale com o Gerente do TvT em qualquer cidade para se registrar. A luta come\u00E7a em "+Math.round((L2XT.ate-Date.now())/60e3)+" minutos. Pr\u00EAmio: Medalhas de Prata e Bronze!");
  var e=L2XtEstado(null);e.anuncio="abriu";L2XtTodos(e);return true}
-function L2XtRegistra(a){if(L2XT.fase!=="registro")return ba(a,"O registro do TvT n\u00E3o est\u00E1 aberto agora.");if(a.bot)return;if(a.olimpLuta)return ba(a,"Voc\u00EA est\u00E1 numa luta da Olimp\u00EDada.");if(L2XT.regs.indexOf(a.id)<0)L2XT.regs.push(a.id);ba(a,"\u2694 Voc\u00EA est\u00E1 registrado no TvT! Quando o registro fechar, voc\u00EA ser\u00E1 levado sozinho para a sua luta. Inscritos: "+L2XT.regs.length+".");b(a.sid,L2XtEstado(a))}
+function L2XtRegistra(a){if(L2XT.fase!=="registro")return ba(a,"O registro do TvT n\u00E3o est\u00E1 aberto agora.");if(a.bot)return;if(a.olimpLuta)return ba(a,"Voc\u00EA est\u00E1 numa luta da Olimp\u00EDada.");if(L2XT.regs.indexOf(a.id)<0)L2XT.regs.push(a.id);L2XT.regInfo[a.id]={nivel:a.p.nivel||1,nome:a.p.nome};ba(a,"\u2694 Voc\u00EA est\u00E1 registrado no TvT! Quando o registro fechar, voc\u00EA ser\u00E1 levado sozinho para a sua luta. Inscritos: "+L2XT.regs.length+".");b(a.sid,L2XtEstado(a))}
 function L2XtSai(a){var i=L2XT.regs.indexOf(a.id);if(i>=0)L2XT.regs.splice(i,1);ba(a,"Voc\u00EA saiu do registro do TvT.");b(a.sid,L2XtEstado(a))}
-function L2XtComeca(adm){var ps=[];L2XT.regs.forEach(function(id){var pl=A.get(id);if(pl&&pl.sid&&!pl.bot&&!pl.olimpLuta)ps.push(pl)});L2XtTiraNpcs(true);
- var nReal=ps.length;if(L2XtBotsOn()&&(nReal>=1||adm)){var alvoN=Math.max(1,Math.ceil(nReal/(L2XT_MAX*2)))*L2XT_MAX*2,bots=[];for(var bq of A.values())if(bq.bot&&!bq.tvt)bots.push(bq);for(var kb=bots.length-1;kb>0;kb--){var jb=Math.floor(Math.random()*(kb+1)),tb=bots[kb];bots[kb]=bots[jb];bots[jb]=tb}while(ps.length<alvoN&&bots.length)ps.push(bots.pop())}
+function L2XtComeca(adm){var ps=[];L2XT.mem={};L2XT.regs.forEach(function(id){var pl=A.get(id);if(pl&&!pl.bot&&!pl.olimpLuta)ps.push(pl);else if(!pl&&L2XT.regInfo[id])ps.push({id:id,fora:1,p:{nivel:L2XT.regInfo[id].nivel,nome:L2XT.regInfo[id].nome}})});L2XtTiraNpcs(true);
+ var nReal=ps.length;if(L2XtBotsOn()&&(nReal>=1||adm)){var alvoN=Math.max(1,Math.ceil(nReal/(L2XT_MAX*2)))*L2XT_MAX*2,bots=[];for(var bq of A.values())if(bq.bot&&!bq.tvt)bots.push(bq);for(var kb=bots.length-1;kb>0;kb--){var jb=Math.floor(Math.random()*(kb+1)),tb=bots[kb];bots[kb]=bots[jb];bots[jb]=tb}while(ps.length<alvoN&&bots.length)ps.push(bots.pop());if(ps.length<alvoN&&typeof L2XbotCriar==="function"){var soma=0;ps.forEach(function(q){soma+=q.p.nivel||1});var lvM=Math.round(soma/Math.max(1,ps.length))||80;for(var tb2=0;ps.length<alvoN&&tb2<40;tb2++){try{var nb=L2XbotCriar(Math.max(20,Math.min(150,lvM-5+Math.floor(Math.random()*11))),null,10);if(nb){nb.tvtTemp=1;ps.push(nb)}}catch(e){break}}}}
  if(ps.length<2){L2XT.fase="off";L2XT.regs=[];L2XtChatTodos("\u2694 O TvT foi cancelado: precisa de pelo menos 2 jogadores registrados.");L2XtTodos(L2XtEstado(null));return}
  for(var k=ps.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1)),tmp=ps[k];ps[k]=ps[j];ps[j]=tmp}
  var grupos=[];for(var g=0;g<ps.length;g+=L2XT_MAX*2)grupos.push(ps.slice(g,g+L2XT_MAX*2));if(grupos.length>1&&grupos[grupos.length-1].length<2)grupos[grupos.length-1].unshift(grupos[grupos.length-2].pop());
  var lug=L2XtLugares(),m=f[L2XT_MAPA];L2XT.lutas=[];L2XT.fase="luta";L2XT.prep=Date.now()+L2XT_PREP;L2XT.ate=L2XT.prep+L2XT_LUTA;L2XT.regs=[];
  grupos.forEach(function(gr,n){gr.sort(function(x,y){return(y.p.nivel||1)-(x.p.nivel||1)});var lu={n:n,lugar:lug[n%lug.length],pontos:[0,0],ids:[]};L2XT.lutas.push(lu);
-  gr.forEach(function(pl,i){var time=(i%4===0||i%4===3)?0:1;pl.tvt={luta:n,time:time,kills:0,mortes:0,volta:{reg:pl.regiao,x:pl.x,y:pl.y}};lu.ids.push(pl.id);if(pl.bot&&pl._ia){pl._ia.alvo=null;pl._ia.fase="luta";pl._ia.tvtBuff=0;pl.alvoJ=null;pl.atacando=!1}if(pl.morto){pl.morto=!1;pl.hp=pl.a.hpMax}Va(pl,L2XT_MAPA,m.vila.tx*32+16,m.vila.ty*32+16,70);b(pl.sid,{t:"eu",eu:P(pl)});
+  gr.forEach(function(pl,i){var time=(i%4===0||i%4===3)?0:1;var rec={luta:n,time:time,kills:0,mortes:0,nome:pl.p.nome,bot:pl.bot?1:0,volta:pl.fora?null:{reg:pl.regiao,x:pl.x,y:pl.y}};L2XT.mem[pl.id]=rec;lu.ids.push(pl.id);if(pl.fora)return;pl.tvt=rec;if(pl.bot&&pl._ia){pl._ia.alvo=null;pl._ia.fase="luta";pl._ia.tvtBuff=0;pl.alvoJ=null;pl.atacando=!1}if(pl.morto){pl.morto=!1;pl.hp=pl.a.hpMax}Va(pl,L2XT_MAPA,m.vila.tx*32+16,m.vila.ty*32+16,70);b(pl.sid,{t:"eu",eu:P(pl)});
    ba(pl,"\u2694 TvT come\u00E7ou! Voc\u00EA est\u00E1 no "+(time===0?"\uD83D\uDD34 TIME VERMELHO":"\uD83D\uDD35 TIME AZUL")+" da luta "+(n+1)+" de "+grupos.length+". Voc\u00EA tem 10 segundos aqui no meio para pegar buffs (Assistente de Novatos); depois vai sozinho para o lado do seu time e come\u00E7a o mata-mata. Morreu? Volta em 5s aqui no meio sem perder os buffs.")})});
  L2XtPoeNpc(L2XT_MAPA,m.vila.tx*32+16+96,m.vila.ty*32+16+64);
  L2XtChatTodos("\u2694 TvT: "+ps.length+" lutadores"+(ps.length>nReal?" ("+(ps.length-nReal)+" bots completando os times)":"")+" em "+grupos.length+" luta"+(grupos.length>1?"s":"")+" de at\u00E9 10 contra 10. 10 segundos para pegar buffs!");if(0)L2XtChatTodos("\u2694 TvT come\u00E7ou com "+ps.length+" jogadores em "+grupos.length+" luta"+(grupos.length>1?"s":"")+" de at\u00E9 10 contra 10!");var e=L2XtEstado(null);e.anuncio="luta";L2XtTodos(e);L2XtEnvia()}
@@ -7062,17 +7068,23 @@ function L2XtMorte(v,k){try{if(L2XT.fase!=="luta"||!v||!k||!v.tvt||!k.tvt||v.tvt
  lu.ids.forEach(function(id){var pl=A.get(id);if(pl&&pl.sid){ba(pl,txt);b(pl.sid,L2XtEstado(pl))}});ba(v,"Voc\u00EA morreu! Em 5 segundos volta na \u00E1rea segura do meio.");return true}catch(e){return false}}
 function L2XtRevive(pl,ondeReg,x,y){pl.morto=!1;pl.hp=pl.a.hpMax;pl.mp=pl.a.mpMax;pl.cp=pl.a.cpMax;pl.tvtRev=0;Va(pl,ondeReg,x,y,30);b(pl.sid,{t:"corrigir",x:pl.x,y:pl.y,reviveu:1});I(pl,{k:"r",id:pl.id});b(pl.sid,{t:"eu",eu:P(pl)})}
 function L2XtSorteio(){return 1+Math.floor(Math.random()*7)}
-function L2XtFim(cancelado){var lutas=L2XT.lutas;L2XT.fase="off";L2XtTiraNpcs(false);var resumo=[];
- lutas.forEach(function(lu){var todos=lu.ids.map(function(id){return A.get(id)}).filter(function(pl){return pl&&pl.tvt});todos.forEach(function(pl){if(!pl.bot)return;var v=pl.tvt.volta;pl.tvt=null;if(pl._ia){pl._ia.alvo=null;pl._ia.fase="luta"}pl.alvoJ=null;pl.atacando=!1;if(pl.regiao===L2XT_MAPA&&v&&f[v.reg])L2XtRevive(pl,v.reg,v.x,v.y);else if(pl.morto){pl.morto=!1;pl.hp=pl.a.hpMax}});var ps=todos.filter(function(pl){return!pl.bot});
-  ps.sort(function(x,y){return(y.tvt.kills-x.tvt.kills)||(x.tvt.mortes-y.tvt.mortes)});
-  var venc=lu.pontos[0]>lu.pontos[1]?0:lu.pontos[1]>lu.pontos[0]?1:-1;resumo.push("Luta "+(lu.n+1)+": \uD83D\uDD34 "+lu.pontos[0]+" x "+lu.pontos[1]+" \uD83D\uDD35"+(ps[0]?" \u00B7 quem mais matou: "+ps[0].p.nome+" ("+ps[0].tvt.kills+")":""));
-  ps.forEach(function(pl,i){var pr,br;if(cancelado){pr=0;br=0}else if(i<3&&pl.tvt.kills>0){var mult=i===0?3:i===1?2:1;pr=L2XtSorteio()*mult;br=L2XtSorteio()*mult}else if(venc>=0&&pl.tvt.time!==venc){pr=1;br=1}else{pr=2;br=2}
-   var M=pl.p.mat=pl.p.mat||{};M.medalha_prata=(M.medalha_prata|0)+pr;M.medalha_bronze=(M.medalha_bronze|0)+br;
-   var info={t:"tvtFim",pos:i+1,de:ps.length,kills:pl.tvt.kills,mortes:pl.tvt.mortes,prata:pr,bronze:br,time:pl.tvt.time,venc:venc,placar:lu.pontos.slice()};
-   if(!cancelado)ba(pl,"\uD83C\uDFC6 TvT acabou! Voc\u00EA ficou em "+(i+1)+"\u00BA com "+pl.tvt.kills+" abates e ganhou "+pr+" Medalha"+(pr>1?"s":"")+" de Prata e "+br+" de Bronze.");
-   var v=pl.tvt.volta;pl.tvt=null;if(pl.regiao===L2XT_MAPA){var vm=v&&f[v.reg];if(vm)L2XtRevive(pl,v.reg,v.x,v.y);else if(pl.morto)L2XtRevive(pl,pl.regiao,pl.x,pl.y)}else if(pl.morto){pl.morto=!1;pl.hp=pl.a.hpMax}
+function L2XtFim(cancelado){var lutas=L2XT.lutas;L2XT.fase="off";L2XT.prep=0;L2XtTiraNpcs(false);var resumo=[];
+ lutas.forEach(function(lu){var todos=lu.ids.map(function(id){return{id:id,rec:L2XT.mem[id],pl:A.get(id)}}).filter(function(x){return x.rec});
+  todos.forEach(function(x){var pl=x.pl;if(!pl||!pl.bot)return;var v=x.rec.volta;pl.tvt=null;if(pl._ia){pl._ia.alvo=null;pl._ia.fase="luta"}pl.alvoJ=null;pl.atacando=!1;if(pl.tvtTemp){try{L2XbotRemover(pl.id)}catch(e){}return}if(pl.regiao===L2XT_MAPA&&v&&f[v.reg])L2XtRevive(pl,v.reg,v.x,v.y);else if(pl.morto){pl.morto=!1;pl.hp=pl.a.hpMax}});
+  var ps=todos.filter(function(x){return!x.rec.bot});ps.sort(function(x,y){return(y.rec.kills-x.rec.kills)||(x.rec.mortes-y.rec.mortes)});
+  var venc=lu.pontos[0]>lu.pontos[1]?0:lu.pontos[1]>lu.pontos[0]?1:-1;resumo.push("Luta "+(lu.n+1)+": \uD83D\uDD34 "+lu.pontos[0]+" x "+lu.pontos[1]+" \uD83D\uDD35"+(ps[0]?" \u00B7 quem mais matou: "+ps[0].rec.nome+" ("+ps[0].rec.kills+")":""));
+  ps.forEach(function(x,i){var rec=x.rec,pl=x.pl,pr,br;if(cancelado){pr=0;br=0}else if(i<3&&rec.kills>0){var mult=i===0?3:i===1?2:1;pr=L2XtSorteio()*mult;br=L2XtSorteio()*mult}else if(venc>=0&&rec.time!==venc){pr=1;br=1}else{pr=2;br=2}
+   var P0=pl?pl.p:(g.personagens&&g.personagens[x.id]);if(P0){var M=P0.mat=P0.mat||{};M.medalha_prata=(M.medalha_prata|0)+pr;M.medalha_bronze=(M.medalha_bronze|0)+br;y=!0}
+   if(!pl)return;var info={t:"tvtFim",pos:i+1,de:ps.length,kills:rec.kills,mortes:rec.mortes,prata:pr,bronze:br,time:rec.time,venc:venc,placar:lu.pontos.slice()};
+   if(!cancelado)ba(pl,"\uD83C\uDFC6 TvT acabou! Voc\u00EA ficou em "+(i+1)+"\u00BA com "+rec.kills+" abates e ganhou "+pr+" Medalha"+(pr>1?"s":"")+" de Prata e "+br+" de Bronze.");
+   var v=rec.volta;pl.tvt=null;if(pl.regiao===L2XT_MAPA){var vm=v&&f[v.reg];if(vm)L2XtRevive(pl,v.reg,v.x,v.y);else{var gi=f.giran;if(gi)L2XtRevive(pl,"giran",gi.inicio.x,gi.inicio.y);else if(pl.morto)L2XtRevive(pl,pl.regiao,pl.x,pl.y)}}else if(pl.morto){pl.morto=!1;pl.hp=pl.a.hpMax}
    if(pl.sid){b(pl.sid,info);b(pl.sid,{t:"eu",eu:P(pl)})}})});
- L2XT.lutas=[];L2XT.regs=[];if(resumo.length)L2XtChatTodos((cancelado?"\u2694 TvT encerrado pelo ADM. ":"\u2694 TvT terminou! ")+resumo.join(" | "));L2XtTodos(L2XtEstado(null))}
+ L2XT.lutas=[];L2XT.regs=[];L2XT.mem={};L2XT.regInfo={};if(resumo.length)L2XtChatTodos((cancelado?"\u2694 TvT encerrado pelo ADM. ":"\u2694 TvT terminou! ")+resumo.join(" | "));L2XtTodos(L2XtEstado(null))}
+/* quem caiu ou saiu do jogo durante o TvT volta direto para dentro da luta quando entrar de novo */
+function L2XtVolta(a){if(!a||a.bot||!a.p||a.tvt||L2XT.fase!=="luta")return;var rec=L2XT.mem[a.id];if(!rec||rec.bot)return;var lu=L2XT.lutas[rec.luta];if(!lu)return;
+ a.tvt=rec;if(!rec.volta||rec.volta.reg===L2XT_MAPA)rec.volta={reg:a.regiao===L2XT_MAPA?"giran":a.regiao,x:a.regiao===L2XT_MAPA&&f.giran?f.giran.inicio.x:a.x,y:a.regiao===L2XT_MAPA&&f.giran?f.giran.inicio.y:a.y};
+ var m=f[L2XT_MAPA];if(a.morto){a.morto=!1;a.hp=a.a.hpMax}if(L2XT.prep&&Date.now()<L2XT.prep){Va(a,L2XT_MAPA,m.vila.tx*32+16,m.vila.ty*32+16,70);b(a.sid,{t:"eu",eu:P(a)})}else L2XtVaiLado(a);
+ ba(a,"\u2694 Voc\u00EA voltou para o TvT! Est\u00E1 no "+(rec.time===0?"\uD83D\uDD34 TIME VERMELHO":"\uD83D\uDD35 TIME AZUL")+" da luta "+(lu.n+1)+".");var e=L2XtEstado(a);e.anuncio=L2XT.prep&&Date.now()<L2XT.prep?"luta":"valendo";b(a.sid,e)}
 function L2XtTick(){var t=Date.now();if(Math.abs(t-L2XT.ult)<500)return;L2XT.ult=t;try{var br0=L2XtBr(),ch=br0.dia+":"+br0.h;
  if(br0.m===0&&L2XT_HORAS.indexOf(br0.h)>=0&&L2XT.chave!==ch){L2XT.chave=ch;if(L2XT.fase==="off")L2XtAbrir()}
  if(L2XT.fase==="registro"&&t>=L2XT.ate)L2XtComeca();
@@ -7195,7 +7207,7 @@ function L2XdPegar(a,e){var D=L2XdEst(a);if(!D)return;var id=String(e&&e.id||"")
  if(id==="bonus"){if(D.bonus)return;for(var k=0;k<L2XDIA.length;k++)if(!D.pego[L2XDIA[k].id])return ba(a,"Receba as 4 miss\u00F5es do dia primeiro.");D.bonus=1;var pb=L2XdPremio(a,1);L2XdDar(a,pb);ba(a,"\uD83C\uDF81 B\u00F4nus das miss\u00F5es di\u00E1rias: +"+pb.adena.toLocaleString("pt-BR")+" adena"+(pb.xp?" e +"+pb.xp+"% de XP do n\u00EDvel":"")+"!");return L2XdEnv(a)}
  var m=null;for(var k=0;k<L2XDIA.length;k++)if(L2XDIA[k].id===id)m=L2XDIA[k];if(!m||D.pego[id])return L2XdEnv(a);if((D.n[id]|0)<m.qtd){ba(a,"Essa miss\u00E3o ainda n\u00E3o terminou.");return L2XdEnv(a)}
  D.pego[id]=1;var pr=L2XdPremio(a,0);L2XdDar(a,pr);ba(a,"\uD83D\uDCDC "+m.nome+": +"+pr.adena.toLocaleString("pt-BR")+" adena"+(pr.xp?" e +"+pr.xp+"% de XP do n\u00EDvel":"")+".");L2XdEnv(a)}
-function L2XdMsg(a,e){if(!e)return!1;L2XdTick(a);if(e.t==="diarias"){L2XdEnv(a);return!0}if(e.t==="diariaPegar"){L2XdPegar(a,e);return!0}if(e.t==="eventoEst"){try{b(a.sid,L2XeEst())}catch(x){}return!0}if(e.t==="tvtEst"){try{b(a.sid,L2XtEstado(a))}catch(x){}return!0}return!1}
+function L2XdMsg(a,e){if(!e)return!1;L2XdTick(a);try{L2XtVolta(a)}catch(x){}if(e.t==="diarias"){L2XdEnv(a);return!0}if(e.t==="diariaPegar"){L2XdPegar(a,e);return!0}if(e.t==="eventoEst"){try{b(a.sid,L2XeEst())}catch(x){}return!0}if(e.t==="tvtEst"){try{b(a.sid,L2XtEstado(a))}catch(x){}return!0}return!1}
 
 
 /* ===== L2X Belzebuth: Conjunto Belzebuth (drop s\u00F3 do chef\u00E3o), Templo das Trevas, chef\u00E3o e hor\u00E1rios dos bosses ===== */
