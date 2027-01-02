@@ -4,7 +4,7 @@
     <!-- L2X (c) 2026 Elias. Todos os direitos reservados. Copia proibida. -->
     <script>/* ---- L2X · escudo comprado/dropado: so aparece na mao quando equipado com arma de uma mao ---- */
 window.L2X_UMAMAO_C={espada:1,adaga:1,rapieira:1,machado:1,martelo:1};window.L2XcomEscudo=function(m,a){if(m==="espada_escudo")return true;if(a&&a.escudoId&&String(a.armaId||"").indexOf("heroi_espada_mago")===0)return true;return!!(a&&a.escudoId&&L2X_UMAMAO_C[m])};window.L2XescGrade=function(id){var g=String(id||"").replace(/^escudo_/,"").split("+")[0].toUpperCase();return/^(NG|D|C|B|A|S)$/.test(g)?g:"NG"};</script>
-<script>const VERSAO_CLIENTE='d60f8ac8e9c3';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
+<script>const VERSAO_CLIENTE='fbbee583aa27';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
     <script>(function(){try{
 /* Carregador do APK: se o aparelho já baixou uma versão mais nova do servidor, roda ela (mesmos saves). */
 if(window.__L2X_FILHO__||location.protocol.indexOf('http')===0||(location.protocol==='file:'&&!window.cordova))return;
@@ -13144,7 +13144,7 @@ function garanteCv(){if(cv)return;cv=document.createElement('canvas');cv.id='anF
 var CORES=['#ff4d4d','#ffd84d','#4dd2ff','#b36bff','#5cff8a','#ff8a3d','#ffffff','#ff5ec8'];
 function lanca(w,h,k){var c=CORES[Math.floor(Math.random()*CORES.length)],c2=Math.random()<.35?CORES[Math.floor(Math.random()*CORES.length)]:c;fogos.push({x:w*(.12+Math.random()*.76),y:h*.98,vx:(Math.random()-.5)*40*k,vy:-(h*(.62+Math.random()*.32))*1.05,alvo:h*(.12+Math.random()*.3),c:c,c2:c2,k:k,tipo:Math.random()<.25?'anel':'bola'})}
 function explode(f){var n=f.tipo==='anel'?46:58,sp=(f.tipo==='anel'?150:120+Math.random()*80)*f.k;for(var i=0;i<n;i++){var a=i/n*Math.PI*2+(Math.random()-.5)*.15,v=f.tipo==='anel'?sp:sp*(.35+Math.random()*.75);if(parts.length>420)break;parts.push({x:f.x,y:f.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,v:1,c:i%2?f.c:f.c2,s:(2.4+Math.random()*1.8)*f.k,tw:Math.random()<.3})}parts.push({x:f.x,y:f.y,vx:0,vy:0,v:1,c:'#fff',s:22*f.k,flash:1})}
-function quadro(t){requestAnimationFrame(quadro);var on=naCidade();if(!on&&!fogos.length&&!parts.length){if(cv&&cv.style.display!=='none'){cv.style.display='none'}ultT=t;return}
+function quadro(t){return;requestAnimationFrame(quadro);var on=naCidade();if(!on&&!fogos.length&&!parts.length){if(cv&&cv.style.display!=='none'){cv.style.display='none'}ultT=t;return}
  garanteCv();cv.style.display='';var dpr=Math.min(window.devicePixelRatio||1,1.5),W=Math.round(innerWidth*dpr),H=Math.round(innerHeight*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
  var dt=Math.min(.05,(t-(ultT||t))/1000);ultT=t;if(dt<=0)return;var k=dpr*Math.max(.8,Math.min(1.6,Math.min(innerWidth,innerHeight)/420));
  if(on&&t>prox){lanca(W,H,k);if(Math.random()<.35)lanca(W,H,k);prox=t+380+Math.random()*700}
@@ -15913,7 +15913,8 @@ function asaTipo(P){var ap=P&&P.ap||{},c=String(P.classe||ap.classe||"").toLower
 window.L2XasaTipo=asaTipo;
 var oh=window.L2XauraHeroi;
 window.L2XauraHeroi=function(e,t,camada,P){try{if(P&&!P.morto){var d=(P.dir|0)&7,costas=d===5||d===6||d===7;if(costas?camada===1:camada===0){var id=String(P.id||0),f=0;for(var q=0;q<id.length;q++)f=(f*31+id.charCodeAt(q))%97;
-   e.save();if(camada===1&&P._auraT){try{e.setTransform(P._auraT)}catch(x){}}L2XasaDesenha(e,asaTipo(P),0,-26,.075,t,f*.13);e.restore()}}}catch(x){}return oh?oh.apply(this,arguments):undefined};
+   var fx=d===0||d===1||d===7?1:d===3||d===4||d===5?-1:0,lado=d===0||d===4,tres=d===1||d===3||d===5||d===7,sx=lado?.34:tres?.7:1,bx=lado?-fx*9:tres?-fx*4:0;
+   e.save();if(camada===1&&P._auraT){try{e.setTransform(P._auraT)}catch(x){}}e.translate(bx,0);e.scale(sx,1);L2XasaDesenha(e,asaTipo(P),0,-26,.075,t,f*.13);e.restore()}}}catch(x){}return oh?oh.apply(this,arguments):undefined};
 })();
 
 </script>
