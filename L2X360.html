@@ -4,7 +4,7 @@
     <!-- L2X (c) 2026 Elias. Todos os direitos reservados. Copia proibida. -->
     <script>/* ---- L2X · escudo comprado/dropado: so aparece na mao quando equipado com arma de uma mao ---- */
 window.L2X_UMAMAO_C={espada:1,adaga:1,rapieira:1,machado:1,martelo:1};window.L2XcomEscudo=function(m,a){if(m==="espada_escudo")return true;if(a&&a.escudoId&&String(a.armaId||"").indexOf("heroi_espada_mago")===0)return true;return!!(a&&a.escudoId&&L2X_UMAMAO_C[m])};window.L2XescGrade=function(id){var g=String(id||"").replace(/^escudo_/,"").split("+")[0].toUpperCase();return/^(NG|D|C|B|A|S)$/.test(g)?g:"NG"};</script>
-<script>const VERSAO_CLIENTE='bbafd8f89b14';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
+<script>const VERSAO_CLIENTE='8b10a4560310';window.__VERSAO_CLIENTE__=VERSAO_CLIENTE;</script>
     <script>(function(){try{
 /* Carregador do APK: se o aparelho já baixou uma versão mais nova do servidor, roda ela (mesmos saves). */
 if(window.__L2X_FILHO__||location.protocol.indexOf('http')===0||(location.protocol==='file:'&&!window.cordova))return;
@@ -15915,6 +15915,24 @@ var oh=window.L2XauraHeroi;
 window.L2XauraHeroi=function(e,t,camada,P){try{if(P&&!P.morto){var d=(P.dir|0)&7,costas=d===5||d===6||d===7;if(costas?camada===1:camada===0){var id=String(P.id||0),f=0;for(var q=0;q<id.length;q++)f=(f*31+id.charCodeAt(q))%97;
    var fx=d===0||d===1||d===7?1:d===3||d===4||d===5?-1:0,lado=d===0||d===4,tres=d===1||d===3||d===5||d===7,sx=lado?.34:tres?.7:1,bx=lado?-fx*9:tres?-fx*4:0;
    e.save();if(camada===1&&P._auraT){try{e.setTransform(P._auraT)}catch(x){}}e.translate(bx,0);e.scale(sx,1);L2XasaDesenha(e,asaTipo(P),0,-26,.075,t,f*.13);e.restore()}}}catch(x){}return oh?oh.apply(this,arguments):undefined};
+})();
+
+</script>
+<script>
+/* L2X · painel ADM não pula para o topo depois de apertar um botão (no celular) */
+(function(){
+var topo=null,ate=0;
+function j(){return document.getElementById('janelaAdm')}
+function volta(){var J=j();if(!J||topo==null||Date.now()>ate)return;if(Math.abs(J.scrollTop-topo)>40){var mx=J.scrollHeight-J.clientHeight;J.scrollTop=Math.min(topo,mx)}}
+function liga(){var J=j();if(!J||J.__l2xScr)return;J.__l2xScr=1;
+ var marca=function(e){var t=e.target;if(!t||!t.closest)return;if(t.closest('button,select,input,[data-adm-cmd],[data-admcmd],label')){topo=J.scrollTop;ate=Date.now()+2000}};
+ J.addEventListener('pointerdown',marca,true);J.addEventListener('click',marca,true);J.addEventListener('change',marca,true);
+ var solta=function(){ate=0};J.addEventListener('touchmove',solta,{passive:true});J.addEventListener('wheel',solta,{passive:true});
+ J.addEventListener('scroll',function(){if(Date.now()<ate)requestAnimationFrame(volta)},{passive:true});
+ new MutationObserver(function(){if(Date.now()<ate){volta();requestAnimationFrame(volta);setTimeout(volta,80)}}).observe(J,{childList:true,subtree:true});
+ window.addEventListener('resize',function(){if(Date.now()<ate){setTimeout(volta,50);setTimeout(volta,250)}});
+ if(window.visualViewport)visualViewport.addEventListener('resize',function(){if(Date.now()<ate){setTimeout(volta,50);setTimeout(volta,250)}})}
+var t=setInterval(function(){if(j()){liga();clearInterval(t)}},500);
 })();
 
 </script>
